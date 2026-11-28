@@ -1861,6 +1861,33 @@ The scoped repair prompt has subsequently been clarified to keep the
 implication explanatory and the action prescriptive; this change has not yet
 been shown to resolve the retained failure.
 
+The same retained-authority, one-attempt production replay at `f1403f99`
+also failed and rolled back. It made 60 provider calls, consumed 1,260,337
+input and 182,775 output tokens, and cost an estimated $0.164836, including
+eight structured-output repairs and five regenerations. Independent review
+found a weak `insight-01` implication and action and repetitive or generic
+actions for `insight-02` and `insight-07`. Grounding rejected the conditional
+commercial interpretation for `insight-07`; a subsequent reconstructed-batch
+grounding call accepted that same wording. The original PDF's physical page
+106 supports the distinction between current subscribers and potential
+converts, but does not establish realized conversion or revenue. This is
+observed disagreement, not proof that either a permissive verdict or a
+specific batch composition is reliably correct. Retained artifacts:
+`C:/Users/Михаил/AppData/Local/Temp/ml-activate-first-repair-47kuzx1x/` and
+`C:/Users/Михаил/AppData/Local/Temp/ml-activate-grounding-certainty-hdoqdpbx/result.json`.
+Hosted run `46173652491` passed its tests, mutation partitions and release
+evidence gates. These results do not establish first-repair success, final
+HTML quality, or current-SHA Activate and Capgemini acceptance.
+
+Inspection also found conflicting shared primary-generation instructions:
+the editorial constitution requires an implication to be established by
+linked evidence, while the final-insight prompt permits defensible conditional
+analyst interpretation. The shared constitution is not used by the scoped
+insight-repair prompt, so it cannot by itself explain that repair's failures.
+Resolving this conflict requires regression evidence that unsupported
+assertions remain rejected and source-grounded analysis remains useful; it is
+not yet established that changing the primary prompt fixes the live replay.
+
 The current Activate follow-up corrects a verified grounding batch context
 handoff and refines existing editorial instructions; it does not establish live
 first-pass or first-repair success. The retained baseline and limits are in the
