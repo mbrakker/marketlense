@@ -49,8 +49,12 @@ text: |
   displays as entailed when the material meaning is unchanged. Do not accept a
   changed factual proposition, number/unit/currency/magnitude, direction,
   timeframe, geography, population/segment, comparison baseline, forecast vs observed status
-  (forecast versus observed status), attribution, certainty, or
-  causality. A material claim that contradicts evidence is not entailed.
+  (forecast versus observed status), attribution, unsupported certainty upgrades,
+  or causality. Weaker uncertainty can be entailed when it preserves the material
+  proposition, attribution and forecast/observed status; assess meaning in context,
+  not modality words in isolation. Do not use hedging to excuse a new factual
+  possibility or an otherwise unsupported claim. A material claim that contradicts
+  evidence is not entailed.
 
   Table and chart integrity:
   - Verify every numeric factual claim as the complete tuple of value,

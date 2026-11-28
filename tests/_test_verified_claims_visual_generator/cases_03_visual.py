@@ -9,6 +9,23 @@ from src.generators.verified_claims_visual_generator import evaluate_shortlisted
 from .cases_01_visual import _claim, _ctx, _dependencies, _request, _settings
 
 
+def test_conflicting_claim_source_identity_fails_closed(tmp_path):
+    claim = _claim("candidate-1", "Original claim")
+    claim["source_identity"] = "other-report|pdf-sha256:" + "1" * 64
+    requests = []
+
+    result = evaluate_shortlisted_claims(
+        request=_request(tmp_path, [claim]),
+        settings=_settings(tmp_path),
+        ctx=_ctx(),
+        dependencies=_dependencies(iter(()), [], requests),
+    )
+
+    assert result.claims[0].outcome == "skipped"
+    assert result.claims[0].failure_reason == "source_binding_conflict"
+    assert requests == []
+
+
 def test_strict_policy_uses_visual_verification_for_relevance(tmp_path):
     claim = _claim(
         "strict-drift",

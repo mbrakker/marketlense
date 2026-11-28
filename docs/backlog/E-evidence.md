@@ -1792,6 +1792,34 @@ estimated $0.014722, and 103.253 seconds; results are at
 `C:/Users/Михаил/AppData/Local/Temp/ml-pagewise-admission-dm779mfn/result.json`.
 This is one stochastic component replay, not proof of report-level readiness.
 
+The fresh Activate run at `8a8d6883`
+(`C:/v52/fr-xhp2c251/cohort_result.json`) ended `validation_failed` after
+three automatic repairs, without a WordPress write. It evaluated eight visual
+candidates and admitted seven; the retained page-6 fact correctly binds
+access $128B/5.7%, advertising $108B/4.7%, and paid content $66B/2.3%.
+The run made 538 provider calls, used 3,208,832 input and 561,744 output tokens,
+cost an estimated $0.561369 and took 3,680.471 seconds. Its initial grounding
+rejected a LinkedIn paraphrase because it changed the source's “will evolve”
+to “may evolve”; original physical page 14 confirms the source and the
+paraphrase retains its qualitative, attributed meaning without an added
+quantified effect. Later independent editorial reviews correctly identified
+several initial insight implications as restatements. A scoped LinkedIn repair
+exposed those existing issues; the next repair rewrote implications but left
+several paired actions repetitive, so subsequent validation rolled it back.
+No final HTML was accepted and this is not an end-to-end pass.
+
+Targeted, provider-backed replays of the retained inputs then tested two
+prompt clarifications. The grounding replay accepted the original cautious
+paraphrase and rejected an adversarial guaranteed 100% revenue-growth claim;
+two calls used 8,540 input and 1,505 output tokens at an estimated $0.001451
+(`C:/Users/Михаил/AppData/Local/Temp/ml-activate-grounding-certainty-ohh9vrsh/result.json`).
+The existing editorial reviewer, replayed on the retained initial artifacts,
+identified ten weak insight leaves including independently deficient actions;
+one call used 126,367 input and 11,798 output tokens at an estimated $0.018536
+(`C:/Users/Михаил/AppData/Local/Temp/ml-activate-editorial-rubric-eealaa52/result.json`).
+These targeted results do not establish first-repair success, final HTML
+quality, or full-report reliability; those remain to be verified.
+
 The current Activate follow-up corrects a verified grounding batch context
 handoff and refines existing editorial instructions; it does not establish live
 first-pass or first-repair success. The retained baseline and limits are in the

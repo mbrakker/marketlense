@@ -30,6 +30,19 @@ def test_review_prompt_checks_distinct_contributions_within_insight_pairs():
     assert "a restated imperative is not a distinct action" in text
 
 
+def test_review_requires_independent_substantive_insight_contributions():
+    prompt = load_prompt_set(
+        PromptLoadRequest(
+            schema_version="1.0",
+            namespace="report_vs/validate/public_editorial_quality",
+        ),
+        RunContext(schema_version="1.0", run_id="r", task_id="t", span_id="s"),
+    )
+    text = " ".join(prompt.system.text.split())
+    assert "compare each primary insight's so_what with its own factual text" in text
+    assert "independently defective action" in text
+
+
 def test_review_prompt_distinguishes_descriptive_differences_from_significance():
     prompt = load_prompt_set(
         PromptLoadRequest(

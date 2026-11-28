@@ -498,9 +498,13 @@ def test_visual_admission_preserves_all_bound_pages_for_multifact_candidate(tmp_
         ]
     )
     assert not result.verified_facts
-    assert len(requests[0].image_paths) == 2
+    assert len(requests[0].image_paths) == 1
+    assert len(requests[1].image_paths) == 1
     assert "physical PDF page 4" in requests[0].user_prompt
-    assert "physical PDF page 5" in requests[0].user_prompt
+    assert "physical PDF page 5" in requests[1].user_prompt
+    assert len(requests[2].image_paths) == 2
+    assert "physical PDF page 4" in requests[2].user_prompt
+    assert "physical PDF page 5" in requests[2].user_prompt
 
 
 def test_provisional_candidates_are_available_to_model_without_fidelity_promotion():
