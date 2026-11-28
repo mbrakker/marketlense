@@ -1836,6 +1836,31 @@ model to make that comparison and produce a distinct, defensible implication
 or action without inventing facts. First-repair success remains unproven until
 the exact retained snapshot is replayed again and independently assessed.
 
+The same one-attempt production-loop replay at `9e7359a6` still failed and
+rolled back. It used 54 provider calls, 1,221,583 input and 173,926 output
+tokens, estimated $0.157168, including seven structured-output repairs and
+four structured-output regenerations. The candidate review identified a weak
+implication and two actions that repeated newly written implications; the
+grounding model also rejected a source-linked, analyst-authored action because
+the source did not prescribe its procedure. A follow-up component replay
+accepted that exact action both alone and in its reconstructed grounding batch,
+while rejecting an adversarial guaranteed 100% return. Thus the grounding
+failure is not reproducible in those two replays, and a batch-context cause is
+not established. The isolated two-call replay used 8,706 input and 1,764
+output tokens at an estimated $0.001441; the reconstructed-batch call used
+18,276 input and 4,180 output tokens at an estimated $0.002273. The current
+prompt already permits analyst-authored advice;
+do not suppress unsupported factual premises or call this a validated fix.
+Retained evidence:
+`C:/Users/Михаил/AppData/Local/Temp/ml-activate-first-repair-cy1mlol6/`,
+`C:/Users/Михаил/AppData/Local/Temp/ml-activate-grounding-certainty-vnk9es76/result.json`
+and
+`C:/Users/Михаил/AppData/Local/Temp/ml-activate-grounding-certainty-suzoo9to/result.json`.
+First-repair and full-report acceptance remain open.
+The scoped repair prompt has subsequently been clarified to keep the
+implication explanatory and the action prescriptive; this change has not yet
+been shown to resolve the retained failure.
+
 The current Activate follow-up corrects a verified grounding batch context
 handoff and refines existing editorial instructions; it does not establish live
 first-pass or first-repair success. The retained baseline and limits are in the

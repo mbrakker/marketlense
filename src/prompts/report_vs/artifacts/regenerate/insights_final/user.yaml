@@ -57,6 +57,8 @@ text: |
   - For a so_what repair, explain a defensible commercial consequence beyond
     repeating the source comparison, category or caveat; do not present an
     analyst's conditional interpretation as an established source finding.
+    Do not turn the implication into an instruction: explain why the finding
+    matters and reserve a concrete step for now_what.
     For a now_what repair, give a distinct decision or follow-up. When only one
     leaf is authorized, compare the proposed wording with the unchanged sibling
     and avoid repeating its substantive contribution. Preserve the sibling.

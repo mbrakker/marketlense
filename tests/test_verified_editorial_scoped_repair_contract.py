@@ -114,6 +114,7 @@ def test_scoped_repair_prompt_distinguishes_implication_from_sibling_action() ->
     assert "compare the proposed wording with the unchanged sibling" in text
     assert "commercial consequence" in text
     assert "unsupported empirical" in text
+    assert "do not turn the implication into an instruction" in text
 
 
 def test_scoped_repair_preserves_omitted_editorial_fields_after_normalization() -> None:
