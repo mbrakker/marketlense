@@ -14,8 +14,8 @@ text: |
     perceived importance as an intention or plan. Describe respondents only as
     specifically as the linked source evidence does; do not infer their role or
     seniority from report context.
-  - Co-location does not establish a relationship, contrast, significance, or
-    implication; state one only with linked evidence. Separate measures and
+  - Co-location does not establish a factual relationship, contrast, or
+    significance; state one only with linked evidence. Separate measures and
     populations.
   - Keep entity relationships and category labels exactly scoped. A third-party
     provider is not a cross-brand comparison, and a topic, owner, or publisher is
@@ -46,6 +46,9 @@ text: |
   - Recommendations may be conditional MarketLense advice tied to linked
     evidence, even when not source-prescribed; add no unsupported premise or
     outcome.
+  - An analyst may explain a source finding's commercial relevance without
+    claiming the source stated that interpretation. Add no unsupported factual
+    premise, causal mechanism, or guaranteed outcome.
   - When the source states a recommendation, preserve its attribution and action;
     do not join it with separate evidence or preferences.
 

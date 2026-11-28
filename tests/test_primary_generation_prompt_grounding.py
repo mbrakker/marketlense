@@ -215,6 +215,23 @@ def test_primary_generation_prompts_do_not_turn_missing_context_into_a_claim() -
         assert "explicitly states that absence" in normalised
 
 
+def test_interpretation_is_distinct_from_source_assertion() -> None:
+    variables = _scenario_render_variables(_cases()["policy_cases"][0])
+    for namespace in PRIMARY_NAMESPACES:
+        normalised = _normalise_whitespace(
+            _render_primary_prompt(namespace, variables[namespace])
+        )
+        assert (
+            "an analyst may explain a source finding's commercial relevance without "
+            "claiming the source stated that interpretation"
+        ) in normalised
+        assert (
+            "add no unsupported factual premise, causal mechanism, "
+            "or guaranteed outcome"
+        ) in normalised
+        assert "implication; state one only with linked evidence" not in normalised
+
+
 def test_summary_compact_tldr_must_match_a_direct_source_backed_claim() -> None:
     variables = _scenario_render_variables(_cases()["policy_cases"][0])
     rendered = _render_primary_prompt(

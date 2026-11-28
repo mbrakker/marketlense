@@ -1887,6 +1887,13 @@ insight-repair prompt, so it cannot by itself explain that repair's failures.
 Resolving this conflict requires regression evidence that unsupported
 assertions remain rejected and source-grounded analysis remains useful; it is
 not yet established that changing the primary prompt fixes the live replay.
+The shared primary-generation policy now distinguishes source-stated factual
+relationships from analyst-authored commercial interpretation, while still
+prohibiting unsupported factual premises, causal mechanisms and guaranteed
+outcomes. Prompt-rendering regressions check both sides of that contract; the
+unchanged prompt-fixture gate passes. This is instruction alignment, not a
+semantic outcome test: neither improved first-pass analysis nor the separate
+scoped-repair failure has yet been demonstrated by this change.
 
 The current Activate follow-up corrects a verified grounding batch context
 handoff and refines existing editorial instructions; it does not establish live

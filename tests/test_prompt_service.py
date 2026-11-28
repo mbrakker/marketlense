@@ -559,7 +559,7 @@ def test_editorial_prompts_preserve_qualifiers_and_separate_facts(
         "keep source frequency, likelihood, modality, and certainty qualifiers"
         in prompt_text
     )
-    assert "co-location does not establish a relationship" in prompt_text
+    assert "co-location does not establish a factual relationship" in prompt_text
     assert "separate measures and populations" in prompt_text
 
 
