@@ -1820,6 +1820,22 @@ one call used 126,367 input and 11,798 output tokens at an estimated $0.018536
 These targeted results do not establish first-repair success, final HTML
 quality, or full-report reliability; those remain to be verified.
 
+A production-loop replay of the exact retained Activate authority at `c2eb25dd`,
+limited to one regeneration attempt, did not pass. The updated initial review
+identified the weak implications and several independently generic actions; the
+grounding baseline no longer reported the original LinkedIn certainty issue.
+The first candidate was rolled back: three rewritten implications remained
+descriptive and three other rewritten implications duplicated unchanged action
+siblings. It used 47 provider calls, 1,101,969 input and 165,106 output tokens,
+estimated $0.163933, including five structured-output repairs and three
+structured-output regenerations; retained results and candidate audits are in
+`C:/Users/Михаил/AppData/Local/Temp/ml-activate-first-repair-5ks4gpui/`.
+The scoped repair prompt receives the sibling but did not explicitly require
+checking the proposed leaf against it. A follow-up directs the existing repair
+model to make that comparison and produce a distinct, defensible implication
+or action without inventing facts. First-repair success remains unproven until
+the exact retained snapshot is replayed again and independently assessed.
+
 The current Activate follow-up corrects a verified grounding batch context
 handoff and refines existing editorial instructions; it does not establish live
 first-pass or first-repair success. The retained baseline and limits are in the

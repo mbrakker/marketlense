@@ -54,6 +54,13 @@ text: |
   - For an interpretive-field repair, remove unsupported empirical premises
     without removing defensible commercial analysis. Do not import figures from
     another insight or a neighboring source fact.
+  - For a so_what repair, explain a defensible commercial consequence beyond
+    repeating the source comparison, category or caveat; do not present an
+    analyst's conditional interpretation as an established source finding.
+    For a now_what repair, give a distinct decision or follow-up. When only one
+    leaf is authorized, compare the proposed wording with the unchanged sibling
+    and avoid repeating its substantive contribution. Preserve the sibling.
+    Do not invent unsupported empirical premises or guaranteed outcomes.
   - If an exact protected metric leaf is explicitly authorized, retain the
     existing `CORRECT_PROTECTED_FACT` handling and source-authoritative
     restoration; do not rewrite other metric leaves.

@@ -101,6 +101,21 @@ def test_localized_regeneration_prompt_is_not_a_full_roster_request() -> None:
     assert "compact card" in full_prompt
 
 
+def test_scoped_repair_prompt_distinguishes_implication_from_sibling_action() -> None:
+    prompt_set = load_prompt_set(
+        PromptLoadRequest(
+            schema_version="1.0",
+            namespace="report_vs/artifacts/regenerate/insights_final",
+            force_reload=True,
+        ),
+        _ctx(),
+    )
+    text = " ".join(prompt_set.user.text.lower().split())
+    assert "compare the proposed wording with the unchanged sibling" in text
+    assert "commercial consequence" in text
+    assert "unsupported empirical" in text
+
+
 def test_scoped_repair_preserves_omitted_editorial_fields_after_normalization() -> None:
     candidate = _candidate("candidate-1", "f1")
     current = {
