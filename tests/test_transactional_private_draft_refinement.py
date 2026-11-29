@@ -12,12 +12,16 @@ import pytest
 
 import scripts.quality.replay_validation_repair_benchmark as replay
 from src.contracts.openai import OpenAIResponseResult
-from src.contracts.report_analysis import AnalysisStorePackRequest
+from src.contracts.report_analysis import (
+    AnalysisGenerationReadRequest,
+    AnalysisStorePackRequest,
+)
 from src.contracts.validation import ValidationIssue, ValidationReport
 from src.generators.report_generation_dependencies import ReportAnalysisDependencies
 from src.orchestrators._report_analysis_orchestrator.validation import (
     _run_validation_regeneration_loop,
 )
+from src.services import report_analysis_store_service
 from src.utils.cache_utils import sha256_json
 from src.utils.errors import AppError
 from src.utils.verified_facts import build_verified_authority_context
@@ -27,7 +31,7 @@ from tests._test_report_analysis_generator._shared import (
 )
 
 
-def _run_draft_scenario(tmp_path, scenario, caplog=None):
+def _run_draft_scenario(tmp_path, scenario, caplog=None, *, resolve_on_third=False):
     if os.environ.get("MARKETLENSE_ACTIVATE_DRAFT_REPLAY") != "1":
         pytest.skip(
             "Set MARKETLENSE_ACTIVATE_DRAFT_REPLAY=1 to use retained Activate inputs"
@@ -353,7 +357,11 @@ def _run_draft_scenario(tmp_path, scenario, caplog=None):
                 if context.repair_attempt == 1 or (
                     context.repair_attempt in {2, 3}
                     and (
-                        scenario in {"exhaustion", "repeated_draft"}
+                        scenario == "exhaustion"
+                        or (
+                            scenario == "repeated_draft"
+                            and not (resolve_on_third and context.repair_attempt == 3)
+                        )
                         or scenario.startswith("linkedin_negative_")
                     )
                 ):
@@ -886,11 +894,27 @@ def _run_draft_scenario(tmp_path, scenario, caplog=None):
             and item["rule_id"] == "public_editorial_quality.semantic_repetition"
             for item in second_validation["issues"]
         )
-        assert audits[1]["promotion_outcome"] == "rolled_back"
+        assert audits[1]["promotion_outcome"] == "candidate"
         assert len(audits) >= 3, "The third candidate was not evaluated"
         assert client.editorial_attempts[:3] == [1, 2, 3]
-        assert audits[2]["before_sha256"] == audits[0]["before_sha256"]
+        assert audits[2]["before_sha256"] == audits[1]["after_sha256"]
         assert audits[2]["repair_action"] == "REGENERATE_ITEM"
+        if resolve_on_third:
+            assert validation.status == "pass"
+            assert audits[2]["promotion_outcome"] == "promoted"
+            selected = report_analysis_store_service.read_generation(
+                AnalysisGenerationReadRequest(
+                    schema_version="1.0",
+                    output_dir=runtime.settings.output_dir,
+                    report_id=runtime.file.file_id,
+                    report_slug=runtime.report_name,
+                ),
+                ctx,
+            )
+            assert selected.packs["artifacts"] == promoted
+            assert promoted != snapshot
+            assert canonical_path.read_bytes() == original_bytes
+            return
         third_validation = json.loads(
             Path(attempts[2].candidate_audit_path)
             .with_name("validation_regen_candidate_3.json")
@@ -901,7 +925,12 @@ def _run_draft_scenario(tmp_path, scenario, caplog=None):
             for item in third_validation["issues"]
             if item["severity"] == "error"
         } == {"public_editorial_quality.semantic_repetition"}
-        assert audits[2]["promotion_outcome"] == "rolled_back"
+        assert audits[2]["promotion_outcome"] == "candidate"
+        assert len(audits) == 4
+        assert audits[3]["before_sha256"] == audits[2]["after_sha256"]
+        assert audits[3]["promotion_outcome"] == "rolled_back"
+        assert validation.status == "fail"
+        assert canonical_path.read_bytes() == original_bytes
         return
     if scenario == "exhaustion":
         assert audits[0]["promotion_outcome"] == "candidate"
@@ -960,8 +989,12 @@ def test_second_failure_preserves_original_canonical_artifacts(tmp_path):
     _run_draft_scenario(tmp_path, "exhaustion")
 
 
-def test_failed_draft_refinement_does_not_become_a_second_draft(tmp_path):
+def test_editorial_only_refinement_remains_private_across_attempts(tmp_path):
     _run_draft_scenario(tmp_path, "repeated_draft")
+
+
+def test_later_passing_refinement_promotes_atomically(tmp_path):
+    _run_draft_scenario(tmp_path, "repeated_draft", resolve_on_third=True)
 
 
 def test_private_draft_refines_newly_nominated_sibling_insight(tmp_path):

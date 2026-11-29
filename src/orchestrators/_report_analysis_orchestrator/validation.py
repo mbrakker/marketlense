@@ -4856,12 +4856,11 @@ def _run_validation_regeneration_loop(
     promoted_artifacts = deepcopy(current_artifacts)
     promoted_validation_report = current_validation_report
     working_artifacts = deepcopy(current_artifacts)
-    # An editorially incomplete candidate may be refined privately once.  It
-    # is never the canonical artifact and cannot authorize a wider repair.
+    # Editorially incomplete candidates may be refined privately within the
+    # existing attempt limit; none is canonical or authorizes a wider repair.
     draft_plan: RegenerationPlan | None = None
     draft_path = ""
     draft_prompt_namespaces: tuple[str, ...] = ()
-    draft_used = False
     promoted_claim_validation_package = _load_promoted_claim_validation_for_reuse(
         runtime=runtime,
         dependencies=dependencies,
@@ -5829,9 +5828,7 @@ def _run_validation_regeneration_loop(
                     if str(issue.severity or "").strip().lower() == "error"
                 ]
                 retain_draft = bool(
-                    draft_plan is None
-                    and not draft_used
-                    and verified_source_identity
+                    verified_source_identity
                     and verified_fact_digest
                     and verified_authority_context is not None
                     and candidate_enforced
@@ -5883,11 +5880,21 @@ def _run_validation_regeneration_loop(
                     else:
                         retain_draft = sha256_json(stored_candidate) == candidate_sha256
                 if retain_draft:
-                    draft_plan = deepcopy(plan)
-                    draft_used = True
+                    draft_plan = deepcopy(
+                        replace(
+                            draft_plan, targets=[*draft_plan.targets, *plan.targets]
+                        )
+                        if draft_plan is not None
+                        else plan
+                    )
                     draft_path = candidate_artifacts_path
                     draft_prompt_namespaces = tuple(
-                        regeneration_response.prompt_namespaces
+                        dict.fromkeys(
+                            (
+                                *draft_prompt_namespaces,
+                                *regeneration_response.prompt_namespaces,
+                            )
+                        )
                     )
                     working_artifacts = deepcopy(candidate_artifacts)
                     current_validation_report = candidate_validation_report

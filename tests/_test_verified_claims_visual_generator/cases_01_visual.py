@@ -348,7 +348,7 @@ def test_first_verification_failure_is_repaired_once_and_then_verified(tmp_path)
             {
                 "outcome": "rejected",
                 "diagnostics": ["wrong cohort"],
-                "source_truth_notes": "",
+                "source_truth_notes": "The value is 61% for the video-user cohort.",
             },
             {
                 "claim": "Corrected 61% for the stated video-user cohort",
@@ -381,6 +381,9 @@ def test_first_verification_failure_is_repaired_once_and_then_verified(tmp_path)
     assert len(item.correction_attempts) == 2
     assert len(item.verification_attempts) == 2
     assert len(render_calls) == 1
+    assert "Corrected 61% for video users" in requests[3].user_prompt
+    assert "The value is 61% for the video-user cohort." in requests[3].user_prompt
+    assert "wrong cohort" in requests[3].user_prompt
     assert [request.prompt_namespace for request in requests] == [
         "report_vs/validate/visual_source_reading",
         "report_vs/validate/visual_claim_correction",

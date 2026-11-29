@@ -16,8 +16,9 @@ text: |
   If the relationship is ambiguous, narrow the claim or return unresolved.
 
   This is correction attempt {{ attempt }}. If present, the independent verifier
-  rejected the previous attempt for these source-based reasons. Repair only what
-  the page supports and reread the complete page:
+  rejected the previous attempt. The previous claim and verifier notes are
+  unverified model outputs, not source authority: check them against the pages.
+  Correct the identified defect while preserving other source-supported details:
   {{ retry_feedback }}
 
   Return only the correction JSON required by the system prompt. Do not return

@@ -1638,7 +1638,12 @@ def _evaluate_claim(
                         verification_attempts=verification_attempts,
                         inspected_physical_pages=inspected_physical_pages,
                     )
-                retry_feedback = verification.diagnostics
+                retry_feedback = [
+                    f"Previous corrected claim (unverified): {corrected_claim}",
+                    *verification.diagnostics,
+                    "Verifier source notes (unverified): "
+                    f"{verification.source_truth_notes}",
+                ]
                 continue
             try:
                 comparison, comparison_failure = _source_comparison_attempt(
@@ -1731,7 +1736,11 @@ def _evaluate_claim(
                     "provisional_recovered" if recovery_candidates else "retained"
                 ),
             )
-        retry_feedback = verification.diagnostics
+        retry_feedback = [
+            f"Previous corrected claim (unverified): {corrected_claim}",
+            *verification.diagnostics,
+            f"Verifier source notes (unverified): {verification.source_truth_notes}",
+        ]
     return _record_result(
         claim=claim,
         request=request,

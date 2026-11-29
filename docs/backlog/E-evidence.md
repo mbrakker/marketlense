@@ -1895,6 +1895,50 @@ unchanged prompt-fixture gate passes. This is instruction alignment, not a
 semantic outcome test: neither improved first-pass analysis nor the separate
 scoped-repair failure has yet been demonstrated by this change.
 
+The fresh Activate run at `f63df2ee` (`C:/v52/fr-7p8z8zwg/cohort_result.json`)
+ended `validation_failed` after three repairs; no WordPress write occurred.
+It used 548 provider calls, 3,418,414 input and 546,191 output tokens, an
+estimated $0.606598 and 4,179.619 seconds. Six of eight visually evaluated
+candidates were admitted, versus seven of eight in the preceding `8a8d6883`
+run; cost rose by $0.045229 (8.1%) and elapsed time by 499.148 seconds
+(13.6%). The model-generated candidate rosters differ, so these figures do
+not isolate the prompt change's effect. The first and second repair candidates failed
+editorial review; after the second was rolled back for a broadcast-action
+defect, the third resumed from the original artifact and lost the revised
+digital-assistant analysis, which again failed editorial review. The new
+private-draft continuation keeps only factuality-passing, scope-checked,
+editorial-only candidates within the existing attempt limit; every cumulative
+change is rechecked against the promoted authority before atomic promotion.
+Retained-report tests exercise exhaustion without canonical mutation and a
+later passing promotion. This does not establish first-repair or fresh E2E
+success.
+
+The same run quarantined `global_media_growth_mix` after two verifier
+rejections. The retained first correction had the page-6 category/value mapping
+right but omitted the page-5 advertising scope; its verifier identified that
+omission and explicitly described the correct page-6 and page-7 mappings.
+The second correction restored the scope but reversed the page-6 mapping; its
+independent verifier correctly rejected it. The correction retry had received
+the short diagnostic but not the first corrected claim or the verifier's
+source notes. The retry now receives both as explicitly unverified context and
+must still be checked against original pages by the independent verifier.
+Admission policy version 3 invalidates stale canary reuse. This addresses a
+demonstrated information handoff; it does not prove a live correction will
+converge or authorize an unsupported fact.
+
+One isolated provider-backed replay used the retained *first corrected claim*
+as its input, not the original discovery candidate. The model corrected it and
+passed independent verification on its first attempt, so the new retry
+handoff was not exercised. Manual review of original PDF physical pages 5–7
+confirmed the scope qualifier and the $128B/5.7%, $108B/4.7%, $66B/2.3%
+segment bindings and $165B/4.3%, $108B/4.7%, $29B/2.1% revenue-model
+bindings in that result. The isolated replay used seven provider calls,
+82,858 input and 12,214 output tokens, estimated $0.014392 and 92.473 seconds;
+its retained result is
+`C:/Users/Михаил/AppData/Local/Temp/ml-activate-retry-context-bhlcsldp/result.json`.
+This single stochastic first-pass result is not proof of retry convergence,
+live selection recall, or end-to-end readiness.
+
 The current Activate follow-up corrects a verified grounding batch context
 handoff and refines existing editorial instructions; it does not establish live
 first-pass or first-repair success. The retained baseline and limits are in the
