@@ -1984,6 +1984,18 @@ The run evaluated eight candidates, admitted seven and quarantined one; it used
 593 provider calls, 4,816,412 input and 668,458 output tokens, an estimated
 $0.773809 and 3,940.856 seconds, with no WordPress write. Source-independent
 review of every retained fact and the missing output HTML remains outstanding.
+The retained `60901fb4` artifacts also expose a separate factual projection
+defect: the canonical `c06` fact says Galaxy S8, as does Activate physical
+page 43, but the public-prose sanitizer removed `S8` before editorial review
+and rendering. Public prose now preserves ambiguous alphanumeric terms;
+the existing editorial-quality and publication-readiness checks reject exact
+retained identifiers instead of silently deleting similar-looking text. A
+retained Sensor Tower fixture exposed provider identifiers rendered as source
+badges; their citation-label handling now suppresses those IDs while retaining
+the report and physical page. This check is deliberately case-sensitive and
+fails closed if a retained ID is also legitimate public text; that ambiguity
+may require editorial review. These are regression and retained-fixture
+results, not evidence of fresh end-to-end success.
 The review user prompt separately said all report-level repairs require a
 single affected item, while its collective-repair contract requires that field
 to be empty. The user prompt now scopes the single-item instruction to

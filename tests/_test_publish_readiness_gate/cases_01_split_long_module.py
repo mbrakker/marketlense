@@ -370,6 +370,30 @@ def test_publish_readiness_rejects_public_identifier_and_private_source_leaks() 
     assert "publish_readiness.public_identifier_leak" in failed
 
 
+def test_publish_readiness_rejects_retained_candidate_id_in_public_html() -> None:
+    artifacts, evidence_packs, html, provenance = _ready_inputs()
+    artifacts["insights_final"][0]["id"] = "c02"
+    html = html.replace("measured market.", "measured market (c02).")
+
+    artifact = _evaluate_readiness_for_test(
+        report_id="report-1",
+        artifacts=artifacts,
+        evidence_packs=evidence_packs,
+        validation_report=ValidationReport(schema_version="1.1", status="pass"),
+        final_html=html,
+        final_html_path="",
+        category_ids=["markets"],
+        provenance=provenance,
+    )
+
+    assert artifact.status == "fail"
+    assert any(
+        item.rule_id == "publish_readiness.public_identifier_leak"
+        and item.status == "fail"
+        for item in artifact.rule_results
+    )
+
+
 def test_publish_readiness_allows_public_evidence_quality_language() -> None:
     artifacts, evidence_packs, html, provenance = _ready_inputs()
     html = html.replace(

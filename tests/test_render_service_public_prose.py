@@ -735,6 +735,22 @@ def test_render_sanitizer_preserves_numbered_survey_items() -> None:
     )
 
 
+def test_public_prose_preserves_product_models_and_removes_explicit_citations() -> None:
+    text = "ARCore is enabled on Galaxy S8 and Pixel 2 phones (finding_12)."
+    expected = "ARCore is enabled on Galaxy S8 and Pixel 2 phones."
+    assert _sanitize_public_prose(text) == expected
+    assert _sanitize_linkedin_post(text) == expected
+
+
+def test_provider_evidence_identifier_is_not_a_public_citation() -> None:
+    insights = _coerce_insights(
+        [{"text": "Adoption increased.", "evidence_id": "turn3file2", "pages": [8]}],
+        report_title="Sample Report",
+    )
+
+    assert insights[0]["citation_line"] == "Sample Report, page 8"
+
+
 def test_render_sanitizer_preserves_day_number_metric_terms() -> None:
     text = "Day-1 retention improved, while day-7 retention stayed stable."
 

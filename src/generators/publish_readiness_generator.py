@@ -1355,6 +1355,11 @@ def _html_results(
         _INTERNAL_TOKEN.search(visible_or_metadata)
         or _RAW_EVIDENCE_TOKEN.search(visible_or_metadata)
         or _PRIVATE_LOCATION.search(joined)
+        or any(
+            issue.rule_id == "public_editorial_quality.internal_identifier"
+            and issue.affected_artifact == "rendered_html"
+            for issue in quality.issues
+        )
     ):
         results.append(
             _fail(

@@ -314,6 +314,7 @@ def evaluate_public_editorial_quality(
     issues.extend(_insight_issues(report_id, safe_artifacts))
     issues.extend(_key_figure_issues(report_id, safe_artifacts))
     issues.extend(_figure_issues(report_id, safe_artifacts))
+    issues.extend(_retained_identifier_issues(report_id, safe_artifacts, html))
     if html:
         issues.extend(_html_issues(report_id, html=html, html_path=html_path))
     issues.extend(
@@ -430,6 +431,57 @@ def public_html_quality_issues(*, html: str, html_path: str) -> dict[str, list[s
         key: [issue.affected_field for issue in report.issues if issue.rule_id == rule]
         for key, rule in mapping.items()
     }
+
+
+def _retained_identifier_issues(
+    report_id: str, artifacts: dict[str, Any], html: str
+) -> list[PublicEditorialQualityIssue]:
+    """Block actual retained IDs without deleting similarly shaped public text."""
+    identifiers: set[str] = set()
+    for family in ("insights_final", "insights_candidates", "verified_facts"):
+        for record in _dict_items(artifacts.get(family)):
+            identifiers.update(_public_evidence_ids(record))
+            identifiers.update(
+                str(record.get(key) or "").strip()
+                for key in ("id", "insight_id", "fact_id")
+            )
+    identifiers = {
+        value
+        for value in identifiers
+        if len(value) >= 2
+        and not any(char.isspace() for char in value)
+        and any(char.isalpha() for char in value)
+        and any(char.isdigit() for char in value)
+    }
+    if not identifiers:
+        return []
+    alternatives = "|".join(
+        re.escape(value) for value in sorted(identifiers, key=len, reverse=True)
+    )
+    pattern = re.compile(r"(?<!\w)(?:" + alternatives + r")(?!\w)")
+    items = public_editorial_semantic_review_items(artifacts)
+    if html:
+        document = BeautifulSoup(html, "html.parser")
+        surfaces = [_visible_html_text(html)]
+        surfaces.extend(str(node.get("alt") or "") for node in document.select("[alt]"))
+        surfaces.extend(
+            str(node.get("content") or "") for node in document.select("meta[content]")
+        )
+        surfaces.extend(
+            node.get_text(" ", strip=True)
+            for node in document.select('script[type="application/ld+json"]')
+        )
+        items.append(_item("rendered_html", "html", " ".join(surfaces), [], ""))
+    return [
+        _issue(
+            report_id,
+            "public_editorial_quality.internal_identifier",
+            item,
+            "contains an identifier retained by this report",
+        )
+        for item in items
+        if pattern.search(str(item.get("text") or ""))
+    ]
 
 
 def _text_issues(

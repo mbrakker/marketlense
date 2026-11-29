@@ -47,8 +47,8 @@ _FIELDWORK_ISO_RANGE_PATTERN = re.compile(
 _SENTENCE_SPLIT_PATTERN = re.compile(r"(?<=[.!?])\s+")
 _SENTENCE_ABBREVIATION = re.compile(r"\b(?:U\.S|U\.K|e\.g|i\.e)\.", re.I)
 _INLINE_INTERNAL_REFERENCE = re.compile(
-    r"(?:\s*[\[(](?!(?:q\d{1,3}|h[12]|day[-_]?\d{1,5}|top[-_]?\d{1,5})\b)(?:[a-z]{1,4}|finding|insight|claim)[_-]?\d{1,5}[\])]|"
-    r"\b(?!(?:q\d{1,3}|h[12]|day[-_]?\d{1,5}|top[-_]?\d{1,5})\b)(?:[a-z]{1,4}|finding|insight|claim)[_-]?\d{1,5}\b)",
+    r"(?:\s*[\[(](?:finding|insight|claim|ic)[_-]?\d{1,5}[\])]|"
+    r"\b(?:finding|insight|claim|ic)[_-]?\d{1,5}\b)",
     re.IGNORECASE,
 )
 _PROVIDER_FILE_CITATION = re.compile(
@@ -1390,6 +1390,8 @@ def _public_citation_label(value: str) -> str:
     if lowered.startswith(VERIFIED_FACT_EVIDENCE_PREFIX):
         return ""
     if lowered.startswith("local-"):
+        return ""
+    if re.fullmatch(r"turn\d+file\d+", lowered):
         return ""
     if "\\" in label or "/" in label:
         return ""
