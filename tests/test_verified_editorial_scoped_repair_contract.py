@@ -99,6 +99,10 @@ def test_localized_regeneration_prompt_is_not_a_full_roster_request() -> None:
     assert "each theme" in full_prompt
     assert "fill the remaining slots" in full_prompt
     assert "compact card" in full_prompt
+    assert "commercial consequence" in full_prompt
+    assert "unsupported empirical premises" in full_prompt
+    assert "unchanged sibling" in full_prompt
+    assert "do not turn the implication into an instruction" in full_prompt.lower()
 
 
 def test_scoped_repair_prompt_distinguishes_implication_from_sibling_action() -> None:

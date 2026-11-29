@@ -51,6 +51,13 @@ text: |
     bindings unchanged. For a factual wording repair, preserve the canonical
     proposition, including its comparison, denominator, population, timeframe,
     forecast status, and qualifiers.
+  - If an exact protected metric leaf is explicitly authorized, retain the
+    existing `CORRECT_PROTECTED_FACT` handling and source-authoritative
+    restoration; do not rewrite other metric leaves.
+  - Return only the existing private `repair_decision` envelope and the minimum
+    authorized patch. If no source-supported repair exists, return the existing
+    non-success decision rather than inventing a replacement.
+  {% endif %}
   - For an interpretive-field repair, remove unsupported empirical premises
     without removing defensible commercial analysis. Do not import figures from
     another insight or a neighboring source fact.
@@ -63,13 +70,6 @@ text: |
     leaf is authorized, compare the proposed wording with the unchanged sibling
     and avoid repeating its substantive contribution. Preserve the sibling.
     Do not invent unsupported empirical premises or guaranteed outcomes.
-  - If an exact protected metric leaf is explicitly authorized, retain the
-    existing `CORRECT_PROTECTED_FACT` handling and source-authoritative
-    restoration; do not rewrite other metric leaves.
-  - Return only the existing private `repair_decision` envelope and the minimum
-    authorized patch. If no source-supported repair exists, return the existing
-    non-success decision rather than inventing a replacement.
-  {% endif %}
   - `so_what` must state a report-specific business implication; `now_what` must
     state a concrete, report-specific decision or action. Neither field may be
     empty, generic, or a citation label.
