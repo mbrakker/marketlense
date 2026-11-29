@@ -15,6 +15,9 @@ def test_report_repair_prompt_distinguishes_collective_and_single_target():
     assert "For a single-target report repair" in text
     assert "collective insight-leaf repairs use repair_items" in text
     assert "Nominations require empty affected_item_id and repair_target" in text
+    user_text = " ".join(prompt.user.text.split())
+    assert "A single-target report-level repair must identify" in user_text
+    assert "With nominations, leave the single-target fields empty" in user_text
 
 
 def test_review_prompt_checks_distinct_contributions_within_insight_pairs():

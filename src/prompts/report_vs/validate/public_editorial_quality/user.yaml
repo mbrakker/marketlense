@@ -20,7 +20,7 @@ text: |
   invent an evidence ID. For contradictions or other evidence-backed failures,
   preserve the evidence IDs that support that reason. Use only the item's
   allowed_repair_target for a localized repair; otherwise return an empty
-  repair_target. A report-level repair must identify the affected item and use
+  repair_target. A single-target report-level repair must identify the affected item and use
   that item's allowed target, while a report-level evidence_ids value must stay
   inside report_scope. A factual_claim must retain appropriate item evidence.
   For collective editorial failures localizable to eligible insight leaves,

@@ -1963,6 +1963,12 @@ are stage records, not attempt counts. The run used 542 provider calls,
 3,754.951 seconds; it made no WordPress write. These are model-reported
 admissions, not an independent audit of all eight facts. Hosted CI for
 `6cb1d10a` passed tests, both mutation partitions, and `release_evidence`.
+The review user prompt separately said all report-level repairs require a
+single affected item, while its collective-repair contract requires that field
+to be empty. The user prompt now scopes the single-item instruction to
+single-target repairs, matching the existing system prompt and validator; the
+retained diagnostics do not establish that this wording caused the particular
+failed model response. Provider-backed reliability remains unverified.
 An isolated replay of the older retained case did not reproduce its historical
 failure and performed no repair, so it does not establish repair improvement.
 
