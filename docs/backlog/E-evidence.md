@@ -1939,6 +1939,18 @@ its retained result is
 This single stochastic first-pass result is not proof of retry convergence,
 live selection recall, or end-to-end readiness.
 
+An isolated provider-backed repair replay at `e26a09bd` used the exact retained
+`f63df2ee` Activate artifact and canonical authority. Its baseline failed
+independent editorial review. The first candidate passed factual validation but
+remained a private draft after review found a non-distinct broadcast action;
+the second used that draft as its parent, passed validation and review, and
+was atomically promoted. The run used 49 provider calls, 1,557,402 input and
+165,669 output tokens and an estimated $0.210348. Its retained audit is at
+`C:/Users/Михаил/AppData/Local/Temp/ml-activate-first-repair-_haba7im/result.json`.
+This is one stochastic, isolated repair replay: first-repair success was not
+achieved and neither fresh ingestion-to-HTML acceptance nor evidence recall
+is established.
+
 The current Activate follow-up corrects a verified grounding batch context
 handoff and refines existing editorial instructions; it does not establish live
 first-pass or first-repair success. The retained baseline and limits are in the
