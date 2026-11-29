@@ -359,19 +359,23 @@ def _soft_text_confidence_score(
     if not _s(text).strip():
         return 0.0
     score = 0.45
-    if _s(summary.get("executive_summary")).strip():
+    grounded_insights = any(
+        isinstance(item, dict)
+        and (_s(item.get("evidence_id")).strip() or _s(item.get("evidence")).strip())
+        for item in insights_final
+    )
+    bound_insights = any(
+        isinstance(item, dict) and _s(item.get("evidence_id")).strip()
+        for item in insights_final
+    )
+    if _s(summary.get("executive_summary")).strip() or bound_insights:
+        # A retained source-backed insight can supply the supporting context
+        # when the optional summary has abstained; semantic and provenance
+        # validation still adjudicate the generated copy downstream.
         score += 0.2
     if insights_final:
         score += 0.2
-        if any(
-            isinstance(item, dict)
-            and (
-                _s(item.get("evidence_id")).strip() or _s(item.get("evidence")).strip()
-            )
-            for item in insights_final
-        ):
-            # Optional editorial copy can be grounded directly in retained
-            # insights when the summary family has legitimately abstained.
+        if grounded_insights:
             score += 0.1
     if quotes_final:
         score += 0.15

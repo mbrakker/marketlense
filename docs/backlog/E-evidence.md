@@ -1996,6 +1996,38 @@ the report and physical page. This check is deliberately case-sensitive and
 fails closed if a retained ID is also legitimate public text; that ambiguity
 may require editorial review. These are regression and retained-fixture
 results, not evidence of fresh end-to-end success.
+
+The fresh `f60c6516` Activate run (`C:/v52/fr-nkvocj02/cohort_result.json`)
+evaluated eight visual candidates, admitting five and quarantining three
+(one failed verification, two unresolved source comparisons). It did not
+produce a publication-ready report: two editorial repair candidates failed
+their subsequent checks, and the third stopped before persistence with
+`soft_copy_claim_provenance_coverage_invalid`. The diagnostic identifies a
+new declaration checked against empty public text; the retained target sequence
+and family-policy scoring strongly implicate the targeted expert-comment
+repair, although the unpersisted candidate cannot be inspected directly.
+With an abstained summary, no quotes, and grounded insights, the policy scored
+the expert family at 0.75 against a 0.76 threshold, clearing the text while
+retaining its repair declaration. Earlier candidate snapshots also paired an
+abstained expert status with preserved expert text. Family policy now credits
+directly grounded insights as supporting context when summary text is absent;
+claim provenance and independent semantic validation remain mandatory. The
+same retained input now preserves the expert text with generated status, and a
+targeted regression covers repair assembly and ungrounded abstention. These
+checks do not prove first-repair or end-to-end acceptance. The run made 535
+provider calls and eight file-search calls, used 3,263,773 input and 497,894
+output tokens, cost an estimated $0.560822, and lasted 3,508.177 seconds; it
+made no WordPress write. The failed run retains two candidate audits; its final
+automatic-repair count is unavailable because the third candidate was not
+persisted. Independent source review of all admitted and quarantined claims
+and a fresh same-revision Activate/Capgemini acceptance run remain outstanding.
+The initial summary response had invalid structured output and the persisted
+summary was abstained; the retained records do not establish precisely which
+summary binding or recovery decision caused that abstention. Across the
+initial review and two repair reviews, new editorial weaknesses were nominated
+on insight leaves whose text had not changed. The reasons are substantive,
+but the evidence does not establish whether changing report context or reviewer
+variability explains the different nominations; no review gate was bypassed.
 The review user prompt separately said all report-level repairs require a
 single affected item, while its collective-repair contract requires that field
 to be empty. The user prompt now scopes the single-item instruction to
