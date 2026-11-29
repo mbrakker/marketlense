@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+import json
 import sqlite3
 from pathlib import Path
 
 from scripts.quality.ias_live_canary_runner import (
     _collect_cross_report_handoff_evidence,
     _cross_report_handoffs_terminal,
+    _read_automatic_repair_count,
     _read_report_core_duration,
     _read_report_usage_summary,
     _read_workflow_job_usage,
@@ -19,6 +21,44 @@ from src.contracts.signal_candidates import (
 )
 from src.services.analytics_store_service import upsert_signal_candidates
 from src.services.config_service import new_runtime_context
+
+
+def test_repair_count_uses_actual_attempts_and_not_stage_dispositions(
+    tmp_path: Path,
+) -> None:
+    analysis_path = tmp_path / "analysis_vector_store.json"
+    analysis_path.write_text(
+        json.dumps(
+            {
+                "schema_version": "1.1",
+                "regeneration_attempts": [{"attempt_index": 1}],
+                "regeneration_loop_state": {"attempt_count": 1},
+            }
+        ),
+        encoding="utf-8",
+    )
+    assert _read_automatic_repair_count(analysis_path) == 1
+    assert _read_automatic_repair_count(tmp_path / "missing.json") is None
+    analysis_path.write_text(
+        json.dumps(
+            {
+                "regeneration_attempts": [],
+                "regeneration_loop_state": {"attempt_count": 1},
+            }
+        ),
+        encoding="utf-8",
+    )
+    assert _read_automatic_repair_count(analysis_path) is None
+    analysis_path.write_text(
+        json.dumps(
+            {
+                "regeneration_attempts": [],
+                "regeneration_loop_state": {"attempt_count": 0},
+            }
+        ),
+        encoding="utf-8",
+    )
+    assert _read_automatic_repair_count(analysis_path) == 0
 
 
 def test_cross_report_drain_waits_for_child_jobs_and_outbox_materialization(

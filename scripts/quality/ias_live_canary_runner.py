@@ -1403,8 +1403,13 @@ def run_frozen_cohort_once(
                     "bounded_automatic_repair": any(
                         bool(result["bounded_automatic_repair"]) for result in results
                     ),
-                    "automatic_repair_count": sum(
-                        int(result["automatic_repair_count"]) for result in results
+                    "automatic_repair_count": (
+                        sum(int(result["automatic_repair_count"]) for result in results)
+                        if all(
+                            result["automatic_repair_count"] is not None
+                            for result in results
+                        )
+                        else None
                     ),
                     "structured_output_repair_calls": sum(
                         int(result["structured_output_repair_calls"])
@@ -2705,7 +2710,6 @@ def _read_result(
             str(disposition): int(count)
             for disposition, count in repair_disposition_rows
         }
-        automatic_repair_count = sum(repair_disposition_counts.values())
         with sqlite3.connect(settings.usage_db_path) as usage_conn:
             structured_output_repair_calls = int(
                 usage_conn.execute(
@@ -2737,6 +2741,14 @@ def _read_result(
         ctx=ctx,
     )
     report_output_dir = Path(settings.output_dir) / slugify(source_path.name)
+    analysis_path = _report_analysis_pack_path(
+        output_dir=Path(settings.output_dir),
+        source_path=source_path,
+        report_id=report_id,
+        pack_name="analysis_vector_store",
+        ctx=ctx,
+    )
+    automatic_repair_count = _read_automatic_repair_count(analysis_path)
     verified_facts_evidence: dict[str, Any] | None = None
     if require_verified_facts:
         try:
@@ -2805,7 +2817,8 @@ def _read_result(
         "wordpress_post_type": str(published_post[1]) if published_post else "",
         **publication_evidence,
         "bounded_automatic_repair": (
-            automatic_repair_count > 0
+            (automatic_repair_count is not None and automatic_repair_count > 0)
+            or bool(repair_disposition_counts)
             or workflow_retry_count > 0
             or any(report_output_dir.rglob("regeneration_candidate_audit_*.json"))
         ),
@@ -3355,6 +3368,31 @@ def report_validation_passed(
         )
     except (OSError, ValueError, json.JSONDecodeError):
         return False
+
+
+def _read_automatic_repair_count(analysis_path: Path) -> int | None:
+    """Count completed regeneration attempts, not stage repair dispositions."""
+    try:
+        payload = json.loads(analysis_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, json.JSONDecodeError):
+        return None
+    if not isinstance(payload, dict):
+        return None
+    attempts = payload.get("regeneration_attempts")
+    state = payload.get("regeneration_loop_state")
+    if not isinstance(attempts, list) or not isinstance(state, dict):
+        return None
+    count = state.get("attempt_count")
+    if type(count) is not int or count != len(attempts):
+        return None
+    if any(
+        not isinstance(attempt, dict)
+        or type(attempt.get("attempt_index")) is not int
+        or attempt.get("attempt_index") != index
+        for index, attempt in enumerate(attempts, 1)
+    ):
+        return None
+    return count
 
 
 def _read_retained_claim_counts(

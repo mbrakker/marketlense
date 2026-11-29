@@ -1963,6 +1963,11 @@ are stage records, not attempt counts. The run used 542 provider calls,
 3,754.951 seconds; it made no WordPress write. These are model-reported
 admissions, not an independent audit of all eight facts. Hosted CI for
 `6cb1d10a` passed tests, both mutation partitions, and `release_evidence`.
+The canary now reads the persisted regeneration-attempt list and validates its
+loop count; absent or inconsistent records yield an unavailable count instead
+of counting stage dispositions. Applying the reader to the retained
+`6cb1d10a` and `676d45ba` Activate artifacts returns one and two attempts,
+respectively. Stage disposition counts remain separate diagnostic data.
 The review user prompt separately said all report-level repairs require a
 single affected item, while its collective-repair contract requires that field
 to be empty. The user prompt now scopes the single-item instruction to
