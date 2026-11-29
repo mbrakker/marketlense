@@ -1968,6 +1968,22 @@ loop count; absent or inconsistent records yield an unavailable count instead
 of counting stage dispositions. Applying the reader to the retained
 `6cb1d10a` and `676d45ba` Activate artifacts returns one and two attempts,
 respectively. Stage disposition counts remain separate diagnostic data.
+
+The fresh `60901fb4` Activate run (`C:/v52/fr-cusde7n4/cohort_result.json`)
+failed closed with `insight_safe_removal_no_replacement`: two candidate audits
+were retained, but the third planning pass attempted to remove verified insight
+`c02` after editorial-only implication/action failures and found no replacement.
+Because the analysis did not reach its final persisted attempt list, the revised
+count is correctly unavailable, not a fabricated zero. The planner's ordinary
+item-level editorial failures had a broader strategy ladder than collective
+editorial nominations. It now confines explicitly classified editorial-only
+insight leaves to evidence-preserving wording repair; exhausted repairs still
+fail closed, and factual failures retain their existing removal mechanisms.
+This is a targeted planning correction, not evidence of end-to-end success.
+The run evaluated eight candidates, admitted seven and quarantined one; it used
+593 provider calls, 4,816,412 input and 668,458 output tokens, an estimated
+$0.773809 and 3,940.856 seconds, with no WordPress write. Source-independent
+review of every retained fact and the missing output HTML remains outstanding.
 The review user prompt separately said all report-level repairs require a
 single affected item, while its collective-repair contract requires that field
 to be empty. The user prompt now scopes the single-item instruction to

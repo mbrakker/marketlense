@@ -1466,11 +1466,21 @@ def _strategy_options(
         issue for issue in ordered_issues if str(issue.severity).lower() == "error"
     ]
     collective_rule = "public_editorial_quality.semantic_collective_editorial_repair"
-    if target_key == "insights_bundle" and any(
-        issue.rule_id == collective_rule for issue in hard_issues
+    if target_key == "insights_bundle" and (
+        any(issue.rule_id == collective_rule for issue in hard_issues)
+        or (
+            bool(hard_issues)
+            and all(
+                issue.violation_type == "editorial_only"
+                and issue.classification
+                in {"analyst_interpretation", "prescriptive_recommendation"}
+                and issue.affected_section.endswith((".so_what", ".now_what"))
+                for issue in hard_issues
+            )
+        )
     ):
-        # A report-level editorial nomination authorizes only this wording
-        # leaf, not rebinding its source or removing the underlying insight.
+        # An editorial-only finding authorizes its wording leaf, not rebinding
+        # its source or removing the underlying verified insight.
         options.append(("REGENERATE_ITEM", "current_evidence"))
     elif target_key == "report_identity":
         # Report identity has exactly one source-provable correction and one

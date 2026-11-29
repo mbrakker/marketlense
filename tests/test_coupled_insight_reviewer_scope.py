@@ -3,6 +3,7 @@ from copy import deepcopy
 
 from src.contracts.openai import OpenAIResponseResult
 from src.contracts.prompts import PromptLoadRequest
+from src.contracts.regeneration import repair_strategy_fingerprint
 from src.contracts.report_analysis import AnalysisPackPathResponse
 from src.contracts.run_context import RunContext
 from src.contracts.validation import ValidationIssue
@@ -106,6 +107,40 @@ def test_single_nomination_does_not_authorize_sibling():
         _scope_validation_report(before=artifacts, after=changed, plan=plan).status
         == "fail"
     )
+
+
+def test_item_editorial_failure_never_escalates_to_fact_removal():
+    artifacts = _insight_artifacts()
+    issue = ValidationIssue(
+        message="The implication repeats the finding.",
+        severity="error",
+        affected_section="insights:insight-1.so_what",
+        rule_id="public_editorial_quality.semantic_analytical_depth",
+        violation_type="editorial_only",
+        classification="analyst_interpretation",
+        repair_target="insights_bundle",
+        entity_id="insight:insight-1:so_what",
+        evidence_ids=["evidence-1"],
+    )
+    first = _build_regeneration_plan(
+        issues=[issue], artifacts=artifacts, broad_retry_available=False
+    )
+    assert first.targets[0].repair_action == "REGENERATE_ITEM"
+    rejected = {
+        repair_strategy_fingerprint(
+            [item.failure_fingerprint for item in first.targets[0].issues],
+            first.targets[0].repair_strategy,
+            first.targets[0].selected_evidence_ids,
+        )
+    }
+    exhausted = _build_regeneration_plan(
+        issues=[issue],
+        artifacts=artifacts,
+        broad_retry_available=False,
+        rejected_strategy_keys=rejected,
+    )
+    assert exhausted.mode == "skip"
+    assert exhausted.targets == []
 
 
 def test_explicit_reviewer_pair_reaches_one_scoped_plan(tmp_path):
