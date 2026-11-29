@@ -1951,6 +1951,28 @@ This is one stochastic, isolated repair replay: first-repair success was not
 achieved and neither fresh ingestion-to-HTML acceptance nor evidence recall
 is established.
 
+The fresh Activate run at `6cb1d10a` (`C:/v52/fr-2liv162n/cohort_result.json`)
+admitted eight of eight visually evaluated candidates but failed publication
+readiness. Its sole generated repair candidate was rolled back after a
+grounding finding and an unresolved independent editorial review; the review's
+primary, repair, and regeneration responses failed different consistency
+checks. The runner reports three repair dispositions, but the retained
+`regeneration_attempts` list records one generated attempt; those dispositions
+are stage records, not attempt counts. The run used 542 provider calls,
+3,339,027 input and 520,916 output tokens, an estimated $0.592803, and
+3,754.951 seconds; it made no WordPress write. These are model-reported
+admissions, not an independent audit of all eight facts. Hosted CI for
+`6cb1d10a` passed tests, both mutation partitions, and `release_evidence`.
+An isolated replay of the older retained case did not reproduce its historical
+failure and performed no repair, so it does not establish repair improvement.
+
+The verified first-pass prompt contained conflicting guidance: `now_what` was
+called an implication in the obligations paragraph, but a specific decision
+or follow-up elsewhere. The obligations wording now matches the latter; a
+rendered-prompt regression covers the conflict. This is a contract correction,
+not proof of a live editorial improvement. E18 remains **Active/PARTIAL** and
+the Activate and Capgemini end-to-end acceptance criteria remain unmet.
+
 The current Activate follow-up corrects a verified grounding batch context
 handoff and refines existing editorial instructions; it does not establish live
 first-pass or first-repair success. The retained baseline and limits are in the

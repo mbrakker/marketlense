@@ -409,6 +409,8 @@ def test_verified_first_pass_prompt_requires_complete_factual_propositions() -> 
     assert "metric_public_copy" in full_prompt
     assert "Before returning JSON" in full_prompt
     assert "do not force one insight per theme" in full_prompt
+    assert "`now_what` as a conditional implication" not in full_prompt
+    assert "`now_what` as a specific conditional decision or follow-up" in full_prompt
     assert "additional distinct admitted candidate-backed insight" in full_prompt
     assert "18 words or fewer" not in full_prompt
     assert "empty string for the primary ID" not in full_prompt
