@@ -430,12 +430,19 @@ def test_render_surfaces_explicit_abstain_notices(tmp_path):
     resp = render_report(req, _ctx())
     html = Path(resp.html_path).read_text(encoding="utf-8")
 
-    assert "TLDR omitted because evidence support was too weak" in html
-    assert "Key findings omitted because evidence support was too weak" in html
-    assert "Key quotes omitted because evidence support was too weak" in html
-    assert "Expert comment omitted because evidence support was too weak" in html
-    assert "LinkedIn post omitted because evidence support was too weak" in html
+    assert "TLDR not available" in html
+    assert "Key findings not available" in html
+    assert "Key quotes not available" in html
+    assert "Expert comment not available" in html
+    assert "LinkedIn post not available" in html
     assert 'id="expert"' in html
+    for reason in (
+        "summary_missing_claim_evidence",
+        "insights_missing_required_count",
+        "quotes_missing",
+        "generated_text_missing",
+    ):
+        assert reason not in html
 
 
 def test_render_surfaces_report_identity_line_and_source_note(tmp_path):

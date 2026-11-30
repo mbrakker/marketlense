@@ -266,6 +266,25 @@ def test_interleaved_cover_is_sent_to_existing_visual_identity_resolution():
     assert source_backed_title(resolved) == "What matters to today’s consumer 2026"
 
 
+def test_cover_date_is_not_authoritative_and_requests_visual_identity():
+    cover = "October 17, 2017\nACTIVATE TECH & MEDIA OUTLOOK 2018"
+    initial = _resolve(file_name="activate.pdf", pages=[(1, cover)])
+
+    assert "title_candidates_ambiguous" in initial.issues
+    assert source_backed_title(initial) == ""
+    calls = []
+
+    def resolve_identity(evidence):
+        calls.append(evidence)
+        return {"title": "ACTIVATE TECH & MEDIA OUTLOOK 2018"}
+
+    resolved = _resolve(
+        file_name="activate.pdf", pages=[(1, cover)], identity_resolver=resolve_identity
+    )
+    assert len(calls) == 1
+    assert source_backed_title(resolved) == "ACTIVATE TECH & MEDIA OUTLOOK 2018"
+
+
 def test_cover_subtitle_is_retained_when_it_completes_the_title():
     resolution = _resolve(
         file_name="state-of-commerce-2026.pdf",

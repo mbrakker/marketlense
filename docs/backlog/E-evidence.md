@@ -2028,6 +2028,33 @@ initial review and two repair reviews, new editorial weaknesses were nominated
 on insight leaves whose text had not changed. The reasons are substantive,
 but the evidence does not establish whether changing report context or reviewer
 variability explains the different nominations; no review gate was bypassed.
+
+The fresh `9a103ed6` Activate run (`C:/v52/fr-y1hban87/cohort_result.json`)
+completed ingestion, visual authority, analysis, rendering and the production
+readiness job without a WordPress write. Seven of eight candidates were
+admitted; one was quarantined. Its first repair candidate failed editorial
+review; the second passed validation and was promoted into immutable generation
+`fb018c576e395969168e0a15ede3eca7e7a989981732451525d410f8c8932391`.
+The generation-bound readiness decision passes and its retained-claim package
+has zero unsupported and zero unresolved factual claims. The original cohort
+summary incorrectly reports validation/readiness failure and one unsupported
+claim: its reader fetched the pre-repair legacy packs and treated the immutable
+publication manifest as the readiness decision. The canary now verifies the
+publication package and reads its bound generation, failing closed on a
+corrupt or missing referenced generation; the corrected readers reproduce the
+passing outcome on these retained artifacts. This does not meet the requested
+first-repair success criterion. The run used 557 provider calls, eight file
+searches, 3,934,982 input and 583,488 output tokens, an estimated $0.648527,
+and 3,737.690 seconds; it recorded two repair attempts and 11 structured-output
+repair calls. Independent final-HTML/source inspection and Capgemini validation
+remain required, and the stale cohort result itself is not rewritten. Source
+inspection also found the public title was the cover date, not the report
+title: date-shaped cover text had been given explicit-title authority and
+bypassed the existing visual identity resolver. Date-only cover lines now
+trigger that resolver and cannot be authoritative titles; regression tests
+exercise the handoff, but a fresh provider-backed report is still needed to
+verify the generated title. Public abstention notices no longer expose internal
+reason codes or assert an unsupported cause for missing sections.
 The review user prompt separately said all report-level repairs require a
 single affected item, while its collective-repair contract requires that field
 to be empty. The user prompt now scopes the single-item instruction to

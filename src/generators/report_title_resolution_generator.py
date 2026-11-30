@@ -64,8 +64,10 @@ _COLONED_EDITION_TITLE = re.compile(
     r"\s+to\s+(?:19|20)\d{2})\b"
 )
 _DATE_BYLINE = re.compile(
-    r"^\d{1,2}\s+(?:january|february|march|april|may|june|july|august|"
-    r"september|october|november|december)\s+(?:19|20)\d{2}\b",
+    r"^(?:\d{1,2}\s+(?:january|february|march|april|may|june|july|august|"
+    r"september|october|november|december)\s+|"
+    r"(?:january|february|march|april|may|june|july|august|september|october|"
+    r"november|december)\s+\d{1,2},?\s+)(?:19|20)\d{2}\b",
     re.IGNORECASE,
 )
 _FILENAME_TRAILING_DATE_OR_LABEL = re.compile(
@@ -165,7 +167,13 @@ def resolve_report_title(
         sorted(candidates, key=lambda item: (-item.score, item.value.casefold()))
     )
     suspect_cover = any(
-        number == 1 and _cover_text_may_be_interleaved(text, publisher)
+        number == 1
+        and (
+            _cover_text_may_be_interleaved(text, publisher)
+            or any(
+                _DATE_BYLINE.fullmatch(_clean(line)) for line in text.splitlines()[:6]
+            )
+        )
         for number, text in page_items
     )
     explicit = (
@@ -332,7 +340,10 @@ def _candidates(
 
 def _cover_titles(lines: list[str], publisher_name: str) -> list[str]:
     title_lines = [
-        line for line in lines[:6] if not re.match(r"(?:https?://|www\.)", line)
+        line
+        for line in lines[:6]
+        if not re.match(r"(?:https?://|www\.)", line)
+        and not _DATE_BYLINE.fullmatch(_clean(line))
     ]
     values: list[str] = []
     block_title = _first_cover_block_title(lines, publisher_name)

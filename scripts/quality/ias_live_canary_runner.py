@@ -27,7 +27,11 @@ import yaml
 from src.contracts.config import ConfigLoadRequest, IngestSettingsBuildRequest
 from src.contracts.drive import DriveFile
 from src.contracts.logging import REQUIRED_LOG_EVENT_FIELDS
-from src.contracts.report_analysis import AnalysisPackPathRequest
+from src.contracts.report_analysis import (
+    AnalysisGenerationByIdReadRequest,
+    AnalysisGenerationReadRequest,
+    AnalysisPackPathRequest,
+)
 from src.contracts.report_store import (
     ReportSourceRecordRequest,
     SourceIdentityObservation,
@@ -45,6 +49,9 @@ from src.contracts.validation_run_manifest import (
 )
 from src.contracts.workflow_control import SupervisorRunRequest
 from src.contracts.workflow_queue import WorkflowJobSubmission, WorkflowQueueControl
+from src.orchestrators._publish_orchestrator.routing import (
+    resolve_report_publication_package,
+)
 from src.orchestrators.admission_preflight_orchestrator import (
     AdmissionPreflightRequest,
     admission_configuration_hash,
@@ -73,6 +80,10 @@ from src.services.config_service import (
 )
 from src.services.report_analysis_store_service import (
     pack_path as resolve_report_analysis_pack_path,
+)
+from src.services.report_analysis_store_service import (
+    read_generation,
+    read_generation_by_id,
 )
 from src.services.report_store_service import (
     record_report_source,
@@ -2719,7 +2730,10 @@ def _read_result(
                     (root_workflow_id, report_id),
                 ).fetchone()[0]
             )
-    readiness_payload = _read_readiness_payload(readiness_job)
+    readiness_payload = _read_readiness_payload(
+        readiness_job, ctx=ctx, report_id=report_id
+    )
+    readiness_generation = str(readiness_payload.pop("_canary_generation", ""))
     usage = _read_report_usage_summary(
         usage_db_path=settings.usage_db_path,
         run_id=root_workflow_id,
@@ -2732,13 +2746,18 @@ def _read_result(
         root_workflow_id=root_workflow_id,
     )
     validation_pass = report_validation_passed(
-        Path(settings.output_dir), source_path, report_id=report_id, ctx=ctx
+        Path(settings.output_dir),
+        source_path,
+        report_id=report_id,
+        ctx=ctx,
+        generation_id=readiness_generation,
     )
     retained_claim_counts = _read_retained_claim_counts(
         output_dir=Path(settings.output_dir),
         source_path=source_path,
         report_id=report_id,
         ctx=ctx,
+        generation_id=readiness_generation,
     )
     report_output_dir = Path(settings.output_dir) / slugify(source_path.name)
     analysis_path = _report_analysis_pack_path(
@@ -2752,12 +2771,13 @@ def _read_result(
     verified_facts_evidence: dict[str, Any] | None = None
     if require_verified_facts:
         try:
-            artifacts_path = _report_analysis_pack_path(
+            artifacts_path = _canary_analysis_pack_path(
                 output_dir=Path(settings.output_dir),
                 source_path=source_path,
                 report_id=report_id,
                 pack_name="artifacts",
                 ctx=ctx,
+                generation_id=readiness_generation,
             )
             verified_facts_evidence = _read_verified_facts_architecture_evidence(
                 artifact_path=artifacts_path,
@@ -3188,14 +3208,34 @@ def _diagnostic_token(value: object) -> str:
     )
 
 
-def _read_readiness_payload(row: tuple[Any, ...] | None) -> dict[str, Any]:
+def _read_readiness_payload(
+    row: tuple[Any, ...] | None, *, ctx, report_id: str
+) -> dict[str, Any]:
     if row is None:
         return {}
     try:
         payload = json.loads(str(row[2]))
-        reference = str(payload.get("validation_reference") or "")
-        return json.loads(Path(reference).read_text(encoding="utf-8"))
-    except (OSError, TypeError, ValueError, json.JSONDecodeError):
+        if not isinstance(payload, dict):
+            return {}
+        manifest_path = Path(str(payload.get("validation_reference") or ""))
+        manifest_bytes = manifest_path.read_bytes()
+        manifest = json.loads(manifest_bytes)
+        reference = resolve_report_publication_package(
+            html_path=str(payload.get("entity_package_reference") or ""),
+            readiness_reference=str(payload.get("validation_reference") or ""),
+            checksum=str(payload.get("package_checksum") or ""),
+            expected_report_id=report_id,
+            ctx=ctx,
+        )
+        if manifest_path.read_bytes() != manifest_bytes:
+            return {}
+        result = json.loads(Path(reference).read_text(encoding="utf-8"))
+        if not isinstance(result, dict):
+            return {}
+        if isinstance(manifest, dict) and manifest.get("schema_version") == "2.0":
+            result["_canary_generation"] = str(manifest.get("generation") or "")
+        return result
+    except (AppError, OSError, TypeError, ValueError, json.JSONDecodeError):
         return {}
 
 
@@ -3350,24 +3390,95 @@ def _read_verified_facts_architecture_evidence(
 
 
 def report_validation_passed(
-    output_dir: Path, source_path: Path, *, report_id: str, ctx
+    output_dir: Path, source_path: Path, *, report_id: str, ctx, generation_id: str = ""
 ) -> bool:
     """Read final validation from the artifact belonging to one source report."""
 
-    validation_path = _report_analysis_pack_path(
+    payload = _read_canary_analysis_pack(
         output_dir=output_dir,
         source_path=source_path,
         report_id=report_id,
         pack_name="validation",
         ctx=ctx,
+        generation_id=generation_id,
     )
+    return bool(payload and payload.get("status") == "pass")
+
+
+def _read_canary_analysis_pack(
+    *,
+    output_dir: Path,
+    source_path: Path,
+    report_id: str,
+    pack_name: str,
+    ctx,
+    generation_id: str = "",
+) -> dict[str, Any] | None:
+    """Read the committed generation, falling back only when none exists."""
     try:
-        return (
-            json.loads(validation_path.read_text(encoding="utf-8")).get("status")
-            == "pass"
+        path = _canary_analysis_pack_path(
+            output_dir=output_dir,
+            source_path=source_path,
+            report_id=report_id,
+            pack_name=pack_name,
+            ctx=ctx,
+            generation_id=generation_id,
         )
-    except (OSError, ValueError, json.JSONDecodeError):
-        return False
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (AppError, OSError, ValueError, json.JSONDecodeError):
+        return None
+    return payload if isinstance(payload, dict) else None
+
+
+def _canary_analysis_pack_path(
+    *,
+    output_dir: Path,
+    source_path: Path,
+    report_id: str,
+    pack_name: str,
+    ctx,
+    generation_id: str = "",
+) -> Path:
+    try:
+        if generation_id:
+            selected = read_generation_by_id(
+                AnalysisGenerationByIdReadRequest(
+                    schema_version="1.0",
+                    output_dir=str(output_dir),
+                    report_id=ReportId(report_id),
+                    report_slug=slugify(source_path.name),
+                    generation=generation_id,
+                ),
+                ctx,
+            )
+        else:
+            selected = read_generation(
+                AnalysisGenerationReadRequest(
+                    schema_version="1.0",
+                    output_dir=str(output_dir),
+                    report_id=ReportId(report_id),
+                    report_slug=slugify(source_path.name),
+                ),
+                ctx,
+            )
+    except AppError as exc:
+        if generation_id or exc.code != "analysis_generation_missing":
+            raise
+        return _report_analysis_pack_path(
+            output_dir=output_dir,
+            source_path=source_path,
+            report_id=report_id,
+            pack_name=pack_name,
+            ctx=ctx,
+        )
+    path = selected.pack_paths.get(pack_name)
+    if not path:
+        raise AppError(
+            code="analysis_generation_pack_missing",
+            message="The selected generation does not contain the requested pack",
+            retryable=False,
+        )
+    return Path(path)
 
 
 def _read_automatic_repair_count(analysis_path: Path) -> int | None:
@@ -3396,20 +3507,19 @@ def _read_automatic_repair_count(analysis_path: Path) -> int | None:
 
 
 def _read_retained_claim_counts(
-    *, output_dir: Path, source_path: Path, report_id: str, ctx
+    *, output_dir: Path, source_path: Path, report_id: str, ctx, generation_id: str = ""
 ) -> tuple[int, int] | None:
     """Read final retained-claim counts only when report and source identities match."""
 
-    validation_path = _report_analysis_pack_path(
+    payload = _read_canary_analysis_pack(
         output_dir=output_dir,
         source_path=source_path,
         report_id=report_id,
         pack_name="validation_retained_claim_validation_candidate",
         ctx=ctx,
+        generation_id=generation_id,
     )
-    try:
-        payload = json.loads(validation_path.read_text(encoding="utf-8"))
-    except (OSError, ValueError, json.JSONDecodeError):
+    if payload is None:
         return None
     identity = payload.get("validation_identity")
     if not isinstance(identity, dict):

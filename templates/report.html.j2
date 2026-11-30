@@ -38,7 +38,7 @@
           {% if view.summary.tldr_text %}
           {{ view.summary.tldr_text }}
           {% elif view.statuses.summary.status == "abstained" %}
-          TLDR omitted because evidence support was too weak.
+          TLDR not available.
           {% else %}
           {{ view.summary.executive_summary }}
           {% endif %}
@@ -125,7 +125,7 @@
             {% if view.summary.executive_summary %}
             <p>{{ view.summary.executive_summary }}</p>
             {% elif view.statuses.summary.status == "abstained" %}
-            <p class="muted">Executive summary omitted because evidence support was too weak ({{ view.statuses.summary.reason if view.statuses.summary.reason else "insufficient_evidence_support" }}).</p>
+            <p class="muted">Executive summary not available.</p>
             {% else %}
             <p class="muted">Not available from text.</p>
             {% endif %}
@@ -331,7 +331,7 @@
           {% endfor %}
         </div>
         {% elif view.statuses.insights.status == "abstained" %}
-        <p class="muted">Key findings omitted because evidence support was too weak ({{ view.statuses.insights.reason if view.statuses.insights.reason else "insufficient_evidence_support" }}).</p>
+        <p class="muted">Key findings not available.</p>
         {% else %}
         <p class="muted">Not available from text.</p>
         {% endif %}
@@ -425,7 +425,7 @@
           </div>
         </div>
         {% elif view.statuses.quotes.status == "abstained" %}
-        <p class="muted">Key quotes omitted because evidence support was too weak ({{ view.statuses.quotes.reason if view.statuses.quotes.reason else "insufficient_evidence_support" }}).</p>
+        <p class="muted">Key quotes not available.</p>
         {% else %}
         <p class="muted">Not available from text.</p>
         {% endif %}
@@ -451,7 +451,7 @@
             {% if view.expert_comment %}
             <div data-chunk-prose>{{ view.expert_comment }}</div>
             {% elif view.statuses.expert.status == "abstained" %}
-            <p class="muted">Expert comment omitted because evidence support was too weak ({{ view.statuses.expert.reason if view.statuses.expert.reason else "insufficient_evidence_support" }}).</p>
+            <p class="muted">Expert comment not available.</p>
             {% endif %}
           </div>
         </article>
@@ -463,7 +463,7 @@
           <div class="linkedin-post">{{ view.linkedin_post }}</div>
         </details>
         {% elif view.statuses.linkedin.status == "abstained" %}
-        <p class="muted">LinkedIn post omitted because evidence support was too weak ({{ view.statuses.linkedin.reason if view.statuses.linkedin.reason else "insufficient_evidence_support" }}).</p>
+        <p class="muted">LinkedIn post not available.</p>
         {% endif %}
       </section>
       {% endif %}
