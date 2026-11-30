@@ -224,6 +224,27 @@ call `publication_approval_is_valid()`, verify the current package bytes, and
 use the same idempotent publisher with authenticated readback. Live execution
 remains subject to the existing target and publication gates.
 
+New Report publication packages use a version 3 immutable bundle. The package
+checksum binds the rendered HTML, readiness snapshot, analysis generation,
+report-card manifest and local image and cover bytes. Resolution checks the
+bundle's asset paths, hashes and required references before publication, and
+the publisher uses the verified HTML and readiness snapshots even if their
+retained files change afterward. The
+Media preparation occurs before approval; the package binds both the source
+assets and the exact prepared upload bytes, filenames and MIME types. The
+package verifier snapshots the verified assets before write-capable publication
+preflight, and the publisher uploads those prepared bytes without rereading or
+re-encoding mutable output files.
+Missing assets on a failed-readiness report remain diagnostic and cannot make
+that report publishable. If required assets are missing or invalid, a separate
+checksum-bound diagnostic is recorded as not publishable; it is rejected by
+the Report publication resolver and cannot inherit an approval. Historical v1
+and v2 checksums and approvals retain
+their original semantics; they are not retroactively bound to asset bytes.
+New bundles reject `<source srcset>` until that responsive source can be
+projected to verified media; the existing Report template uses an `<img>`
+fallback and its supported `srcset` is removed by publication projection.
+
 ## Lease and retry lifecycle
 
 ```mermaid

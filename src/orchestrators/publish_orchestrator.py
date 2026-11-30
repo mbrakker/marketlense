@@ -56,6 +56,7 @@ from src.contracts.publish import (
     PublishResolvedTerms,
     PublishSettings,
 )
+from src.contracts.publish_readiness import PublishReadinessArtifact
 from src.contracts.remediation import (
     RemediationArtifactReference,
     RemediationCheckpointReference,
@@ -101,7 +102,10 @@ from src.contracts.wordpress_entities import (
     SignalPublishProjection,
 )
 from src.generators.publish_generator import publish_html
-from src.generators.publish_readiness_generator import verify_publish_readiness
+from src.generators.publish_readiness_generator import (
+    parse_publish_readiness_payload,
+    verify_publish_readiness,
+)
 from src.orchestrators._publish_orchestrator.budget import (
     build_publish_budget,
     read_publish_budget_usage,
@@ -159,7 +163,7 @@ from src.orchestrators._publish_orchestrator.routing import (
     _resolve_publish_candidates,
     _route_publish_entity_metadata,
     _sort_auto_discovered_html_paths,
-    resolve_report_publication_package,
+    verify_report_publication_package,
 )
 from src.orchestrators.publish_shared import canonicalize_html_path
 from src.orchestrators.remediation_orchestrator import (
@@ -694,6 +698,8 @@ def _bind_cohort_publish_candidates(
     html_file_id_map: Mapping[str, str],
     metadata_by_file_id: Mapping[str, ReportMetadataGetResponse],
     report_readiness_references: Mapping[str, str] | None,
+    verified_html: dict[str, str] | None = None,
+    verified_readiness: dict[str, PublishReadinessArtifact] | None = None,
     ctx: RunContext,
 ) -> tuple[list[_PublishCandidate], str, str]:
     """Bind every admitted Report to one ready, identity-compatible artifact.
@@ -762,6 +768,7 @@ def _bind_cohort_publish_candidates(
             html_paths=[html_path],
             html_file_id_map=dict(html_file_id_map),
             ctx=ctx,
+            verified_html=verified_html,
         )[0]
         snapshot = candidate.html_snapshot
         source_artifact_id = str(
@@ -831,20 +838,22 @@ def _bind_cohort_publish_candidates(
             ),
             child_context(ctx, task_id=html_path),
         )
-        readiness = _load_publish_readiness(
-            file_id=file_id,
-            html_path=html_path,
-            settings=settings,
-            ctx=child_context(ctx, task_id=html_path),
-            readiness_reference=str(
-                (report_readiness_references or {}).get(
-                    html_path,
+        readiness = (verified_readiness or {}).get(canonicalize_html_path(html_path))
+        if readiness is None:
+            readiness = _load_publish_readiness(
+                file_id=file_id,
+                html_path=html_path,
+                settings=settings,
+                ctx=child_context(ctx, task_id=html_path),
+                readiness_reference=str(
                     (report_readiness_references or {}).get(
-                        canonicalize_html_path(html_path), ""
-                    ),
-                )
-            ),
-        )
+                        html_path,
+                        (report_readiness_references or {}).get(
+                            canonicalize_html_path(html_path), ""
+                        ),
+                    )
+                ),
+            )
         verification = verify_publish_readiness(
             artifact=readiness,
             report_id=file_id,
@@ -1721,16 +1730,42 @@ def run_publish(
         html_file_id_map = {}
         metadata_by_file_id = {}
 
+    verified_report_assets: dict[str, dict[str, str]] = {}
+    verified_report_asset_contents: dict[str, dict[str, bytes]] = {}
+    verified_prepared_assets: dict[str, dict[str, tuple[str, str, str]]] = {}
+    verified_report_html: dict[str, str] = {}
+    verified_report_readiness: dict[str, PublishReadinessArtifact] = {}
     for html_path, (report_id, manifest_path, checksum) in (
         report_generation_packages or {}
     ).items():
-        readiness_path = resolve_report_publication_package(
+        package = verify_report_publication_package(
             html_path=html_path,
             readiness_reference=manifest_path,
             checksum=checksum,
             expected_report_id=report_id,
             ctx=root_ctx,
         )
+        readiness_path = package.readiness_path
+        if package.schema_version == "3.0":
+            key = canonicalize_html_path(html_path)
+            try:
+                verified_report_html[key] = package.html_bytes.decode("utf-8")
+                verified_report_readiness[key] = parse_publish_readiness_payload(
+                    json.loads(package.readiness_bytes)
+                )
+            except (UnicodeDecodeError, ValueError, TypeError) as exc:
+                raise AppError(
+                    code="report_publish_generation_invalid",
+                    message="Verified Report package surfaces are invalid",
+                    cause=exc,
+                    retryable=False,
+                ) from exc
+            verified_report_assets[key] = dict(package.asset_hashes)
+            verified_report_asset_contents[key] = dict(package.asset_contents)
+            verified_prepared_assets[key] = {
+                source: (path, filename, mime)
+                for source, path, filename, mime in package.prepared_assets
+            }
         if readiness_path == manifest_path or report_id not in metadata_by_file_id:
             raise AppError(
                 code="report_publish_generation_metadata_missing",
@@ -1753,6 +1788,8 @@ def run_publish(
                 html_file_id_map=html_file_id_map,
                 metadata_by_file_id=metadata_by_file_id,
                 report_readiness_references=report_readiness_references,
+                verified_html=verified_report_html,
+                verified_readiness=verified_report_readiness,
                 ctx=root_ctx,
             )
         )
@@ -1811,6 +1848,7 @@ def run_publish(
             html_file_id_map=html_file_id_map,
             ctx=root_ctx,
             skip_unowned_nonpublish_html=auto_discovery,
+            verified_html=verified_report_html,
         )
     if cohort_member_file_ids is not None:
         logger.info(
@@ -2010,20 +2048,24 @@ def run_publish(
             if state_row is None or candidate.html_snapshot is None:
                 continue
             if entity_route.entity_type == "report":
-                readiness = _load_publish_readiness(
-                    file_id=file_id,
-                    html_path=candidate.html_path,
-                    settings=settings,
-                    ctx=file_ctx,
-                    readiness_reference=str(
-                        (report_readiness_references or {}).get(
-                            candidate.html_path,
-                            (report_readiness_references or {}).get(
-                                canonicalize_html_path(candidate.html_path), ""
-                            ),
-                        )
-                    ),
+                readiness = verified_report_readiness.get(
+                    canonicalize_html_path(candidate.html_path)
                 )
+                if readiness is None:
+                    readiness = _load_publish_readiness(
+                        file_id=file_id,
+                        html_path=candidate.html_path,
+                        settings=settings,
+                        ctx=file_ctx,
+                        readiness_reference=str(
+                            (report_readiness_references or {}).get(
+                                candidate.html_path,
+                                (report_readiness_references or {}).get(
+                                    canonicalize_html_path(candidate.html_path), ""
+                                ),
+                            )
+                        ),
+                    )
                 readiness_verification = verify_publish_readiness(
                     artifact=readiness,
                     report_id=file_id,
@@ -2085,6 +2127,7 @@ def run_publish(
         ctx=root_ctx,
         skip_term_resolution_file_ids=idempotent_term_skip_file_ids,
         report_readiness_references=report_readiness_references,
+        verified_report_readiness=verified_report_readiness,
     )
 
     for entry in preflight_entries:
@@ -2484,6 +2527,17 @@ def run_publish(
                                 publish_budget, file_ctx
                             ),
                             publish_readiness=publish_readiness,
+                            report_package_asset_hashes=verified_report_assets.get(
+                                canonicalize_html_path(html_path)
+                            ),
+                            report_package_asset_contents=(
+                                verified_report_asset_contents.get(
+                                    canonicalize_html_path(html_path)
+                                )
+                            ),
+                            report_package_prepared_assets=verified_prepared_assets.get(
+                                canonicalize_html_path(html_path)
+                            ),
                         ),
                         route_settings,
                         file_ctx,
@@ -2584,6 +2638,15 @@ def run_publish(
                         publish_budget, file_ctx
                     ),
                     publish_readiness=publish_readiness,
+                    report_package_asset_hashes=verified_report_assets.get(
+                        canonicalize_html_path(html_path)
+                    ),
+                    report_package_asset_contents=verified_report_asset_contents.get(
+                        canonicalize_html_path(html_path)
+                    ),
+                    report_package_prepared_assets=verified_prepared_assets.get(
+                        canonicalize_html_path(html_path)
+                    ),
                 ),
                 route_settings,
                 file_ctx,

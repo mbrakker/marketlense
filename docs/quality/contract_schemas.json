@@ -33228,6 +33228,59 @@
             }
           ]
         },
+        "report_package_asset_contents": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "contentEncoding": "base64",
+                "type": "string"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "report_package_asset_hashes": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "report_package_prepared_assets": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "maxItems": 3,
+                "minItems": 3,
+                "prefixItems": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ],
+                "type": "array"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "resolved_terms": {
           "anyOf": [
             {
@@ -38656,6 +38709,90 @@
         "manifest_path",
         "generation",
         "checksum"
+      ],
+      "type": "object"
+    },
+    "src.contracts.report_publication_package.VerifiedReportPublicationPackage": {
+      "additionalProperties": false,
+      "properties": {
+        "asset_contents": {
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "string"
+              },
+              {
+                "contentEncoding": "base64",
+                "type": "string"
+              }
+            ],
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "asset_hashes": {
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "html_bytes": {
+          "contentEncoding": "base64",
+          "type": "string"
+        },
+        "prepared_assets": {
+          "items": {
+            "maxItems": 4,
+            "minItems": 4,
+            "prefixItems": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "readiness_bytes": {
+          "contentEncoding": "base64",
+          "type": "string"
+        },
+        "readiness_path": {
+          "type": "string"
+        },
+        "schema_version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "readiness_path",
+        "asset_hashes",
+        "prepared_assets",
+        "asset_contents",
+        "html_bytes",
+        "readiness_bytes"
       ],
       "type": "object"
     },

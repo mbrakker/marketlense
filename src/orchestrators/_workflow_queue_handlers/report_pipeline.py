@@ -305,15 +305,47 @@ def _report_publication_readiness_submission(
             message="New report publication requires a pinned generation",
             retryable=False,
         )
-    package = create_report_publication_package(
-        html_path=html_path,
-        readiness_reference=readiness_reference,
-        output_dir=output_dir,
-        report_id=report_id,
-        report_slug=artifact.parents[3].name,
-        pack_paths=pack_paths,
-        ctx=ctx,
-    )
+    required_asset_status = "ready"
+    try:
+        package = create_report_publication_package(
+            html_path=html_path,
+            readiness_reference=readiness_reference,
+            output_dir=output_dir,
+            report_id=report_id,
+            report_slug=artifact.parents[3].name,
+            pack_paths=pack_paths,
+            ctx=ctx,
+        )
+    except AppError as exc:
+        if exc.code not in {
+            "report_publish_assets_invalid",
+            "report_publish_assets_incomplete",
+        }:
+            raise
+        from src.orchestrators._publish_orchestrator.routing import (
+            create_report_publication_asset_diagnostic,
+        )
+
+        package = create_report_publication_asset_diagnostic(
+            html_path=html_path,
+            readiness_reference=readiness_reference,
+            output_dir=output_dir,
+            report_id=report_id,
+            report_slug=artifact.parents[3].name,
+            pack_paths=pack_paths,
+            ctx=ctx,
+            failure_code=exc.code,
+            asset_issue=str(
+                exc.context.get("asset_issue")
+                or (
+                    "asset_path_invalid"
+                    if exc.code == "report_publish_assets_invalid"
+                    else "asset_validation_invalid"
+                )
+            ),
+            asset_path=str(exc.context.get("asset_path") or ""),
+        )
+        required_asset_status = "assets_blocked"
     package_checksum = package.checksum
     html_path = package.html_path
     readiness_reference = package.manifest_path
@@ -327,7 +359,7 @@ def _report_publication_readiness_submission(
             package_checksum=package_checksum,
             validation_reference=readiness_reference,
             lineage_reference=payload.input_reference,
-            required_asset_status="ready",
+            required_asset_status=required_asset_status,
             input_reference=html_path,
             input_content_hash=package_checksum,
             processing_version=payload.processing_version,

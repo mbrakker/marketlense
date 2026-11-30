@@ -263,6 +263,25 @@ class PublishRequest:
             "doc": "Hash-bound readiness decision verified before any publication side effect."
         },
     )
+    report_package_asset_hashes: Dict[str, str] | None = field(
+        default=None,
+        metadata={
+            "doc": (
+                "Verified bundle-relative Report asset paths and SHA-256 digests; "
+                "null for legacy publication."
+            )
+        },
+    )
+    report_package_prepared_assets: Dict[str, tuple[str, str, str]] | None = field(
+        default=None,
+        metadata={
+            "doc": "Verified source paths mapped to prepared paths, filenames and MIME types."
+        },
+    )
+    report_package_asset_contents: Dict[str, bytes] | None = field(
+        default=None,
+        metadata={"doc": "In-memory verified Report bundle asset snapshots."},
+    )
 
 
 @dataclass(frozen=True)

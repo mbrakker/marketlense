@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -22,6 +23,7 @@ from src.services.report_store_service import upsert_metadata
 from src.utils.cache_utils import sha256_json
 from src.utils.errors import AppError
 from tests._test_report_analysis_generator._shared import _runtime
+from tests.support.publish_fixtures import write_report_card_fixture
 from tests.test_promotion_process_recovery import _promotion_worker
 from tests.test_workflow_queue_registry import _ctx
 
@@ -54,6 +56,7 @@ def test_generation_binding_preserves_legacy_checksum_and_distinguishes_generati
     second = report_publish_package_checksum(
         **kwargs, package_version="2.0", analysis_generation="b" * 64
     )
+    assert first == "d37817a0aff0801d23e3f481ca963881209f327a4ffe3e2facddfd54cd00014a"
     assert first != legacy
     assert first != second
 
@@ -175,6 +178,7 @@ def test_publication_package_pins_generation_and_snapshots(tmp_path: Path) -> No
     html = tmp_path / "report.html"
     readiness = tmp_path / "readiness.json"
     html.write_text("report", encoding="utf-8")
+    write_report_card_fixture(SimpleNamespace(output_dir=str(tmp_path)), html)
     readiness_payload = json.dumps(
         {
             "status": "pass",
@@ -395,6 +399,7 @@ def test_publication_package_binds_readiness_to_generation_evidence(
     html.write_text("report", encoding="utf-8")
     readiness = tmp_path / "readiness.json"
     evidence_hashes = {"evidence:findings": sha256_json({"value": "correct"})}
+    write_report_card_fixture(SimpleNamespace(output_dir=str(tmp_path)), html)
     if case == "different":
         evidence_hashes["evidence:findings"] = sha256_json({"value": "different"})
     elif case == "missing":

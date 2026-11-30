@@ -3232,7 +3232,10 @@ def _read_readiness_payload(
         result = json.loads(Path(reference).read_text(encoding="utf-8"))
         if not isinstance(result, dict):
             return {}
-        if isinstance(manifest, dict) and manifest.get("schema_version") == "2.0":
+        if isinstance(manifest, dict) and manifest.get("schema_version") in {
+            "2.0",
+            "3.0",
+        }:
             result["_canary_generation"] = str(manifest.get("generation") or "")
         return result
     except (AppError, OSError, TypeError, ValueError, json.JSONDecodeError):

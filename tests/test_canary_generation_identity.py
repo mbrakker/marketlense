@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 from scripts.quality.ias_live_canary_runner import (
     _canary_analysis_pack_path,
@@ -21,6 +22,7 @@ from src.services import report_analysis_store_service as store
 from src.services.config_service import new_runtime_context
 from src.utils.cache_utils import sha256_json
 from src.utils.slugify import slugify
+from tests.support.publish_fixtures import write_report_card_fixture
 
 
 def _claim_package(identity: dict | None, unsupported: int) -> dict:
@@ -182,6 +184,7 @@ def test_canary_resolves_and_verifies_generation_bound_readiness(
     )
     html = output / "report.html"
     html.write_text("<html><body>Report</body></html>", encoding="utf-8")
+    write_report_card_fixture(SimpleNamespace(output_dir=str(output)), html)
     readiness = output / "readiness.json"
     readiness.write_text(
         json.dumps(

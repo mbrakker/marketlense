@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -28,6 +29,7 @@ from src.services.workflow_queue_service import approve_publication_package
 from src.utils.cache_utils import sha256_json
 from src.utils.errors import AppError
 from tests._test_report_analysis_generator._shared import _runtime
+from tests.support.publish_fixtures import write_report_card_fixture
 from tests.test_autonomous_publication_approval import (
     _artifact_signature,
     _ready_report,
@@ -40,6 +42,9 @@ def test_generation_package_reaches_publication_readiness(tmp_path_factory) -> N
     tmp_path = tmp_path_factory.mktemp("pkg")
     config_path = _isolated_app_config(tmp_path)
     old = _ready_report(tmp_path, config_path)
+    write_report_card_fixture(
+        SimpleNamespace(output_dir=str(tmp_path)), old.entity_package_reference
+    )
     _promotion_worker(tmp_path / "source", "never", include_evidence=True)
     runtime = _runtime(tmp_path / "source")
     source = report_analysis_store_service.read_generation(

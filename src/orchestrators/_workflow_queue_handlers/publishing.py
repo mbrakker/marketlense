@@ -463,27 +463,37 @@ def _automatic_publication_evidence(
                 parse_publish_readiness_payload,
             )
             from src.orchestrators._publish_orchestrator.routing import (
-                resolve_report_publication_package,
+                verify_report_publication_package,
             )
 
-            resolved_readiness = resolve_report_publication_package(
+            report_package = verify_report_publication_package(
                 html_path=payload.entity_package_reference,
                 readiness_reference=payload.validation_reference,
                 checksum=payload.package_checksum,
                 expected_report_id=job.report_id,
                 ctx=ctx,
             )
-            html_response = read_bytes(
-                ReadBytesRequest(
-                    schema_version="1.0", path=payload.entity_package_reference
-                ),
-                ctx,
+            html_bytes = (
+                report_package.html_bytes
+                if report_package.schema_version == "3.0"
+                else read_bytes(
+                    ReadBytesRequest(
+                        schema_version="1.0", path=payload.entity_package_reference
+                    ),
+                    ctx,
+                ).content
             )
-            validation_response = read_bytes(
-                ReadBytesRequest(schema_version="1.0", path=resolved_readiness),
-                ctx,
+            validation_bytes = (
+                report_package.readiness_bytes
+                if report_package.schema_version == "3.0"
+                else read_bytes(
+                    ReadBytesRequest(
+                        schema_version="1.0", path=report_package.readiness_path
+                    ),
+                    ctx,
+                ).content
             )
-            raw_readiness = json.loads(validation_response.content.decode("utf-8"))
+            raw_readiness = json.loads(validation_bytes.decode("utf-8"))
             report_readiness = parse_publish_readiness_payload(raw_readiness)
             if (
                 report_readiness.status != "pass"
@@ -520,7 +530,7 @@ def _automatic_publication_evidence(
             verification = verify_publish_readiness(
                 artifact=report_readiness,
                 report_id=job.report_id or report_readiness.report_id,
-                final_html=html_response.content.decode("utf-8"),
+                final_html=html_bytes.decode("utf-8"),
                 configuration_hash=ctx.configuration_hash
                 or admission_configuration_hash(ingest_settings),
                 policy_hash=ctx.policy_hash or admission_policy_hash(ingest_settings),
@@ -535,7 +545,7 @@ def _automatic_publication_evidence(
                 "fully_ready_report",
                 source_configuration_hash,
                 source_policy_hash,
-                hashlib.sha256(validation_response.content).hexdigest(),
+                hashlib.sha256(validation_bytes).hexdigest(),
             )
 
         package = _cross_report_package_from_artifact(
@@ -689,38 +699,57 @@ def _publication_readiness_handler(
     required_assets = str(payload.required_asset_status or "optional").strip().lower()
     config_path = str(payload.attributes.get("config_path", ""))
     app = load_settings(ConfigLoadRequest(schema_version="1.0", path=config_path), ctx)
-    if payload.entity_type == "report":
+    if payload.entity_type == "report" and required_assets == "assets_blocked":
+        from src.orchestrators._publish_orchestrator.routing import (
+            verify_report_publication_asset_diagnostic,
+        )
+
+        verify_report_publication_asset_diagnostic(
+            html_path=payload.entity_package_reference,
+            diagnostic_reference=payload.validation_reference,
+            checksum=payload.package_checksum,
+            expected_report_id=job.report_id,
+            ctx=ctx,
+        )
+    elif payload.entity_type == "report":
         from src.generators.publish_readiness_generator import (
             parse_publish_readiness_payload,
             verify_publish_readiness,
         )
         from src.orchestrators._publish_orchestrator.routing import (
-            resolve_report_publication_package,
+            verify_report_publication_package,
         )
         from src.utils.verified_facts import verified_source_identity_matches_runtime
 
         package_stale = False
         try:
-            resolved_readiness = resolve_report_publication_package(
+            package = verify_report_publication_package(
                 html_path=payload.entity_package_reference,
                 readiness_reference=payload.validation_reference,
                 checksum=payload.package_checksum,
                 expected_report_id=job.report_id,
                 ctx=ctx,
             )
-            readiness_payload = json.loads(
-                read_bytes(
-                    ReadBytesRequest(schema_version="1.0", path=resolved_readiness),
+            readiness_bytes = (
+                package.readiness_bytes
+                if package.schema_version == "3.0"
+                else read_bytes(
+                    ReadBytesRequest(schema_version="1.0", path=package.readiness_path),
                     ctx,
-                ).content.decode("utf-8")
+                ).content
             )
+            readiness_payload = json.loads(readiness_bytes.decode("utf-8"))
             report_readiness = parse_publish_readiness_payload(readiness_payload)
-            html = read_bytes(
-                ReadBytesRequest(
-                    schema_version="1.0", path=payload.entity_package_reference
-                ),
-                ctx,
-            ).content.decode("utf-8")
+            html = (
+                package.html_bytes
+                if package.schema_version == "3.0"
+                else read_bytes(
+                    ReadBytesRequest(
+                        schema_version="1.0", path=payload.entity_package_reference
+                    ),
+                    ctx,
+                ).content
+            ).decode("utf-8")
             ingest_settings = build_ingest_settings(
                 IngestSettingsBuildRequest(schema_version="1.0", app_settings=app),
                 ctx,

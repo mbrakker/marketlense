@@ -334,6 +334,7 @@ def _build_publish_preflight_entries(
     ctx: RunContext,
     skip_term_resolution_file_ids: set[str] | None = None,
     report_readiness_references: Mapping[str, str] | None = None,
+    verified_report_readiness: Mapping[str, PublishReadinessArtifact] | None = None,
 ) -> list[_PublishPreflightEntry]:
     state_rows_by_file_id: dict[str, StateGetResponse] = {}
     validation_by_file_id: dict[str, tuple[str, list[str]]] = {}
@@ -358,20 +359,24 @@ def _build_publish_preflight_entries(
         if state_row is not None:
             state_rows_by_file_id[file_id] = state_row
         if candidate.entity_route and candidate.entity_route.entity_type == "report":
-            readiness = _load_publish_readiness(
-                file_id=file_id,
-                html_path=candidate.html_path,
-                settings=settings,
-                ctx=file_ctx,
-                readiness_reference=str(
-                    (report_readiness_references or {}).get(
-                        candidate.html_path,
-                        (report_readiness_references or {}).get(
-                            canonicalize_html_path(candidate.html_path), ""
-                        ),
-                    )
-                ),
+            readiness = (verified_report_readiness or {}).get(
+                canonicalize_html_path(candidate.html_path)
             )
+            if readiness is None:
+                readiness = _load_publish_readiness(
+                    file_id=file_id,
+                    html_path=candidate.html_path,
+                    settings=settings,
+                    ctx=file_ctx,
+                    readiness_reference=str(
+                        (report_readiness_references or {}).get(
+                            candidate.html_path,
+                            (report_readiness_references or {}).get(
+                                canonicalize_html_path(candidate.html_path), ""
+                            ),
+                        )
+                    ),
+                )
             readiness_by_file_id[file_id] = readiness
             verification = verify_publish_readiness(
                 artifact=readiness,

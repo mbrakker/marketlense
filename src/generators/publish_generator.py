@@ -6,7 +6,7 @@ import logging
 import mimetypes
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Dict, Optional, Tuple
 from urllib.parse import unquote, urlparse
 
@@ -69,6 +69,9 @@ class _MediaUploadJob:
     src: str
     local_path: str
     is_preview: bool
+    content: bytes | None = None
+    prepared_filename: str = ""
+    prepared_mime_type: str = ""
 
 
 @dataclass(frozen=True)
@@ -77,11 +80,92 @@ class _MediaUploadResult:
     media_id: int
 
 
+def _read_report_package_assets(
+    html_path: str,
+    hashes: Dict[str, str],
+    ctx: RunContext,
+    *,
+    snapshots: Dict[str, bytes] | None = None,
+) -> Dict[str, bytes]:
+    """Read the exact approved asset bytes before any publication side effect."""
+    root = Path(html_path).resolve().parent
+    assets: Dict[str, bytes] = {}
+    if snapshots is not None and set(snapshots) != set(hashes):
+        raise AppError(
+            code="report_publication_asset_mismatch",
+            message="Verified Report asset snapshots do not match their bindings",
+            retryable=False,
+        )
+    for key, digest in hashes.items():
+        relative = PurePosixPath(key)
+        if (
+            not key
+            or "\\" in key
+            or relative.is_absolute()
+            or str(relative) != key
+            or any(part in {".", ".."} or ":" in part for part in relative.parts)
+        ):
+            raise AppError(
+                code="report_publication_asset_invalid",
+                message="Approved Report package contains an invalid asset path",
+                retryable=False,
+            )
+        if snapshots is not None:
+            content = snapshots[key]
+        else:
+            path = root.joinpath(*relative.parts).resolve()
+            if not path.is_relative_to(root):
+                raise AppError(
+                    code="report_publication_asset_invalid",
+                    message="Approved Report package asset escapes its bundle",
+                    retryable=False,
+                )
+            content = read_bytes(
+                ReadBytesRequest(schema_version="1.0", path=str(path)), ctx
+            ).content
+        if hashlib.sha256(content).hexdigest() != digest:
+            raise AppError(
+                code="report_publication_asset_mismatch",
+                message="Approved Report package asset no longer matches its digest",
+                retryable=False,
+            )
+        assets[key] = content
+    return assets
+
+
+def _prepared_report_media(
+    key: str,
+    assets: Dict[str, bytes] | None,
+    prepared: Dict[str, tuple[str, str, str]] | None,
+) -> tuple[bytes | None, str, str]:
+    if assets is None:
+        return None, "", ""
+    binding = (prepared or {}).get(key)
+    if binding is None or binding[0] not in assets:
+        raise AppError(
+            code="report_publication_asset_missing",
+            message="Approved Report package is missing prepared media",
+            retryable=False,
+        )
+    path, filename, mime_type = binding
+    return assets[path], filename, mime_type
+
+
 def publish_html(
     request: PublishRequest,
     settings: PublishSettings,
     ctx: RunContext,
 ) -> PublishOutcome:
+    report_assets = (
+        _read_report_package_assets(
+            request.html_path,
+            request.report_package_asset_hashes,
+            ctx,
+            snapshots=request.report_package_asset_contents,
+        )
+        if request.report_package_asset_hashes is not None
+        else None
+    )
     logger.info(
         log_event(
             ctx,
@@ -215,6 +299,7 @@ def publish_html(
             request.html_path,
             settings.output_dir,
             ctx,
+            report_assets=report_assets,
         )
     briefing_card = (
         html_snapshot.briefing_card if settings.wp.post_type == "ml_briefing" else {}
@@ -240,6 +325,8 @@ def publish_html(
                 run_budget_usage=request.run_budget_usage,
                 ctx=ctx,
                 sequential=True,
+                report_assets=report_assets,
+                prepared_assets=request.report_package_prepared_assets,
             )
             card_meta = _report_card_post_meta(
                 card_manifest,
@@ -348,6 +435,8 @@ def publish_html(
         run_budget=request.run_budget,
         run_budget_usage=request.run_budget_usage,
         ctx=ctx,
+        report_assets=report_assets,
+        prepared_assets=request.report_package_prepared_assets,
     )
     logger.info(
         log_event(
@@ -371,6 +460,8 @@ def publish_html(
             run_budget=request.run_budget,
             run_budget_usage=request.run_budget_usage,
             ctx=ctx,
+            report_assets=report_assets,
+            prepared_assets=request.report_package_prepared_assets,
         )
         featured_media_id = card_media_ids["large"]
     if briefing_card:
@@ -592,23 +683,39 @@ def _load_report_card_manifest(
     html_path: str,
     output_dir: str,
     ctx: RunContext,
+    *,
+    report_assets: Dict[str, bytes] | None = None,
 ) -> ReportCardManifest:
     source = Path(html_path)
     if not source.is_absolute():
         source = Path(output_dir) / source.name
     manifest_path = source.with_suffix("") / "report-card-manifest.json"
-    if not file_exists(
-        FileExistsRequest(schema_version="1.0", path=str(manifest_path)), ctx
-    ).exists:
+    key = f"{source.stem}/report-card-manifest.json"
+    if report_assets is not None and key not in report_assets:
+        raise AppError(
+            code="cover_asset_set_incomplete",
+            message="Approved Report package is missing its card manifest",
+            retryable=False,
+        )
+    if (
+        report_assets is None
+        and not file_exists(
+            FileExistsRequest(schema_version="1.0", path=str(manifest_path)), ctx
+        ).exists
+    ):
         raise AppError(
             code="cover_asset_set_incomplete",
             message="Report-card manifest is required before WordPress publication",
             retryable=False,
             context={"expected_path": str(manifest_path)},
         )
-    content = read_text(
-        ReadTextRequest(schema_version="1.0", path=str(manifest_path)), ctx
-    ).content
+    content = (
+        report_assets[key].decode("utf-8")
+        if report_assets is not None
+        else read_text(
+            ReadTextRequest(schema_version="1.0", path=str(manifest_path)), ctx
+        ).content
+    )
     try:
         payload = json.loads(content)
     except json.JSONDecodeError as exc:
@@ -642,6 +749,8 @@ def _upload_report_card_covers(
     run_budget_usage: RunBudgetUsage | None,
     ctx: RunContext,
     sequential: bool = False,
+    report_assets: Dict[str, bytes] | None = None,
+    prepared_assets: Dict[str, tuple[str, str, str]] | None = None,
 ) -> dict[str, int]:
     source = Path(html_path)
     if not source.is_absolute():
@@ -668,9 +777,17 @@ def _upload_report_card_covers(
                 retryable=False,
                 context={"size": size, "output_path": asset.output_path},
             ) from exc
-        if not file_exists(
-            FileExistsRequest(schema_version="1.0", path=str(local_path)), ctx
-        ).exists:
+        relative_asset = asset.output_path.replace("\\", "/")
+        key = f"{source.stem}/{relative_asset}"
+        content, filename, mime_type = _prepared_report_media(
+            key, report_assets, prepared_assets
+        )
+        if (
+            report_assets is None
+            and not file_exists(
+                FileExistsRequest(schema_version="1.0", path=str(local_path)), ctx
+            ).exists
+        ):
             raise AppError(
                 code="cover_asset_set_incomplete",
                 message="Report-card cover file is missing",
@@ -681,6 +798,9 @@ def _upload_report_card_covers(
             src=asset.output_path,
             local_path=str(local_path),
             is_preview=size == "large",
+            content=content,
+            prepared_filename=filename,
+            prepared_mime_type=mime_type,
         )
     ids: dict[str, int] = {}
     if sequential:
@@ -1194,6 +1314,8 @@ def _upload_images(
     run_budget: RunBudget | None,
     run_budget_usage: RunBudgetUsage | None,
     ctx: RunContext,
+    report_assets: Dict[str, bytes] | None = None,
+    prepared_assets: Dict[str, tuple[str, str, str]] | None = None,
 ) -> Tuple[Dict[str, str], Optional[int]]:
     sources = list(html_snapshot.image_sources)
     if not sources:
@@ -1206,6 +1328,8 @@ def _upload_images(
         html_path=html_path,
         output_dir=output_dir,
         ctx=ctx,
+        report_assets=report_assets,
+        prepared_assets=prepared_assets,
     )
     if not jobs:
         return {}, None
@@ -1269,6 +1393,8 @@ def _collect_media_upload_jobs(
     html_path: str,
     output_dir: str,
     ctx: RunContext,
+    report_assets: Dict[str, bytes] | None = None,
+    prepared_assets: Dict[str, tuple[str, str, str]] | None = None,
 ) -> list[_MediaUploadJob]:
     jobs: list[_MediaUploadJob] = []
     seen: set[str] = set()
@@ -1276,7 +1402,19 @@ def _collect_media_upload_jobs(
         if src in seen:
             continue
         seen.add(src)
-        local_path = _resolve_local_path(src, html_path, output_dir, ctx)
+        local_path: str | None
+        parsed = urlparse(src)
+        if report_assets is not None and parsed.scheme not in {"http", "https", "data"}:
+            key = unquote((parsed.path or src).strip()).replace("\\", "/")
+            content, filename, mime_type = _prepared_report_media(
+                key, report_assets, prepared_assets
+            )
+            local_path = str(Path(html_path).resolve().parent / key)
+        else:
+            content = None
+            filename = ""
+            mime_type = ""
+            local_path = _resolve_local_path(src, html_path, output_dir, ctx)
         if not local_path:
             if not src.startswith("http://") and not src.startswith("https://"):
                 logger.info(
@@ -1294,6 +1432,9 @@ def _collect_media_upload_jobs(
                 src=src,
                 local_path=local_path,
                 is_preview=bool(preview_src and src == preview_src),
+                content=content,
+                prepared_filename=filename,
+                prepared_mime_type=mime_type,
             )
         )
     return jobs
@@ -1321,6 +1462,9 @@ def _upload_single_media(
             run_budget,
             run_budget_usage,
             ctx,
+            content=job.content,
+            prepared_filename=job.prepared_filename,
+            prepared_mime_type=job.prepared_mime_type,
         ),
         ctx,
     )
@@ -1343,26 +1487,44 @@ def _media_upload_request(
     run_budget: RunBudget | None,
     run_budget_usage: RunBudgetUsage | None,
     ctx: RunContext,
+    *,
+    content: bytes | None = None,
+    prepared_filename: str = "",
+    prepared_mime_type: str = "",
 ) -> WordPressMediaUploadRequest:
-    data_resp = read_bytes(ReadBytesRequest(schema_version="1.0", path=local_path), ctx)
-    mime_type, _ = mimetypes.guess_type(local_path)
-    prepared = prepare_media_upload(
-        WordPressMediaPrepareRequest(
-            schema_version="1.0",
-            filename=Path(local_path).name,
-            mime_type=mime_type or "image/png",
-            data=data_resp.content,
-        ),
-        ctx,
+    data = (
+        content
+        if content is not None
+        else read_bytes(
+            ReadBytesRequest(schema_version="1.0", path=local_path), ctx
+        ).content
     )
+    if prepared_filename and prepared_mime_type and content is not None:
+        filename, mime_type, upload_data = prepared_filename, prepared_mime_type, data
+    else:
+        guessed_mime_type, _ = mimetypes.guess_type(local_path)
+        prepared = prepare_media_upload(
+            WordPressMediaPrepareRequest(
+                schema_version="1.0",
+                filename=Path(local_path).name,
+                mime_type=guessed_mime_type or "image/png",
+                data=data,
+            ),
+            ctx,
+        )
+        filename, mime_type, upload_data = (
+            prepared.filename,
+            prepared.mime_type,
+            prepared.data,
+        )
     alt_text = Path(src).stem.replace("-", " ")
     return WordPressMediaUploadRequest(
         schema_version="1.0",
         base_url=base_url,
         auth_header=auth_header,
-        filename=prepared.filename,
-        mime_type=prepared.mime_type,
-        data=prepared.data,
+        filename=filename,
+        mime_type=mime_type,
+        data=upload_data,
         ssl_verify=ssl_verify,
         ca_bundle_path=ca_bundle_path,
         alt_text=alt_text,

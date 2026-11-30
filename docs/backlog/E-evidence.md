@@ -2061,14 +2061,36 @@ manifest location from that filename; the expected manifest is absent and the
 actual one remains beside the mutable source HTML. Focused local regressions
 also reproduce that the v2 checksum does not bind the preview, card manifest,
 or cover bytes. This is not a WordPress publication test and no write was
-attempted. A versioned asset-bound package and production-path verification
-remain outstanding; historical approval identities must remain unchanged.
+attempted. A version 3 package binds assets to new approvals and
+passes the verified hashes to the publication generator, which snapshots the
+approved bytes before upload. Focused fake-WordPress checks cover the
+production orchestrator and reject asset tampering; historical v2 approval
+identities remain unchanged. Broader release and live-run verification remain
+outstanding. Independent review identified that missing assets could stop
+package creation before durable readiness diagnostics, and media preparation
+could re-encode an image after approval. The correction creates a
+checksum-bound, explicitly non-publishable diagnostic for asset failures and
+freezes the media-prepared upload bytes before approval. Focused fake-boundary
+tests cover missing assets and an oversized image; broader verification and
+the fresh report runs remain outstanding. Diagnosed missing images, missing
+card manifests and cover-hash mismatches retain a bounded issue code and
+bundle-relative asset path; malformed asset metadata retains a generic code.
+The focused package, queue, canary, publication and HTML suite passed 149
+tests locally. This is not a live publication or report-quality acceptance run.
 Hosted CI for `490ea2cd` found that treating a later conference date as an
 ambiguous cover also suppressed an otherwise explicit source title. The
 condition is now limited to a leading date, and the previously failing
 grounding identity test and the Activate date regression both pass locally.
 The release-evidence job failed because the test job failed; neither gate was
 relaxed. Fresh hosted CI is still required for this correction.
+Inspection of the first repair shows that its evidence-bound rewrites for two
+implications remained generic. The initial reviewer did not nominate a third,
+unchanged action that the subsequent reviewer found generic; the first repair's
+scope correctly excluded that action. The exact rendered repair request was
+not found in retained artifacts, so a missing-instruction or handoff root cause
+is not established. The later repair passed after receiving more specific
+feedback and wider scope, but model variability prevents attributing that
+success to the feedback alone.
 The review user prompt separately said all report-level repairs require a
 single affected item, while its collective-repair contract requires that field
 to be empty. The user prompt now scopes the single-item instruction to
