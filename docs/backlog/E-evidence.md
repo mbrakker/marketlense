@@ -2050,11 +2050,25 @@ repair calls. Independent final-HTML/source inspection and Capgemini validation
 remain required, and the stale cohort result itself is not rewritten. Source
 inspection also found the public title was the cover date, not the report
 title: date-shaped cover text had been given explicit-title authority and
-bypassed the existing visual identity resolver. Date-only cover lines now
+bypassed the existing visual identity resolver. Leading date-only cover lines now
 trigger that resolver and cannot be authoritative titles; regression tests
 exercise the handoff, but a fresh provider-backed report is still needed to
 verify the generated title. Public abstention notices no longer expose internal
 reason codes or assert an unsupported cause for missing sections.
+The same retained run exposes a separate publication handoff defect: its
+frozen HTML is named by content hash, while the publisher derives the card
+manifest location from that filename; the expected manifest is absent and the
+actual one remains beside the mutable source HTML. Focused local regressions
+also reproduce that the v2 checksum does not bind the preview, card manifest,
+or cover bytes. This is not a WordPress publication test and no write was
+attempted. A versioned asset-bound package and production-path verification
+remain outstanding; historical approval identities must remain unchanged.
+Hosted CI for `490ea2cd` found that treating a later conference date as an
+ambiguous cover also suppressed an otherwise explicit source title. The
+condition is now limited to a leading date, and the previously failing
+grounding identity test and the Activate date regression both pass locally.
+The release-evidence job failed because the test job failed; neither gate was
+relaxed. Fresh hosted CI is still required for this correction.
 The review user prompt separately said all report-level repairs require a
 single affected item, while its collective-repair contract requires that field
 to be empty. The user prompt now scopes the single-item instruction to

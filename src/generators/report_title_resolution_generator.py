@@ -170,9 +170,7 @@ def resolve_report_title(
         number == 1
         and (
             _cover_text_may_be_interleaved(text, publisher)
-            or any(
-                _DATE_BYLINE.fullmatch(_clean(line)) for line in text.splitlines()[:6]
-            )
+            or _cover_starts_with_date(text, publisher)
         )
         for number, text in page_items
     )
@@ -387,6 +385,18 @@ def _cover_text_may_be_interleaved(text: str, publisher_name: str) -> bool:
         and _looks_like_cover_title(lines[1])
         and any(re.match(r"[a-z]", line) and _YEAR.search(line) for line in lines[2:])
     )
+
+
+def _cover_starts_with_date(text: str, publisher_name: str) -> bool:
+    """Route a leading date, which can obscure the actual cover title, to vision."""
+    for line in text.splitlines()[:6]:
+        value = _clean(line)
+        if not value or re.match(r"(?:https?://|www\.)", value):
+            continue
+        if _is_cover_brand_line(value, publisher_name):
+            continue
+        return bool(_DATE_BYLINE.fullmatch(value))
+    return False
 
 
 def _first_cover_block_title(lines: list[str], publisher_name: str) -> str:
