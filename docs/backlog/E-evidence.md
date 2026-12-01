@@ -2186,6 +2186,16 @@ mixed-target error into that real review: one provider repair ($0.021336)
 returned a contract-valid review while retaining the editorial failure. This
 is component evidence only, not a production first-repair or report pass;
 the initial generated candidate still needs better analysis.
+Another isolated writer experiment supplied the same retained Activate source
+evidence but scoped the writer's selection to the multitasking candidate and
+its one feasible planned theme. It returned one candidate at an estimated
+$0.004862. In a separate independent review of the complete six-insight
+context with that candidate substituted, the source claim and action passed,
+but its implication failed as a descriptive restatement; the report also
+failed overall. That review cost an estimated $0.025999. This single sample
+does not establish that per-insight generation improves first-pass quality,
+and neither the experimental output nor a changed writer architecture was
+promoted. It did not perform the full publication or grounding workflow.
 
 The fresh `9a103ed6` Activate run (`C:/v52/fr-y1hban87/cohort_result.json`)
 completed ingestion, visual authority, analysis, rendering and the production
