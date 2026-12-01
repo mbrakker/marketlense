@@ -2196,6 +2196,14 @@ failed overall. That review cost an estimated $0.025999. This single sample
 does not establish that per-insight generation improves first-pass quality,
 and neither the experimental output nor a changed writer architecture was
 promoted. It did not perform the full publication or grounding workflow.
+A second one-candidate experiment temporarily replaced the writer's
+decision-relevance sentence with an instruction to explain a defensible
+decision tradeoff or constrained inference. The candidate cost $0.005043;
+the full-context independent review cost $0.024719. Its multitasking leaves
+passed individually, but the report failed analytical depth and nominated the
+multitasking implication and six other leaves for improvement. The prompt
+experiment was reverted: a single item-level pass does not establish a
+report-quality improvement or justify changing the production prompt.
 
 The fresh `9a103ed6` Activate run (`C:/v52/fr-y1hban87/cohort_result.json`)
 completed ingestion, visual authority, analysis, rendering and the production
