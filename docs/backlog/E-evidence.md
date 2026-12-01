@@ -2118,6 +2118,21 @@ output tokens ($0.024932). This one stochastic experiment neither establishes
 an editorial improvement nor justifies removing evidence from production.
 Hosted CI for `2364b9fa` passed, including tests, both mutation partitions and
 release evidence; it does not establish report acceptance.
+An isolated production validation-and-repair replay at `143ee37f`, using the
+original `99a1162c` Activate artifact hash
+`9c2aa459a57ffb26694fe9e0ab14368623b605f53e9b472f9ad72886da6120af`
+and the same canonical source authority, failed its one explicitly allowed
+repair attempt. Fresh baseline validation reported 28 issues. The candidate
+fixed the summary's omitted 10+ hours Super Fan definition and its retained
+claim package reported zero unsupported or unresolved factual claims, but
+independent editorial review rejected both multitasking insight leaves as an
+overextended cross-format implication and generic action. The candidate was
+rolled back; final validation remains failed. The relevant original physical
+page 9 shows a combined activity measure and multitasking framing, but does
+not itself establish a cross-format planning requirement. This replay used 52
+provider calls, 1,568,897 input and 146,810 output tokens, and an estimated
+$0.198740; it did not perform ingestion, rendering or a publication write.
+The result supports neither first-repair nor end-to-end acceptance.
 
 The fresh `9a103ed6` Activate run (`C:/v52/fr-y1hban87/cohort_result.json`)
 completed ingestion, visual authority, analysis, rendering and the production
