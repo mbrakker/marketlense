@@ -2085,8 +2085,16 @@ than silently dropping authority and instructions; a routing-to-service
 regression checks intact inputs for both affected namespaces. This increases
 input usage and can expose provider context-window limits on larger reports;
 it is not evidence that unconstrained context improves output quality. A
-provider-backed writer replay and downstream independent evaluation remain
-necessary before a fresh end-to-end acceptance run.
+reconstructed writer-stage experiment using retained facts, candidates and
+plan produced six insights with compaction disabled (58,176 input and 14,941
+output tokens; $0.013288). A separate editorial review of that draft in the
+retained report context failed six fields (193,051 input and 20,760 output
+tokens; $0.029685): five for descriptive or generic analysis and one for
+potentially miscasting two views of one forecast as separate scenarios. The
+prior review flagged twelve insight fields, but the requests and stochastic
+outputs differ, so the change cannot be credited with that difference. This
+reconstructed component experiment is not an end-to-end run or a complete
+independent factual audit; first-pass editorial quality remains unresolved.
 
 The fresh `9a103ed6` Activate run (`C:/v52/fr-y1hban87/cohort_result.json`)
 completed ingestion, visual authority, analysis, rendering and the production
