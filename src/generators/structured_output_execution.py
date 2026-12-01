@@ -28,15 +28,15 @@ def shared_retrieval_context_json(
 ) -> str:
     """Serialize bounded retrieved evidence, grouping repeated search queries."""
 
-    grouped_results: dict[tuple[str, ...], list[tuple[int, OpenAIFileSearchResult]]] = {}
+    grouped_results: dict[
+        tuple[str, ...], list[tuple[int, OpenAIFileSearchResult]]
+    ] = {}
     for index, result in enumerate(results):
         if not str(result.text or "").strip():
             continue
         queries = tuple(
             dict.fromkeys(
-                str(query).strip()
-                for query in result.queries
-                if str(query).strip()
+                str(query).strip() for query in result.queries if str(query).strip()
             )
         )
         grouped_results.setdefault(queries, []).append((index, result))
@@ -104,6 +104,7 @@ def recovery_prompt_bundle(
     ctx: RunContext,
     prompt_client: Any,
     vector_store_id: str | None,
+    grounding_authority_instructions: str = "",
 ):
     namespace = (
         "report_vs/structured_output/repair"
@@ -116,6 +117,7 @@ def recovery_prompt_bundle(
         "original_response": original_response,
         "source_evidence_json": json.dumps(source_evidence, ensure_ascii=False),
         "output_schema_json": json.dumps(output_schema, ensure_ascii=True),
+        "grounding_authority_instructions": grounding_authority_instructions,
     }
     return prepare_prompt_bundle(
         namespace=namespace,

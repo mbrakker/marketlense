@@ -12,6 +12,8 @@ text: |
   protected-facts dimensions and substantive reason for every verdict. Preserve
   the supplied batch evidence and report uncertainty through the existing
   semantic verdict; never omit an item to make the response shorter.
+  Apply the original grounding authority and semantic policy:
+  {{ grounding_authority_instructions|default("") }}
   {% endif %}
   {% if artifact_family == "public_editorial_quality" %}
   This is a public-editorial semantic-review recovery. Return exactly one

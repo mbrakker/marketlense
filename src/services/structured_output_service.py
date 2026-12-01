@@ -1044,6 +1044,11 @@ def _app_error_feedback(error: AppError) -> str:
         and set(category) <= SAFE_ERROR_CONTEXT_TOKEN_CHARS
     ):
         detail = f"{detail}; coverage failure category: {category}"
+    if category == "entailed_protected_fact_conflict":
+        for key in ("incomplete_verdict_ids", "protected_dimensions"):
+            tokens = _bounded_context_tokens(context.get(key))[:6]
+            if tokens:
+                detail = f"{detail}; {key.replace('_', ' ')}: {', '.join(tokens)}"
     for key in _ACTIONABLE_CONTEXT_SCALAR_KEYS:
         value = _bounded_context_scalar(context.get(key))
         if value is not None:

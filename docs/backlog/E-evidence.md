@@ -2039,9 +2039,7 @@ generation checkpoint, so they were not introduced by the repair or rendering.
 The first repair candidate made more substantive edits but was rolled back:
 review identified a redundant sports action, and grounding rejected an
 internally inconsistent verdict for the news-video action
-(`entailed_protected_fact_conflict`). The retained diagnostic does not establish
-whether the latter was a model error or a contract/adapter defect; the rejected
-model response has not yet been located. The run used 547 model calls, eight
+(`entailed_protected_fact_conflict`). The run used 547 model calls, eight
 file searches, 3,380,193 input and 508,172 output tokens, an estimated $0.576573,
 and 4,071.186 seconds; it made no WordPress write. No full source audit or fresh
 Capgemini acceptance is implied by these figures. Investigate with exact-input
@@ -2051,8 +2049,24 @@ supports the reported sports cohort shares and the news page's juxtaposition
 of format preference, traffic and potential CPM. The repaired sports action
 still repeats its accompanying implication's suggested comparison; the news
 action is a conditional decision test, not a finding of realized publisher
-performance. This targeted inspection does not resolve why its grounding
+performance. This targeted inspection alone did not resolve why its grounding
 verdict was inconsistent or constitute an audit of the full output.
+Read-only retrieval of the original failed grounding responses showed that the
+model marked the news recommendation entailed while assigning unknown
+protected dimensions to its intended publisher context, and sometimes used
+explanatory prose instead of null for an absent timeframe. The recovery prompt
+contained only a generic conflict and truncated before the affected item and
+dimensions; moreover, it omitted the primary grounding system's policy
+allowing source-grounded analyst-authored recommendations. Recovery now carries
+that already-rendered policy and prioritized bounded conflict identifiers and
+dimensions. It does not change the independent semantic verdict or fail-closed
+enforcement. A one-call retained-input replay with diagnostic details alone
+classified the recommendation as not established ($0.003424); a second replay
+including the original grounding policy classified it as supported ($0.002735).
+A separate altered-claim control rejected a fabricated publisher revenue
+increase ($0.003107). These stochastic component replays are not a production
+repair-loop or end-to-end pass; the original failed response and source evidence
+remain authoritative for the diagnosis.
 The run's usage ledger attributes one initial insights-final call and six
 separate insights-final calls to the single repair attempt; the two independent
 editorial reviews together consumed 358,981 input tokens. These observations

@@ -1232,6 +1232,7 @@ def run_grounding_check(
                             settings=settings,
                             ctx=batch_ctx,
                             prompt_client=prompt_client,
+                            grounding_authority_instructions=base_bundle.system_prompt,
                             vector_store_id=(
                                 request.vector_store_id
                                 if grounding_use_vector_store
@@ -2586,6 +2587,7 @@ def _validate_grounding_check_coverage(
         retained_incomplete_dimensions: list[str] = []
         retained_pair_mismatch_ids: list[str] = []
         retained_fact_conflict_ids: list[str] = []
+        retained_conflict_dimensions: list[str] = []
         for claim_id, text in expected.items():
             matching_checks = checks_by_id.get(claim_id, [])
             matching_unsupported = unsupported_by_id.get(claim_id, [])
@@ -2643,6 +2645,12 @@ def _validate_grounding_check_coverage(
                 verdict.get("entailment_outcome")
             ) == "entailed" and disposition not in {"supported", "not_applicable"}:
                 retained_fact_conflict_ids.append(claim_id)
+                retained_conflict_dimensions.extend(
+                    name
+                    for name, dimension in comparison.dimensions.items()
+                    if dimension.status == "incompatible"
+                    or (dimension.status == "unknown" and dimension.claim_value)
+                )
                 missing_claim_ids.append(claim_id)
         if missing_claim_ids:
             if retained_text_mismatch_ids:
@@ -2677,6 +2685,7 @@ def _validate_grounding_check_coverage(
                     ),
                     missing_claim_ids=missing_claim_ids,
                     missing_claim_count=len(missing_claim_ids),
+                    protected_dimensions=retained_conflict_dimensions,
                 )
             if retained_incomplete_ids:
                 raise_coverage(
@@ -2811,6 +2820,7 @@ def _validate_grounding_check_coverage(
     public_incomplete_fields: list[str] = []
     public_incomplete_dimensions: list[str] = []
     public_fact_conflict_ids: list[str] = []
+    public_conflict_dimensions: list[str] = []
     for item_id, text in expected_public.items():
         matching_checks = checks_by_id.get(item_id, [])
         matching_unsupported = unsupported_by_id.get(item_id, [])
@@ -2862,6 +2872,12 @@ def _validate_grounding_check_coverage(
                 disposition not in {"supported", "not_applicable"}
             ):
                 public_fact_conflict_ids.append(item_id)
+                public_conflict_dimensions.extend(
+                    name
+                    for name, dimension in comparison.dimensions.items()
+                    if dimension.status == "incompatible"
+                    or (dimension.status == "unknown" and dimension.claim_value)
+                )
         elif matching_unsupported:
             unsupported_entry = matching_unsupported[0]
             if not _grounding_text_matches(text, s(unsupported_entry.get("text"))):
@@ -2906,6 +2922,7 @@ def _validate_grounding_check_coverage(
                 "An entailed grounding check conflicts with protected "
                 "factual dimensions"
             ),
+            protected_dimensions=public_conflict_dimensions,
         )
     if public_incomplete_ids:
         raise_coverage(
