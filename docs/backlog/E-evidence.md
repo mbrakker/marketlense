@@ -2204,6 +2204,53 @@ passed individually, but the report failed analytical depth and nominated the
 multitasking implication and six other leaves for improvement. The prompt
 experiment was reverted: a single item-level pass does not establish a
 report-quality improvement or justify changing the production prompt.
+An isolated concise-writer prototype was then compared on retained canonical
+Activate and Capgemini inputs without changing production. It used the same
+Luna policy and candidate/evidence authority, but a shorter experimental
+prompt (hash `7976e544c45f998ec39f78ab6e4ef65f981d21eea42df1803dad1289bcd48e00`).
+On Activate it selected six insights twice: independent editorial review failed
+one leaf in the first sample and passed the second; the earlier current-prompt
+sample failed six leaves. The second sample's 18 insight checks initially
+all passed canonical grounding ($0.010684), but a repeat after candidate and
+span restoration found one not-established creator-view denominator claim
+($0.017635, including structured-output recovery). The exact insight batch and
+canonical fact-map hashes were identical across those two grounding calls;
+the difference cannot be attributed to restoration. The retained physical
+page 53 image labels views as percent of total without explicitly specifying
+the narrower denominator asserted by the disputed wording.
+
+On Capgemini both current and prototype samples selected seven insights; the
+prototype combined three explicitly bound facts in the AI-assistant insight.
+Independent review assessed all six essential obligations covered in both,
+but failed eight current-sample leaves versus two prototype-sample leaves;
+both reports failed overall. After the normal candidate restoration and
+canonical span binder, focused insight grounding returned zero unsupported
+items of 21 for the current sample ($0.008613), versus one not-established
+item of 21 for the prototype ($0.018677, including recovery): the latter
+introduced a possible personalization-value premise not established by its
+bound fact. The corresponding editorial reviewer had passed that leaf.
+Independent inspection of the hash-matched original PDF's physical page 42
+also found a qualitative statement that consumers appreciate personalization
+when it is respectful, secure and optional. That contextual statement is not
+in the bound canonical fact; it does not by itself establish what the trial's
+unqualified "value" means. The finding is a potential evidence-coverage gap,
+not proof that the original page lacks any positive personalization context.
+The retained discovery findings also include a separate broader-technology
+shopping-stress measure on the same page, but it was not among the ten admitted
+verified facts. Neither that measure nor the page narrative was silently
+promoted to support the trial's personalization claim. The exact upstream
+selection reason and whether either merits separate visual admission remain
+unresolved.
+These are small stochastic component samples, not causal proof or full
+pipeline, PDF-wide, readiness, or publication results. The prototype was
+removed rather than promoted; independently grounded factual fidelity and
+reliable report-level editorial quality remain required.
+Prototype writer calls cost $0.009944 and $0.004448 for the two Activate
+samples and $0.007950 for Capgemini; their independent reviews cost
+$0.025331, $0.024840 and $0.016330 respectively. The same-input Capgemini
+current-prompt writer cost $0.009754 and its review cost $0.034396 across
+primary and recovery calls. These estimates include reported provider-side
+cached tokens and exclude any unmeasured overhead.
 
 The fresh `9a103ed6` Activate run (`C:/v52/fr-y1hban87/cohort_result.json`)
 completed ingestion, visual authority, analysis, rendering and the production
