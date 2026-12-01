@@ -2029,6 +2029,36 @@ on insight leaves whose text had not changed. The reasons are substantive,
 but the evidence does not establish whether changing report context or reviewer
 variability explains the different nominations; no review gate was bypassed.
 
+The fresh `99a1162c` Activate run (`C:/v52/fr-h0i92zmu/cohort_result.json`)
+did not achieve publication readiness. Eight visual candidates were evaluated,
+six admitted and two quarantined; the terminal record reports no unsupported or
+unresolved retained factual claims. The first editorial review identified
+insufficient analytical depth in the implication and action fields of all six
+insights. Those caveat-heavy fields are already present in the retained final
+generation checkpoint, so they were not introduced by the repair or rendering.
+The first repair candidate made more substantive edits but was rolled back:
+review identified a redundant sports action, and grounding rejected an
+internally inconsistent verdict for the news-video action
+(`entailed_protected_fact_conflict`). The retained diagnostic does not establish
+whether the latter was a model error or a contract/adapter defect; the rejected
+model response has not yet been located. The run used 547 model calls, eight
+file searches, 3,380,193 input and 508,172 output tokens, an estimated $0.576573,
+and 4,071.186 seconds; it made no WordPress write. No full source audit or fresh
+Capgemini acceptance is implied by these figures. Investigate with exact-input
+replays before another full run; do not lower independent quality gates.
+Targeted visual inspection of the original PDF's physical pages 84 and 111
+supports the reported sports cohort shares and the news page's juxtaposition
+of format preference, traffic and potential CPM. The repaired sports action
+still repeats its accompanying implication's suggested comparison; the news
+action is a conditional decision test, not a finding of realized publisher
+performance. This targeted inspection does not resolve why its grounding
+verdict was inconsistent or constitute an audit of the full output.
+The run's usage ledger attributes one initial insights-final call and six
+separate insights-final calls to the single repair attempt; the two independent
+editorial reviews together consumed 358,981 input tokens. These observations
+identify concentration and sequencing worth testing, not proof that either
+caused the editorial failure or that fewer calls would maintain quality.
+
 The fresh `9a103ed6` Activate run (`C:/v52/fr-y1hban87/cohort_result.json`)
 completed ingestion, visual authority, analysis, rendering and the production
 readiness job without a WordPress write. Seven of eight candidates were
