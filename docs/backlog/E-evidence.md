@@ -2072,6 +2072,21 @@ separate insights-final calls to the single repair attempt; the two independent
 editorial reviews together consumed 358,981 input tokens. These observations
 identify concentration and sequencing worth testing, not proof that either
 caused the editorial failure or that fewer calls would maintain quality.
+Provider retrieval and the run's compaction event establish a separate
+first-pass input-integrity failure: the insights-final request was reduced from
+257,276 to 89,844 user-prompt characters by selecting and reordering lines.
+The provider-received prompt omitted the executable verified-editorial
+obligations, candidate allowlist, main task, and explicit distinct-action
+instruction; several surviving source-fidelity instructions were fragments.
+Candidate and editorial-plan sections did survive. The same run compacted the
+cover-semantics request from 212,974 to 131,892 user-prompt characters. The
+artifact routing policy now disables this lossy line-based compaction rather
+than silently dropping authority and instructions; a routing-to-service
+regression checks intact inputs for both affected namespaces. This increases
+input usage and can expose provider context-window limits on larger reports;
+it is not evidence that unconstrained context improves output quality. A
+provider-backed writer replay and downstream independent evaluation remain
+necessary before a fresh end-to-end acceptance run.
 
 The fresh `9a103ed6` Activate run (`C:/v52/fr-y1hban87/cohort_result.json`)
 completed ingestion, visual authority, analysis, rendering and the production

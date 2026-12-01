@@ -142,7 +142,8 @@ llm_routing:
     model: "gpt-6-luna"
     tier: routine_structured
     max_input_tokens: 48000
-    compaction_enabled: true
+    # Line-based compaction can drop complete evidence and editorial obligations.
+    compaction_enabled: false
     quality_threshold: 0.80
     same_provider_fallback: true
   report_vs/evidence_packs:
