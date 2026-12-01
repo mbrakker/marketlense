@@ -141,6 +141,38 @@ def test_public_editorial_review_declares_allowed_repair_targets_to_model(
         assert sent["allowed_repair_target"] == str(item.get("repair_target") or "")
 
 
+def test_review_recovery_retains_original_editorial_authority(tmp_path):
+    runtime = _runtime(tmp_path)
+    artifacts = _artifacts()
+    items = public_editorial_semantic_review_items(artifacts)
+
+    class _ContractAwareClient(_SemanticPassClient):
+        def openai_chat_json(self, request, ctx):
+            response = super().openai_chat_json(request, ctx)
+            payload = deepcopy(response.parsed_json)
+            if self.calls == 1 or (
+                "original_essential_obligation_assessments" not in request.system_prompt
+                or "nominate those so_what or now_what" not in request.system_prompt
+            ):
+                payload["verdicts"][0]["item_id"] = "foreign-item"
+            return OpenAIResponseResult(
+                schema_version="1.0",
+                text=json.dumps(payload),
+                parsed_json=payload,
+                model=request.model,
+            )
+
+    client = _ContractAwareClient(items)
+    issues = _public_editorial_semantic_review(
+        runtime=runtime,
+        artifacts=artifacts,
+        ctx=runtime.ctx,
+        openai_client=client,
+    )
+    assert not issues
+    assert client.calls == 2
+
+
 def test_collective_editorial_failure_keeps_model_selected_repairs_scoped(tmp_path):
     runtime = _runtime(tmp_path)
     artifacts = _artifacts()

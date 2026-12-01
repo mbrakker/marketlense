@@ -105,6 +105,7 @@ def recovery_prompt_bundle(
     prompt_client: Any,
     vector_store_id: str | None,
     grounding_authority_instructions: str = "",
+    public_editorial_authority_instructions: str = "",
 ):
     namespace = (
         "report_vs/structured_output/repair"
@@ -118,6 +119,9 @@ def recovery_prompt_bundle(
         "source_evidence_json": json.dumps(source_evidence, ensure_ascii=False),
         "output_schema_json": json.dumps(output_schema, ensure_ascii=True),
         "grounding_authority_instructions": grounding_authority_instructions,
+        "public_editorial_authority_instructions": (
+            public_editorial_authority_instructions
+        ),
     }
     return prepare_prompt_bundle(
         namespace=namespace,

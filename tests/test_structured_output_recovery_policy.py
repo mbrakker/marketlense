@@ -239,6 +239,10 @@ def test_public_editorial_recovery_prompt_preserves_review_contract() -> None:
                 "public_items": [{"item_id": "insight:1:text"}],
                 "report_scope": {},
             },
+            public_editorial_authority_instructions=(
+                "Collective repair_items require empty single-target fields. "
+                "Assess every original essential obligation."
+            ),
             settings=settings,
             ctx=_ctx(),
             prompt_client=prompt_service,
@@ -250,3 +254,10 @@ def test_public_editorial_recovery_prompt_preserves_review_contract() -> None:
         assert "allowed repair targets" in prompt_text
         assert "one report_verdict" in prompt_text
         assert "source-grounded reason" in prompt_text
+        assert (
+            "Collective repair_items require empty single-target fields" in prompt_text
+        )
+        assert "Assess every original essential obligation" in prompt_text
+        assert (
+            "Report repair is only allowed for a named affected item" not in prompt_text
+        )

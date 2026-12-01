@@ -2168,6 +2168,25 @@ does not establish causality or a safe quality improvement; the experimental
 prompt edit was reverted. First-pass coverage and autonomous first-repair
 acceptance remain open.
 
+A subsequent retained-input component replay exercised the existing bounded
+public-review recovery service. Before correction, one run exhausted three
+provider calls ($0.053152); an instrumented repeat also exhausted three calls
+($0.052305). The latter's primary response mixed collective and single-target
+repair fields; recovery then produced incompatible report-dimension
+classifications. The recovery prompts had independently forbidden collective
+repairs and omitted the original obligation-review contract, despite the
+primary reviewer permitting collective nominations. Both recovery modes now
+receive the original independent reviewer instructions, and the primary
+prompt clarifies report-level editorial-only classification. Validators and
+evidence checks are unchanged. On the same retained candidate, a fresh review
+was contract-valid on its primary call ($0.024269) but failed editorial
+quality for three insight fields. To exercise recovery rather than rely on
+that stochastic primary response, a controlled replay injected the observed
+mixed-target error into that real review: one provider repair ($0.021336)
+returned a contract-valid review while retaining the editorial failure. This
+is component evidence only, not a production first-repair or report pass;
+the initial generated candidate still needs better analysis.
+
 The fresh `9a103ed6` Activate run (`C:/v52/fr-y1hban87/cohort_result.json`)
 completed ingestion, visual authority, analysis, rendering and the production
 readiness job without a WordPress write. Seven of eight candidates were

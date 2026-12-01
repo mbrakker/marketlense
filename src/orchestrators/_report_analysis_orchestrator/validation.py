@@ -1601,6 +1601,7 @@ def _public_editorial_semantic_review(
                 ctx=ctx,
                 prompt_client=prompt_service,
                 vector_store_id=None,
+                public_editorial_authority_instructions=prompt_bundle.system_prompt,
             )
         return invoke_structured_output_model(
             openai_client=openai_client,
