@@ -2095,6 +2095,29 @@ prior review flagged twelve insight fields, but the requests and stochastic
 outputs differ, so the change cannot be credited with that difference. This
 reconstructed component experiment is not an end-to-end run or a complete
 independent factual audit; first-pass editorial quality remains unresolved.
+On the same reconstructed retained inputs and prompt, a `gpt-6-sol` high
+writer call produced six insights and passed the structural lineage and plan
+coverage checks, but independent editorial review failed four implications
+as descriptive or vague. The earlier `gpt-6-luna` high draft failed six
+fields; one sample per model does not establish a reliable quality difference.
+The Sol writer used 58,176 input and 7,963 output tokens ($0.195982), versus
+Luna's $0.013288; its separate review used 192,947 input and 13,152 output
+tokens ($0.025633). Neither result is a factual audit or end-to-end pass, and
+the production model is unchanged. An attempted Luna `max`-reasoning variant
+was rejected with a non-retryable HTTP 400 and produced no comparison result.
+Another reconstructed Luna writer experiment removed only the six finding
+evidence strings after verifying that each parsed string exactly equalled its
+still-present canonical verified fact; all candidate spans and metrics were
+retained. It returned four insights, omitting the two plan-optional creator and
+news findings. Structural lineage and essential-theme coverage passed. Its
+single direct independent-review response failed the existing report-dimension
+contract, so no editorial verdict was accepted; this direct invocation did not
+exercise production's structured-output recovery. The writer used 46,533 input
+and 6,727 output tokens ($0.008017); the review used 178,306 input and 14,678
+output tokens ($0.024932). This one stochastic experiment neither establishes
+an editorial improvement nor justifies removing evidence from production.
+Hosted CI for `2364b9fa` passed, including tests, both mutation partitions and
+release evidence; it does not establish report acceptance.
 
 The fresh `9a103ed6` Activate run (`C:/v52/fr-y1hban87/cohort_result.json`)
 completed ingestion, visual authority, analysis, rendering and the production
