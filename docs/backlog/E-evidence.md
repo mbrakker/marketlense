@@ -2154,6 +2154,20 @@ full grounding, publication-readiness decision, or end-to-end report. It shows
 that a source-grounded editorial rewrite is possible but does not yet explain
 why first-pass or first-repair generation misses it.
 
+A reconstructed writer-only Activate experiment tested clarifying the shared
+editorial constitution to distinguish source assertions from defensible analyst
+interpretation. Against the retained authority and plan, the changed prompt
+produced four insights, omitting two plan-optional findings, versus six in the
+earlier intact-context sample. Its writer call used 58,199 input and 8,422
+output tokens and cost an estimated $0.010031. A separate independent review
+failed closed on unknown or duplicate item IDs; that review used 178,376 input
+and 16,807 output tokens and cost an estimated $0.026003. This component test
+did not exercise production review recovery, so it establishes neither a final
+review verdict nor an end-to-end outcome. The single stochastic comparison
+does not establish causality or a safe quality improvement; the experimental
+prompt edit was reverted. First-pass coverage and autonomous first-repair
+acceptance remain open.
+
 The fresh `9a103ed6` Activate run (`C:/v52/fr-y1hban87/cohort_result.json`)
 completed ingestion, visual authority, analysis, rendering and the production
 readiness job without a WordPress write. Seven of eight candidates were
