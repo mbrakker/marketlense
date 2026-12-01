@@ -2240,7 +2240,14 @@ shopping-stress measure on the same page, but it was not among the ten admitted
 verified facts. Neither that measure nor the page narrative was silently
 promoted to support the trial's personalization claim. The exact upstream
 selection reason and whether either merits separate visual admission remain
-unresolved.
+unresolved. The retained candidate-generation output shows the selected
+privacy candidate combined only `hyperpersonalization-privacy-worry` and
+`switch-better-data-protection`; its evidence did not include the positive
+page narrative. The discovery findings separately contained
+`chapter-04-shopping-stress-privacy`, covering 65% on shopping technology
+generally alongside 69% on privacy, but that finding was not selected as an
+admitted candidate. This identifies the observed handoff without proving that
+the omitted material was required or that a different selection would pass.
 These are small stochastic component samples, not causal proof or full
 pipeline, PDF-wide, readiness, or publication results. The prototype was
 removed rather than promoted; independently grounded factual fidelity and
