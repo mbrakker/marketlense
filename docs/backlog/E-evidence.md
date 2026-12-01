@@ -2133,6 +2133,26 @@ not itself establish a cross-format planning requirement. This replay used 52
 provider calls, 1,568,897 input and 146,810 output tokens, and an estimated
 $0.198740; it did not perform ingestion, rendering or a publication write.
 The result supports neither first-repair nor end-to-end acceptance.
+A separate single reviewer call on that same candidate and authority again
+failed the same two multitasking leaves for the same substantive reasons.
+It used the same prompt-content hash and 179,631 input tokens as the original
+candidate review; this is a limited consistency check, not proof of stable
+review across a cohort. The repeat used 12,361 output tokens and cost an
+estimated $0.024144; no candidate was promoted by the check.
+An additional isolated experiment gave the existing scoped repair generator
+the two rejected multitasking leaves and the actual reviewer feedback. It
+produced a pair distinguishing the aggregate from a format-level demand
+estimate and recommending format-specific evidence for an investment review.
+One independent editorial review passed the experimental candidate, and a
+separate targeted canonical-fact grounding call entailed both changed leaves.
+The verified facts, target factual text, metric, evidence IDs, source identity,
+pages and spans, and all other insights were unchanged; dependent projections
+were rebuilt. The repair, review and targeted grounding calls cost $0.001780,
+$0.023151 and $0.001496 respectively. This was a manually scoped second
+experiment on an unpromoted candidate, not an autonomous first-repair success,
+full grounding, publication-readiness decision, or end-to-end report. It shows
+that a source-grounded editorial rewrite is possible but does not yet explain
+why first-pass or first-repair generation misses it.
 
 The fresh `9a103ed6` Activate run (`C:/v52/fr-y1hban87/cohort_result.json`)
 completed ingestion, visual authority, analysis, rendering and the production
