@@ -2276,6 +2276,18 @@ commercial follow-up. This reviews only the six insights and their admitted
 authority, not other report sections, source completeness or publication
 readiness. The experimental candidate-selection prompt remains unshipped;
 these results identify first-pass editorial depth as an open blocker.
+A fixed-input follow-up used the same six facts and exact verified plan but
+added an in-memory instruction requesting a specific decision tradeoff and a
+distinct follow-up without unsupported premises. The writer retained all six
+candidate identities (one call, $0.009565). An independent insight-only review
+failed five leaves (one call, $0.010245): the video-audience implication,
+smart-speaker implication and action, AR implication, and publisher-platform
+implication. The baseline review failed four different leaves. These are one
+stochastic sample each, not a causal reliability estimate, but they do not
+justify shipping the additional instruction. Its actual rendered-content hash
+was retained separately because the isolated modified bundle's ordinary audit
+identity still recorded the base prompt. The experiment makes no final-report
+or grounding claim and the production prompt is unchanged.
 An isolated production validation-and-repair replay at `143ee37f`, using the
 original `99a1162c` Activate artifact hash
 `9c2aa459a57ffb26694fe9e0ab14368623b605f53e9b472f9ad72886da6120af`
