@@ -2497,6 +2497,19 @@ the resulting fact can be promoted to the retained report. Artifacts:
 `C:\vd868c\capgemini-findings-page42-fzc7qfaa` and
 `C:\vd868c\capgemini-context-visual-xhnx728o`. No production behavior was
 changed; any general remedy needs independent factual and coverage testing.
+A subsequent diagnostic of that same focused finding observed the independent
+full-page reader explicitly retaining the personalization conditions. Visual
+admission verified the candidate on the first attempt (five calls, $0.006458).
+Its canonical statement and qualifiers still focused on the chart, but its
+page-42 `source_truth_notes_by_page` did include the adjacent condition;
+`canonical_fact_text` serializes the complete fact and verified grounding
+includes the canonical fact map. This differs from the preceding sample,
+where even the source notes omitted that context, and shows stochastic
+retention rather than a deterministic deletion at this boundary. The reader
+observation alone is not independently authoritative and the isolated fact
+must not be attached to a different retained report. Artifact:
+`C:\vd868c\capgemini-context-visual-jzwhkr8u`. No production change or
+generalized quality claim follows from this single comparison.
 Replaying the same ten Activate candidates under the v5 comparison-recovery
 policy returned seven verified facts and three quarantines (four verified on
 the first attempt, three after retry; two unresolved and one failed visual
