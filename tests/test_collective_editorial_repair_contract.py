@@ -31,6 +31,7 @@ from tests._test_validation_generator._shared import _ctx
         "unrelated_dimension",
         "factual_verdict",
         "item_factual_failure",
+        "coverage_without_coverage_failure",
     ],
 )
 def test_collective_review_rejects_unauthorized_repair_nominations(invalid):
@@ -107,6 +108,8 @@ def test_collective_review_rejects_unauthorized_repair_nominations(invalid):
             reason="The interpretation contains an unsupported factual premise.",
             repair_target=item["repair_target"],
         )
+    elif invalid == "coverage_without_coverage_failure":
+        report["hard_fail_class"] = "coverage_gap"
     else:
         report.update(status="pass", severity="info", rule_id="", hard_fail_class="")
         report["dimensions"]["analytical_depth"]["status"] = "pass"

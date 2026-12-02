@@ -181,7 +181,7 @@ def _verified_structural_report_code(
 
 _PUBLIC_EDITORIAL_REVIEW_NAMESPACE = "report_vs/validate/public_editorial_quality"
 _PUBLIC_EDITORIAL_REVIEW_SCHEMA = "public_editorial_quality_review"
-_PUBLIC_EDITORIAL_REVIEW_VALIDATOR = "public-editorial-quality:v30"
+_PUBLIC_EDITORIAL_REVIEW_VALIDATOR = "public-editorial-quality:v31"
 _PUBLIC_EDITORIAL_REVIEW_SCHEMA_VERSION = "3.3"
 _PUBLIC_EDITORIAL_REVIEW_OUTPUT_SCHEMA_IDENTITY = "public_editorial_quality_review_v5"
 _PUBLIC_EDITORIAL_REPORT_DIMENSIONS = (
@@ -1235,7 +1235,12 @@ def _validate_public_editorial_review_payload(
                 "editorial_quality",
                 "report_editorial_acceptance",
                 "editorial_only",
+                "coverage_gap",
             }
+            or (
+                report_hard_fail_class == "coverage_gap"
+                and "material_coverage" not in failed_dimensions
+            )
             or not failed_dimensions.intersection({"analytical_depth", "distinctness"})
             or affected_item_id
             or repair_target

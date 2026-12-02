@@ -56,7 +56,12 @@ class ReviewClient(_SemanticPassClient):
                 "status": "unresolved" if self.mode == "report_unresolved" else "fail",
                 "reason": "The report needs more specific analysis.",
             }
-        elif self.mode in {"nomination", "mixed_dimensions", "failed_nomination"}:
+        elif self.mode in {
+            "nomination",
+            "mixed_dimensions",
+            "failed_nomination",
+            "coverage_and_nomination",
+        }:
             verdict["classification"] = "analyst_interpretation"
             if self.mode == "failed_nomination":
                 verdict.update(
@@ -72,7 +77,9 @@ class ReviewClient(_SemanticPassClient):
                 status="fail",
                 severity="error",
                 rule_id=self.rule,
-                hard_fail_class="editorial_only",
+                hard_fail_class="coverage_gap"
+                if self.mode == "coverage_and_nomination"
+                else "editorial_only",
                 reason="The report needs a distinct implication.",
                 repair_items=[
                     {
@@ -88,6 +95,15 @@ class ReviewClient(_SemanticPassClient):
                 "reason": "The implication is generic.",
             }
             if self.mode == "mixed_dimensions":
+                report["dimensions"]["limitations"] = {
+                    "status": "fail",
+                    "reason": "A material limitation is omitted.",
+                }
+            if self.mode == "coverage_and_nomination":
+                report["dimensions"]["material_coverage"] = {
+                    "status": "fail",
+                    "reason": "A material theme is missing.",
+                }
                 report["dimensions"]["limitations"] = {
                     "status": "fail",
                     "reason": "A material limitation is omitted.",
@@ -164,6 +180,28 @@ def test_collective_editorial_only_disposition_reaches_nomination(tmp_path):
     assert issue.violation_type == "editorial_only"
     assert issue.entity_id == "insight:insight-1:so_what"
     assert issue.evidence_ids == ["f1"]
+
+
+def test_coverage_failure_and_scoped_editorial_nomination_remain_blocking(tmp_path):
+    report = _review(
+        tmp_path,
+        mode="coverage_and_nomination",
+        rule="public_editorial_quality.semantic_analytical_depth",
+    )
+    assert report.status == "fail"
+    report_issue = next(
+        issue for issue in report.issues if issue.affected_section == "public_items"
+    )
+    assert report_issue.violation_type == "coverage_gap"
+    nomination = next(
+        issue
+        for issue in report.issues
+        if issue.rule_id
+        == "public_editorial_quality.semantic_collective_editorial_repair"
+    )
+    assert nomination.violation_type != "editorial_only"
+    assert nomination.entity_id == "insight:insight-1:so_what"
+    assert nomination.evidence_ids == ["f1"]
 
 
 def test_failed_editorial_only_item_can_be_collectively_nominated(tmp_path):

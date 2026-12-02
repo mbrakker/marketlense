@@ -2415,6 +2415,18 @@ limitation failure as editorial-only. Any correction must preserve the
 coverage and limitation failures while separately routing safe editorial
 nominations; simply reclassifying the entire report would weaken that safety
 boundary. No production change was made.
+The review validator now accepts evidence-bound collective editorial
+nominations alongside `coverage_gap` only when material coverage itself fails,
+while retaining the coverage-gap classification on both the blocking report
+issue and nominations. It does not upgrade the failure to editorial-only, and
+the review cache validator identity changed from v30 to v31. A targeted
+handoff regression failed on the previous code and passes with the change;
+53 focused review and recovery tests passed. A fresh retained Capgemini review
+returned a valid `editorial_only` failure with one failed action on its first
+call ($0.006685, 97,905 input and 11,412 output tokens). It did not reproduce
+the mixed branch, so it is not live proof of that correction or publication
+readiness. Actual mixed-failure regeneration and end-to-end report acceptance
+remain to be established.
 Replaying the same ten Activate candidates under the v5 comparison-recovery
 policy returned seven verified facts and three quarantines (four verified on
 the first attempt, three after retry; two unresolved and one failed visual
