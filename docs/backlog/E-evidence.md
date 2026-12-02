@@ -2446,6 +2446,26 @@ partial or uncovered assessments. The latest valid Capgemini replay assessed
 all six obligations as covered; the earlier mixed response's individual
 assessments were not retained, so the nature of its coverage gap remains
 unknown. Do not infer a missing finding or fabricate a target from this trace.
+A further bounded review of the same Capgemini artifact returned an
+`editorial_only` failure with three failing leaves and all six original
+obligations covered (one call, $0.011251). The earlier valid review of the
+same artifact failed only one of those leaves. An isolated sequence repaired
+the three exact nominated leaves, leaving the other insight fields unchanged
+(three calls, $0.003147); a separate full-artifact editorial review passed
+(one call, $0.016275). However, independent insight grounding reported two
+`not_established` implications after three calls ($0.030011): a newly
+repaired comparison with practical utility and an unchanged claim about data
+handling and personalization. The latter had been marked entailed in the
+earlier grounding replay, demonstrating outcome variability, not factual
+acceptance. Artifacts are retained under
+`C:\vd868c\capgemini-concise-review-2swb3qja`,
+`C:\vd868c\activate-batch-analysis-eibvga2a`,
+`C:\vd868c\capgemini-concise-review-7b6lz_06`, and
+`C:\vd868c\capgemini-scoped-grounding-8vzuc6e7`. This was a non-promoted
+component experiment, not full transactional repair or report acceptance;
+neither unsupported outcome may be silently promoted. Hosted CI run
+`46977709436` for implementation commit `8e6784ee` passed tests, both mutation
+partitions, and release evidence.
 Replaying the same ten Activate candidates under the v5 comparison-recovery
 policy returned seven verified facts and three quarantines (four verified on
 the first attempt, three after retry; two unresolved and one failed visual
