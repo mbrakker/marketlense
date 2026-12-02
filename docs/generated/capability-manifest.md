@@ -157,3 +157,4 @@ Generated from CLI registrations, configuration example, architecture policy, or
 - `src/schemas/semantic_validation_output.schema.json`
 - `src/schemas/taxonomy.schema.json`
 - `src/schemas/validation_report.schema.json`
+- `src/schemas/verified_insight_analysis_output.schema.json`

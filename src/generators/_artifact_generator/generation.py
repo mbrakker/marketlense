@@ -109,10 +109,88 @@ from src.utils.verified_facts import (
     PROTECTED_METRIC_FIELDS,
     VERIFIED_FACT_EVIDENCE_PREFIX,
     canonical_verified_evidence_packs,
+    fact_for_evidence_id,
     validated_verified_facts,
 )
 
 logger = logging.getLogger("market_lense.artifact_generator")
+
+
+def _validate_focused_insight_analysis(response: Any, insight_id: str) -> None:
+    if (
+        not isinstance(response, dict)
+        or response.get("id") != insight_id
+        or any(
+            not isinstance(response.get(key), str) or not response[key].strip()
+            for key in ("so_what", "now_what")
+        )
+    ):
+        raise AppError(
+            code="verified_analysis_output_invalid",
+            message=(
+                "Focused insight analysis must contain both editorial leaves "
+                "for the requested identity"
+            ),
+            retryable=False,
+            context={"insight_id": insight_id},
+        )
+
+
+def _author_verified_insight_analysis(
+    insights: list[dict[str, Any]],
+    verified_facts: list[dict[str, Any]],
+    render: Callable[[dict[str, Any]], dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Author editorial leaves against each insight's exact verified facts."""
+
+    facts = {str(fact.get("fact_id") or "").strip(): fact for fact in verified_facts}
+    if "" in facts or len(facts) != len(verified_facts):
+        raise AppError(
+            code="verified_analysis_fact_identity_invalid",
+            message="Verified fact identities must be unique and nonempty",
+            retryable=False,
+        )
+    analysis_inputs: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for insight in insights:
+        insight_id = str(insight.get("id") or "").strip()
+        primary = str(insight.get("evidence_id") or "").strip()
+        evidence_ids = list(
+            dict.fromkeys([primary, *(insight.get("evidence_ids") or [])])
+        )
+        bound = [
+            fact_for_evidence_id(facts, evidence_id) for evidence_id in evidence_ids
+        ]
+        if (
+            not insight_id
+            or insight_id in seen
+            or not primary
+            or not bound
+            or any(fact is None for fact in bound)
+        ):
+            raise AppError(
+                code="verified_analysis_binding_invalid",
+                message=(
+                    "Insight analysis requires unique identities and exact "
+                    "verified fact bindings"
+                ),
+                retryable=False,
+                context={"insight_id": insight_id},
+            )
+        seen.add(insight_id)
+        analysis_inputs.append(
+            {
+                "id": insight_id,
+                "finding": str(insight.get("text") or ""),
+                "facts": deepcopy(bound),
+            }
+        )
+    result = deepcopy(insights)
+    for item, request in zip(result, analysis_inputs, strict=True):
+        response = render(request)
+        _validate_focused_insight_analysis(response, request["id"])
+        item.update({key: response[key].strip() for key in ("so_what", "now_what")})
+    return result
 
 
 def _classify_verified_semantic_recovery(
@@ -1284,6 +1362,7 @@ _ARTIFACT_FAMILY_ROOTS = {
     "report_vs/artifacts/insights_candidates": "insights_candidates",
     "report_vs/artifacts/quotes": "quotes_final",
     "report_vs/artifacts/insights_final": "insights_final",
+    "report_vs/artifacts/insight_analysis": "insight_analysis",
     "report_vs/artifacts/editorial_theme_coverage": "theme_coverage",
     "report_vs/artifacts/cover_semantics": "cover_semantics",
     "report_vs/artifacts/expert_comment": "expert_comment",
@@ -2119,6 +2198,9 @@ def generate_artifacts(
         persist_family_output: bool = True,
     ) -> Dict[str, Any]:
         """Resolve one exact retained family before entering model recovery."""
+        family_use_vector_store = artifact_use_vector_store and namespace != (
+            "report_vs/artifacts/insight_analysis"
+        )
         root_key = (
             "insights_candidates"
             if namespace == "report_vs/artifacts/insights_candidates/visual_discovery"
@@ -2133,7 +2215,7 @@ def generate_artifacts(
             user_variables=variables,
             retrieval_mode=(
                 "vector_store"
-                if artifact_use_vector_store and vector_store_id
+                if family_use_vector_store and vector_store_id
                 else "chat_json"
             ),
             temperature=settings.temperature,
@@ -2154,7 +2236,7 @@ def generate_artifacts(
                 else ARTIFACT_PROMPT_VALIDATOR_VERSION
             ),
         )
-        vector_provenance_verified = not artifact_use_vector_store or bool(
+        vector_provenance_verified = not family_use_vector_store or bool(
             str(vector_store_content_hash or "").strip()
         )
         relevant_input_hash = (
@@ -2163,10 +2245,10 @@ def generate_artifacts(
                     "family_id": namespace,
                     "variables": variables,
                     "vector_store_id": (
-                        vector_store_id if artifact_use_vector_store else ""
+                        vector_store_id if family_use_vector_store else ""
                     ),
                     "vector_store_content_hash": (
-                        vector_store_content_hash if artifact_use_vector_store else ""
+                        vector_store_content_hash if family_use_vector_store else ""
                     ),
                 }
             )
@@ -2442,7 +2524,7 @@ def generate_artifacts(
             ctx=ctx,
             openai_client=openai_client,
             prompt_client=prompt_client,
-            allow_vector_store=artifact_use_vector_store,
+            allow_vector_store=family_use_vector_store,
             vector_store_id=vector_store_id,
             publisher_name=publisher_name,
             report_name=report_name or "",
@@ -4970,6 +5052,29 @@ def generate_artifacts(
         )
         candidate_generation_audit["editorial_plan_coverage"] = deepcopy(
             editorial_plan_coverage
+        )
+
+        def render_focused_analysis(request: dict[str, Any]) -> dict[str, Any]:
+            def validate_focused_payload(payload: dict[str, Any]) -> None:
+                _validate_focused_insight_analysis(
+                    payload.get("insight_analysis"), request["id"]
+                )
+
+            response = resolve_or_render_family(
+                namespace="report_vs/artifacts/insight_analysis",
+                variables={"insight_analysis_input_json": _dump_json(request)},
+                ctx=child_context(
+                    ctx, task_id=f"{ctx.task_id}:focused_insight_analysis"
+                ),
+                payload_validator=validate_focused_payload,
+                response_contract_name="verified_insight_analysis_output",
+                allow_reuse=False,
+                persist_family_output=False,
+            )
+            return cast(dict[str, Any], response["insight_analysis"])
+
+        insights_final = _author_verified_insight_analysis(
+            insights_final, visual_authority_verified_facts, render_focused_analysis
         )
     selected_lead_insight = next(
         (insight for insight in insights_final if _s(insight.get("text")).strip()),

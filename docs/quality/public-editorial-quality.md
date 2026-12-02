@@ -213,6 +213,13 @@ the summary family abstains, card projection reuses an existing final insight
 that meets the compact sentence contract, preferring one outside the two
 featured card insights. It copies that exact grounded sentence into both card
 TLDR sizes and never rewrites the retained Summary or invents a replacement.
+In verified-mode first-pass generation, after the factual insight roster and
+theme coverage are selected, the focused analysis prompt jointly drafts each
+insight's implication and action using only its complete bound verified facts.
+It cannot replace the factual proposition, evidence identities, pages, spans,
+or metrics. The output remains subject to independent grounding, editorial
+review, and publication readiness; a valid model response is not approval.
+
 If no retained insight qualifies, the card remains blocked. After three failed grounding
 repairs for Expert View, that optional family abstains rather than retaining
 speculative causal synthesis.

@@ -922,13 +922,12 @@ def test_editorial_plan_family_reuse_and_dependency_invalidation(tmp_path, chang
     plan_family = "report_vs/artifacts/editorial_plan"
     quote_family = "report_vs/artifacts/quotes"
     artifact_families = set(_ARTIFACT_FAMILY_ROOTS) - {
-        "report_vs/artifacts/editorial_theme_coverage"
+        "report_vs/artifacts/editorial_theme_coverage",
+        "report_vs/artifacts/insight_analysis",
     }
     assert first["_cache"]["key"] != replay["_cache"]["key"]
     assert replay["_cache"]["family_reuse"][quote_family]["decision"] == "reused"
-    assert (
-        set(_ARTIFACT_FAMILY_ROOTS) - {"report_vs/artifacts/editorial_theme_coverage"}
-    ).issubset(first["_cache"]["family_reuse"])
+    assert artifact_families.issubset(first["_cache"]["family_reuse"])
     called_steps = {request[2] for request in warm_client.requests}
     if change == "composite_only":
         assert all(

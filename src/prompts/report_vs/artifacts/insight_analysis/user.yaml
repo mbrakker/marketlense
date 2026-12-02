@@ -1,0 +1,3 @@
+text: |
+  Author the implication and action for this exact insight:
+  {{ insight_analysis_input_json }}

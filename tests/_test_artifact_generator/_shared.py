@@ -148,6 +148,10 @@ class FakePromptClient:
         )
 
     def render_prompt(self, request, ctx):
+        if request.template.path == "report_vs/artifacts/insight_analysis/user":
+            return SimpleNamespace(
+                text=request.variables["insight_analysis_input_json"]
+            )
         return SimpleNamespace(text=request.template.text)
 
 
@@ -391,7 +395,21 @@ class FakeOpenAI:
     def openai_chat_json(self, req, ctx):
         step = self._step(ctx)
         self.requests.append(("chat", req, step))
-        payload = self._payload_for_step(step, ctx)
+        if (
+            step == "focused_insight_analysis"
+            and isinstance(self.responses, dict)
+            and step not in self.responses
+        ):
+            insight = json.loads(req.user_prompt)
+            payload = {
+                "insight_analysis": {
+                    "id": insight["id"],
+                    "so_what": "A supported commercial implication.",
+                    "now_what": "Test a specific decision.",
+                }
+            }
+        else:
+            payload = self._payload_for_step(step, ctx)
         return OpenAIResponseResult(
             schema_version="1.0",
             text="{}",

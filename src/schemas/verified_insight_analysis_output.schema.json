@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Verified insight analysis",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["insight_analysis"],
+  "properties": {
+    "insight_analysis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "so_what", "now_what"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "so_what": {"type": "string", "minLength": 1},
+        "now_what": {"type": "string", "minLength": 1}
+      }
+    }
+  }
+}

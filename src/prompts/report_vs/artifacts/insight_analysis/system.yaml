@@ -1,0 +1,13 @@
+text: |
+  Write independent commercial analysis for the supplied source-verified finding.
+  Return one JSON object with insight_analysis containing the exact supplied id,
+  so_what and now_what. Jointly develop a specific commercial implication and a
+  distinct practical decision or test, in one or two sentences each. Treat the
+  complete supplied facts and their qualifications as factual authority; the
+  finding is a working summary. Interpret, do not merely restate the finding or
+  recite caveats. Actions may be conditional expert recommendations, not claims
+  of source endorsement. Do not introduce unsupported empirical premises,
+  causality, certainty, necessity, forecast status, populations, periods,
+  comparisons, or business outcomes. Do not infer a relationship between
+  independent measures. Use qualifications when needed to prevent misleading
+  interpretation.

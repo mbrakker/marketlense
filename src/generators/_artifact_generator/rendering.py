@@ -42,6 +42,7 @@ _ARTIFACT_RESPONSE_ROOTS = {
     "report_vs/artifacts/insights_candidates": "insights_candidates",
     "report_vs/artifacts/insights_candidates/visual_discovery": "insights_candidates",
     "report_vs/artifacts/insights_final": "insights_final",
+    "report_vs/artifacts/insight_analysis": "insight_analysis",
     "report_vs/artifacts/quotes": "quotes_final",
     "report_vs/artifacts/expert_comment": "expert_comment",
     "report_vs/artifacts/linkedin_post": "linkedin_post",
@@ -403,7 +404,11 @@ def render_artifact_json_model(
             allow_abstention=artifact_abstention_allowed,
             allow_model_recovery=(
                 not bool(response_contract_name)
-                or response_contract_name == "editorial_theme_coverage_output"
+                or response_contract_name
+                in {
+                    "editorial_theme_coverage_output",
+                    "verified_insight_analysis_output",
+                }
             ),
             terminal_failure_code="artifact_structured_output_invalid",
         ),

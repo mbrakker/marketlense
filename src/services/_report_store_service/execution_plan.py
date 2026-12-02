@@ -155,6 +155,7 @@ def build_current_report_execution_compatibility(
         "report_vs/artifacts/expert_comment",
         "report_vs/artifacts/insights_candidates",
         "report_vs/artifacts/insights_final",
+        "report_vs/artifacts/insight_analysis",
         "report_vs/artifacts/cover_semantics",
         "report_vs/artifacts/cover_semantics_repair",
         "report_vs/evidence_packs/findings",

@@ -3525,6 +3525,7 @@ def _artifact_cache_meta(
         "report_vs/artifacts/cover_semantics",
         "report_vs/artifacts/insights_candidates",
         "report_vs/artifacts/insights_final",
+        "report_vs/artifacts/insight_analysis",
         "report_vs/artifacts/quotes",
         "report_vs/artifacts/expert_comment",
         "report_vs/artifacts/linkedin_post",
