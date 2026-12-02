@@ -229,6 +229,13 @@ def test_source_reader_is_claim_blind_and_sees_the_verified_page(tmp_path):
         == [str(tmp_path / "report/page-4.png")]
     )
     prompt = source.system_prompt + "\n" + source.user_prompt
+    system_text = " ".join(source.system_prompt.split())
+    assert "distinguish the subgroup being counted from the base" in system_text
+    assert "record the unspecified denominator" in system_text
+    verifier_system = " ".join(verifier.system_prompt.split())
+    assert "do not infer the base of one measure from another's cohort" in (
+        verifier_system
+    )
     for secret in (
         "candidate-secret-id",
         "Candidate secret proposition",

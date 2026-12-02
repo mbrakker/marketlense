@@ -13,6 +13,9 @@ text: |
   Do not infer a category from position alone or color without a legend. Do not invent missing
   text, values, relationships, or context. Record ambiguity and illegible or
   conflicting details in uncertainties instead of guessing.
+  For a percentage, distinguish the subgroup being counted from the base of
+  the percentage. If a chart says only "total" without defining that base,
+  record the unspecified denominator; do not infer it from a nearby subgroup.
 
   Return JSON only, with this structure:
   {"status":"read|unresolved","pages":[{"physical_page":1,"observations":["..."],"uncertainties":["..."]}]}

@@ -57,9 +57,11 @@ text: |
   otherwise leave it empty rather than inventing or generalizing a base.
   For a chart with a nested cohort, distinguish a
   component split within the named cohort from the cohort's total coverage;
-  accept the split when the final wording names its cohort and does not imply
-  that the components cover the whole platform. Reject transferred values,
-  unrelated or generic
+  accept the split only when its base is source-established and the final
+  wording names its cohort without implying whole-platform coverage. For
+  different measures, do not infer the base of one measure from another's cohort;
+  preserve a visibly unspecified base as an explicit qualification. Reject
+  transferred values, unrelated or generic
   substitutions, wrong-locator rescues, unsupported causal claims, stronger
   generalisations, and invented context. Reasonable editorial interpretation
   and commercial implications may pass when they are defensible extensions of

@@ -113,6 +113,8 @@ _MAX_FINDINGS_TARGET_KEY_POINTS = 4
 _MAX_FINDINGS_TARGET_SOURCE_PAGES = 12
 _MAX_FINDINGS_TARGET_SOURCE_PAGE_CHARS = 5000
 _MAX_FINDINGS_TARGET_SOURCE_CHARS = 32000
+_MAX_PROVISIONAL_FINDINGS_SOURCE_PAGES = 24
+_MAX_PROVISIONAL_FINDINGS_SOURCE_CHARS = 64000
 _FINDINGS_TARGET_METADATA_TITLE = re.compile(
     r"\b(?:about the research|research methodology|survey methodology|"
     r"methodology|respondent profiles?|survey scope|foreword|authors?|"
@@ -386,11 +388,37 @@ def _findings_target_source_pages(
     selected: list[dict[str, object]] = []
     seen_pages: set[int] = set()
     total_chars = 0
-    for target in targets:
-        candidate_pages = (
-            _findings_target_pages(target)
-            if provisional
-            else _findings_target_physical_source_pages(target, page_spans)
+    page_schedule: list[tuple[dict[str, object], list[int], bool]] = []
+    if provisional:
+        queues = []
+        for target in targets:
+            pages = [
+                page for page in _findings_target_pages(target) if page in page_spans
+            ]
+            ranked = _rank_findings_target_source_pages(target, page_spans, pages)
+            queues.append(
+                (target, ranked + [page for page in pages if page not in ranked])
+            )
+            page_schedule.append((target, pages, False))
+        for offset in range(max((len(pages) for _, pages in queues), default=0)):
+            for target, pages in queues:
+                if offset < len(pages):
+                    page_schedule.append((target, [pages[offset]], True))
+    else:
+        page_schedule = [
+            (target, _findings_target_physical_source_pages(target, page_spans), False)
+            for target in targets
+        ]
+    for target, candidate_pages, extended in page_schedule:
+        page_limit = (
+            _MAX_PROVISIONAL_FINDINGS_SOURCE_PAGES
+            if extended
+            else _MAX_FINDINGS_TARGET_SOURCE_PAGES
+        )
+        char_limit = (
+            _MAX_PROVISIONAL_FINDINGS_SOURCE_CHARS
+            if extended
+            else _MAX_FINDINGS_TARGET_SOURCE_CHARS
         )
         expected_numbers = (
             set()
@@ -424,11 +452,11 @@ def _findings_target_source_pages(
                 or page <= 0
                 or page in seen_pages
                 or page not in page_spans
-                or len(selected) >= _MAX_FINDINGS_TARGET_SOURCE_PAGES
-                or total_chars >= _MAX_FINDINGS_TARGET_SOURCE_CHARS
+                or len(selected) >= page_limit
+                or total_chars >= char_limit
             ):
                 continue
-            remaining_chars = _MAX_FINDINGS_TARGET_SOURCE_CHARS - total_chars
+            remaining_chars = char_limit - total_chars
             page_content = "\n".join(text for _span_id, text in page_spans[page])
             excerpt_limit = min(_MAX_FINDINGS_TARGET_SOURCE_PAGE_CHARS, remaining_chars)
             excerpt_start = (

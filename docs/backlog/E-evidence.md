@@ -2248,6 +2248,58 @@ page narrative. The discovery findings separately contained
 generally alongside 69% on privacy, but that finding was not selected as an
 admitted candidate. This identifies the observed handoff without proving that
 the omitted material was required or that a different selection would pass.
+Reconstructing the current provisional findings-context selection from the
+retained DocMaps and hash-matched PDFs exposed an early-page allocation bias:
+the 12-page budget was exhausted by physical pages 2–13 for Capgemini and
+3–14 for Activate before later sections were supplied as page excerpts. This
+does not establish what file search retrieved during the original runs. A
+bounded change preserves the original 12-page/32,000-character selection and
+extends the overall limit to 24 pages and 64,000 characters, interleaved by
+section and using the existing text-matching rank only for retrieval ordering.
+Unmatched page hints
+remain eligible; all selected text is provisional, not factual authority.
+
+In isolated existing-prompt replays without file search, the retained old page
+contexts produced five provisional findings for Capgemini and seven for
+Activate; the expanded contexts produced nine and eleven respectively, with
+page-42 and page-53 findings. The source-page inputs retained their original
+first twelve pages, but the model did not reproduce every earlier finding.
+These single samples do not establish improved final coverage or safe fact
+admission. Respective old/new provider costs were $0.002213/$0.002851 for
+Capgemini and $0.001828/$0.002609 for Activate. Further full-pipeline and
+independent visual/factual verification remain necessary.
+The expanded Activate replay's page-53 provisional claim exposed a separate
+visual-authority risk: one initial evaluation admitted a fact explicitly
+placing the view-share denominator inside the top-creator cohort, although
+the page labels views as "% total" without defining that narrower base. A
+repeat produced a differently worded fact, and the diagnostic independent
+source reading did not explicitly record denominator uncertainty. A trial
+source-reader instruction asks the LLM to distinguish a counted subgroup from
+an unspecified percentage base; it does not add a deterministic factual
+judgment. On the same provisional claim, one of three fresh trials admitted a
+fact explicitly noting that the view base was unspecified; another admitted a
+fact referring to "charted views" without an explicit base qualification and
+with potentially ambiguous cohort framing; the third quarantined an
+over-specific result as unresolved. A Capgemini qualitative control remained
+admitted, while a separate known wrong-chart-mapping control was quarantined.
+These are limited stochastic canaries, not proof of zero false admissions or
+full five-report acceptance. The initial two Activate evaluations cost
+$0.008857 and $0.010317; the three trial evaluations cost $0.011426,
+$0.009571 and $0.010095. The Capgemini and wrong-chart controls cost
+$0.006659 and $0.019753 respectively. Visual admission policy advances from
+`blind-visual-source-comparison-v3` to `blind-visual-source-comparison-v4` so
+new processing does not reuse older-policy checkpoints; existing approvals
+and historical packages are not rewritten.
+The verifier instruction was subsequently clarified as well: a nested-cohort
+split is accepted only when the base for that measure is source-established;
+one measure's cohort must not be used to infer another measure's base. Three
+additional evaluations of the same Activate candidate yielded two admitted
+facts and one unresolved quarantine. One admitted fact explicitly recorded the
+unspecified view denominator; the other described charted views and stated
+that the page did not establish them as all platform views. A further Capgemini
+qualitative control was admitted. These four evaluations cost $0.009779,
+$0.010411, $0.009474 and $0.007630 respectively. They are narrow model
+samples, not a guarantee of visual factuality or generalization.
 An isolated visual-authority experiment used the hash-matched Capgemini PDF
 and a manually supplied page-42 candidate for the conditional appreciation
 statement. Across four fresh evaluations of the same candidate, three were
