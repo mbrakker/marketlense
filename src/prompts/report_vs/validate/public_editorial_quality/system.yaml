@@ -69,7 +69,12 @@ text: |
   unresolved verdict requires severity=error, a substantive reason, at least
   one nonpassing dimension, and rule_id or hard_fail_class. For a single-target report repair,
   use a localized affected_item_id and its exact allowed repair target; collective
-  insight-leaf repairs use repair_items below and leave both fields empty.
+  insight-leaf repairs use repair_items below and leave both fields empty. With
+  any repair_items, hard_fail_class is mandatory even when rule_id is supplied:
+  use coverage_gap when material coverage fails; otherwise use the appropriate
+  editorial_quality, report_editorial_acceptance, or editorial_only class.
+  Preserve every failed dimension, including limitations; do not relabel a
+  coverage or limitations failure as editorial_only.
 
   For a report fail or unresolved editorial-quality verdict, when collective
   analytical depth or distinctness weaknesses are localizable to eligible

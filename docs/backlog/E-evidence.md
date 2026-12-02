@@ -2383,6 +2383,36 @@ workflow or proof that the original source supports every final claim. Its
 unchanged action failure indicates that jointly authoring implication and
 action deserves investigation; cross-report and full-pipeline evidence are
 still required before a production change.
+On 2026-12-02, a feedback-free retained-input comparison explicitly regenerated
+both `so_what` and `now_what` separately for each existing insight, using the
+same canonical facts and existing scoped generation boundary. Activate used
+14 generation calls (179,514 input / 10,992 output tokens, $0.023447): an
+independent insight review passed all items and independent grounding marked
+all 21 fields entailed (three calls, $0.033463). Capgemini used 16 generation
+calls (126,680 input / 12,534 output tokens, $0.018938); grounding marked all
+24 insight fields entailed (one call, $0.009158). Its full-artifact reviewer
+initially exhausted three attempts ($0.049044) because collective nominations
+had no report failure class, although the prompt allowed a rule ID alone.
+The system prompt now explicitly requires a permitted failure class for
+collective nominations without discarding failed dimensions or changing the
+validator. A repeat on the same Capgemini artifact returned a contract-valid
+failing review on its first call ($0.018798): it identified an indulgences
+implication as overstating the source by implying purchases were not merely
+optional. Grounding had accepted that same implication, so the review is a
+material independent disagreement, not a publication pass. The two reviews
+are stochastic samples and do not establish that the prompt change alone
+caused the different outcomes. Original source page 5 supports the reported
+stress-management benefit but not the stronger necessity conclusion.
+Artifacts: `C:\vd868c\activate-batch-analysis-x8cezspw`,
+`C:\vd868c\activate-intact-review-axluunrb`,
+`C:\vd868c\activate-scoped-grounding-bhwvt99s`,
+`C:\vd868c\activate-batch-analysis-eeaki1vo`,
+`C:\vd868c\capgemini-scoped-grounding-v7w4djzk`, and
+`C:\vd868c\capgemini-concise-review-rl4evljl` / `-z2dus1_c`.
+These are component replays, not autonomous first-pass, complete factual
+audits, publication, or end-to-end acceptance. The per-leaf approach is too
+expensive to adopt unmodified and does not meet the two-report quality gate.
+Cross-report implementation and integrated acceptance remain open.
 The cross-report Capgemini component replay used eight retained insights and
 their canonical verified facts, allowing both implication and action to change
 without reviewer-specific feedback. In practice only the eight implications
