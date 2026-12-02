@@ -2413,6 +2413,31 @@ These are component replays, not autonomous first-pass, complete factual
 audits, publication, or end-to-end acceptance. The per-leaf approach is too
 expensive to adopt unmodified and does not meet the two-report quality gate.
 Cross-report implementation and integrated acceptance remain open.
+An additional, materially different non-promoting probe jointly drafted both
+analytical leaves for each complete canonical fact in one compact batch per
+report, without using previous editorial feedback. It preserved the same
+insight identities and factual text. Activate used one generation call
+($0.002922, 12,284 input / 3,388 output tokens); its independent insight-only
+review passed and its 21 fields were entailed after two grounding calls
+($0.021671). Capgemini used one generation call ($0.001608, 8,681 input /
+1,479 output tokens). Its full-artifact editorial review returned a valid fail
+($0.018402), including five newly authored implications judged descriptive,
+two primary-insight geography/coverage concerns, and three concerns in
+unchanged distribution/expert surfaces. Separately, Capgemini grounding
+exhausted three attempts ($0.029062): semantically entailed responses
+conflicted with protected-dimension statuses, so no complete grounding verdict
+was accepted. No raw failed response was retained, so the cause of those
+dimension conflicts is unproved. Artifacts are under
+`C:\vd868c\batch-analysis-probe-c3enfjnv` / `-qnwr04dj`,
+`C:\vd868c\activate-intact-review-p9_7lgp3`,
+`C:\vd868c\activate-scoped-grounding-yg151ufb`,
+`C:\vd868c\capgemini-concise-review-q1xeoj16`, and
+`C:\vd868c\capgemini-scoped-grounding-vkf47d8t`. A single batch is cheaper
+than the per-leaf prototype but fails the specified cross-report quality and
+reliability comparison; do not promote it as a production solution. Review
+variability and unchanged-surface findings prevent attributing every failure
+to the new authoring method. No complete source audit or end-to-end report
+was performed by this probe.
 The cross-report Capgemini component replay used eight retained insights and
 their canonical verified facts, allowing both implication and action to change
 without reviewer-specific feedback. In practice only the eight implications
