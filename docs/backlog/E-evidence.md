@@ -2434,6 +2434,18 @@ coverage failure in `unmappable_issues`; the report remained failed. A focused
 integration regression covers that boundary (38 relevant tests passed). This
 does not demonstrate that a mixed candidate passes transactional validation or
 that the unresolved coverage failure can be repaired automatically.
+Inspection of the production transaction boundary confirms that only a
+fully passing candidate is promoted. The private-draft exception requires all
+remaining blockers to be editorial-only, so a candidate with a persisting
+coverage gap is rolled back rather than promoted or retained as a private
+draft. Consequently, a leaf-only plan is not evidence that the coverage gap can
+be resolved and may not advance this mixed-failure case. The verified reviewer
+validates original essential-obligation assessments, but the inspected issue
+handoff does not independently emit actionable repair issues for individual
+partial or uncovered assessments. The latest valid Capgemini replay assessed
+all six obligations as covered; the earlier mixed response's individual
+assessments were not retained, so the nature of its coverage gap remains
+unknown. Do not infer a missing finding or fabricate a target from this trace.
 Replaying the same ten Activate candidates under the v5 comparison-recovery
 policy returned seven verified facts and three quarantines (four verified on
 the first attempt, three after retry; two unresolved and one failed visual
