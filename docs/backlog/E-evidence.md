@@ -2276,6 +2276,47 @@ commercial follow-up. This reviews only the six insights and their admitted
 authority, not other report sections, source completeness or publication
 readiness. The experimental candidate-selection prompt remains unshipped;
 these results identify first-pass editorial depth as an open blocker.
+On the updated admission policy, an isolated Capgemini replay of nine
+experimental candidates admitted eight (seven first pass, one after retry)
+and quarantined one unresolved private-label candidate. It used 50 calls,
+278,096 input and 75,919 output tokens, estimated $0.065771. The original
+physical page 14 was visually inspected: the 80% and 70% very-fair ratings
+and the separate 66% shrinkflation preference are correctly distinguished in
+the corresponding admitted fact. Other admitted facts have not been
+independently audited; this is not full-report acceptance.
+
+Separately, original Activate physical page 47 shows three clearly bounded,
+vertically aligned sector panels. The existing independent reader's blanket
+prohibition on category association from position produced an unresolved
+comparison for this page in one live pool replay. An isolated in-memory
+reader instruction permitting clearly bounded labeled rows or columns, while
+continuing to reject ambiguous proximity and unlegended color, admitted the
+correct association (five calls, $0.006790). A deliberately swapped-value input
+was corrected to the actual oil/gas $5–7B and healthcare $7–9B mapping before
+admission (five calls, $0.006521). A separate page-53 denominator case was
+admitted after retry while explicitly retaining the unspecified percentage
+base (nine calls, $0.018914); the original page was visually inspected.
+These are small, isolated samples, not proof of broad visual safety or final
+report quality. The changed reader instruction exists only in the experiment;
+its real rendered hash was recorded separately, and no production prompt or
+publication artifact was changed.
+Replaying the same ten Activate candidates under the v5 comparison-recovery
+policy returned seven verified facts and three quarantines (four verified on
+the first attempt, three after retry; two unresolved and one failed visual
+verification). It used 71 provider calls, 680,688 input and 143,543 output
+tokens, estimated $0.139837, versus 52 calls and $0.095272 in the earlier
+six-admission sample. This is not a clean improvement: growth, sports-fan and
+e-commerce candidates were newly admitted, while the video-audience and AR
+panel candidates previously admitted were quarantined. During the run the
+growth candidate's first comparison was unresolved on a percentage base, and
+the second comparison supported a narrower statement that expressly retained
+the unspecified denominator. The original physical page 119 was independently
+inspected and supports the admitted grocery position and first-hand-experience
+qualification. The earlier admitted page-15 mapping and the clearly bounded
+page-47 AR mapping remain source-supported examples of model-dependent loss;
+do not equate admission count with factual coverage or attribute every change
+to the retry implementation. This is a fixed-candidate component replay, not
+fresh ingestion, complete editorial generation or publication readiness.
 A fixed-input follow-up used the same six facts and exact verified plan but
 added an in-memory instruction requesting a specific decision tradeoff and a
 distinct follow-up without unsupported premises. The writer retained all six
