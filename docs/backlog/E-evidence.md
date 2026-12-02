@@ -2466,6 +2466,22 @@ component experiment, not full transactional repair or report acceptance;
 neither unsupported outcome may be silently promoted. Hosted CI run
 `46977709436` for implementation commit `8e6784ee` passed tests, both mutation
 partitions, and release evidence.
+An independent visual inspection of the original Capgemini PDF confirmed its
+SHA-256 as `612f362e1bff3c307e4db4aed38414f7b3ac85dd5cba4742ef78625cd225ef3e`.
+Physical page 5 discusses small indulgences and emotional satisfaction beside
+rational savings; it does not state the repaired assertion's comparison with
+product practical utility. Physical page 42 reports privacy concerns and
+switching willingness and also says consumers appreciate personalization
+when respectful, secure and optional. That qualitative context is absent from
+the retained `privacy-concerns-and-switching-willingness` canonical fact used
+in grounding. It was separately visually verified in the prior isolated
+`C:\vd868c\capgemini-context-visual-8nv2djnn` experiment, but is not bound to
+this report's canonical fact set and cannot be silently imported. The source
+context does not alone establish the disputed causal claim about acceptance.
+This identifies a factual-context selection/handoff gap and a separate
+utility comparison that grounding could not establish; the correct general
+remedy remains unproven.
+Hosted CI `46978349244` for `191d766f` passed all jobs.
 Replaying the same ten Activate candidates under the v5 comparison-recovery
 policy returned seven verified facts and three quarantines (four verified on
 the first attempt, three after retry; two unresolved and one failed visual
