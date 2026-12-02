@@ -2383,6 +2383,23 @@ workflow or proof that the original source supports every final claim. Its
 unchanged action failure indicates that jointly authoring implication and
 action deserves investigation; cross-report and full-pipeline evidence are
 still required before a production change.
+The cross-report Capgemini component replay used eight retained insights and
+their canonical verified facts, allowing both implication and action to change
+without reviewer-specific feedback. In practice only the eight implications
+changed; existing actions were retained. Eight generation calls cost $0.009628
+(63,420 input, 6,572 output tokens). A separate insight grounding replay
+returned all 24 text, implication and action items entailed and zero
+unsupported after two calls ($0.018695). The broader independent full-artifact
+editorial review failed closed after three structured-output attempts
+($0.046492), each reporting `public_editorial_quality_report_review_target_mismatch`:
+collective repair nominations did not satisfy the report-level target contract.
+The precise mismatching response fields were not retained, so their cause is
+not established. The review did not yield an editorial verdict. Artifacts:
+`C:\vd868c\activate-batch-analysis-uxum00uh`,
+`C:\vd868c\capgemini-scoped-grounding-74uz3vz6`, and
+`C:\vd868c\capgemini-concise-review-kw_qkioj`. This is not a joint-pair
+generation test, full factual audit, or publication-ready result. Investigate
+the review contract and capture safe diagnostics before changing it.
 Replaying the same ten Activate candidates under the v5 comparison-recovery
 policy returned seven verified facts and three quarantines (four verified on
 the first attempt, three after retry; two unresolved and one failed visual
