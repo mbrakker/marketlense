@@ -2348,6 +2348,41 @@ and `C:\vd868c\activate-intact-review-c6ne163b`. These single stochastic
 samples do not establish causality or a reliability difference. The ablation
 does not justify a production change; first-pass analysis and complete
 grounding remain unresolved.
+A separate component experiment sequentially used the existing scoped
+regeneration boundary on the six implications rejected by the earlier
+seven-fact review, retaining the existing fact IDs and unchanged factual
+propositions. It consumed six calls, 78,173 input and 4,764 output tokens,
+estimated $0.009048. The combined insight-only independent editorial review
+passed all 21 leaves (one call, $0.009988); a separate grounding batch for the
+six changed implications returned six entailed and zero unsupported (one call,
+$0.004838). The same insight-only baseline review had failed six leaves.
+The scoped generator also restored evidence and evidence spans for each edited
+entry; the six resulting span lists match their canonical candidate
+projections, while the unrepaired seventh retained its writer representation.
+This component used an in-memory diagnostic store and actual review feedback:
+it is neither first-pass generation nor transactional promotion, complete
+grounding, independent original-PDF audit of all claims, full report review,
+or proof of generalization. The combined output, reviewer and grounding
+verdicts are retained under `C:\vd868c\activate-batch-analysis-y5wcpxn0`,
+`C:\vd868c\activate-intact-review-biq0p8wm`, and
+`C:\vd868c\activate-batch-grounding-p43xj8cg`. Investigate a source-bound
+analysis-writing stage without depending on prior validation feedback, and
+compare on another report before proposing production architecture.
+A subsequent feedback-free component comparison supplied the same generic
+analysis instruction for each of the seven existing insights, without the
+reviewer's item-specific reasons. Seven scoped calls cost $0.011690 (89,270
+input and 5,527 output tokens). Independent insight-only review passed all
+seven rewritten implications but failed the unchanged video-revenue action
+(one call, $0.009953); a separate grounding batch reported all seven
+implications entailed and zero unsupported (one call, $0.004584). Artifacts:
+`C:\vd868c\activate-batch-analysis-xra0dano`,
+`C:\vd868c\activate-intact-review-sa_cxymm`, and
+`C:\vd868c\activate-batch-grounding-uwri8fab`. This is a single retained-input
+sample using the repair generator as a component, not a complete first-pass
+workflow or proof that the original source supports every final claim. Its
+unchanged action failure indicates that jointly authoring implication and
+action deserves investigation; cross-report and full-pipeline evidence are
+still required before a production change.
 Replaying the same ten Activate candidates under the v5 comparison-recovery
 policy returned seven verified facts and three quarantines (four verified on
 the first attempt, three after retry; two unresolved and one failed visual
