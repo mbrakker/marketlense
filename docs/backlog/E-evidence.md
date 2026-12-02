@@ -2300,6 +2300,16 @@ These are small, isolated samples, not proof of broad visual safety or final
 report quality. The changed reader instruction exists only in the experiment;
 its real rendered hash was recorded separately, and no production prompt or
 publication artifact was changed.
+The seven-fact Activate snapshot was then passed through an isolated verified
+plan and writer replay: seven themes, seven final candidate IDs, three calls
+and $0.023389. An independent insight-only review failed six `so_what` leaves
+because they restated facts or caveats without a useful commercial implication
+(one call, $0.012019). This confirms that retaining more verified candidates
+alone did not solve first-pass analytical depth in this sample. The comparison
+uses different fact snapshots and is not a controlled quality improvement
+estimate; neither complete report coverage nor publication readiness was
+assessed. The result supports investigating the writer/analysis handoff rather
+than lowering the independent editorial standard.
 Replaying the same ten Activate candidates under the v5 comparison-recovery
 policy returned seven verified facts and three quarantines (four verified on
 the first attempt, three after retry; two unresolved and one failed visual
