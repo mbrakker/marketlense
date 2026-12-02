@@ -2193,6 +2193,23 @@ result is not evidence that the full report would pass or fail. Together with
 the possible Capgemini candidate redundancy, it reinforces the need for a
 fixed-input production-boundary replay and independent editorial/source review
 before changing the prompt.
+Three more direct calls retained their normalized responses: one accepted the
+implication and two failed closed. In one failing response the model called the
+implication entailed while recording its stated direction, certainty, and
+causality as unknown; in the other, direction and comparison were unknown.
+The structural consistency check rejected nonempty protected claim dimensions
+with unknown status, rather than silently accepting a contradictory verdict.
+These three calls cost $0.000816, $0.000803 and $0.001025 respectively.
+A controlled replay injected the first retained inconsistent response as the
+primary output into the existing structured-output execution and grounding
+validation callbacks, with the original canonical evidence and authority
+instructions. After two provider calls ($0.003500), regeneration returned a
+contract-valid `not_established` verdict for the implication and `entailed`
+for the cautious action. This is a deliberately injected component replay,
+not an autonomous end-to-end report. It demonstrates that a coherent negative
+outcome is possible and that the previous isolated positive verdicts are not
+conclusive; it does not establish semantic verdict stability or justify
+weakening the fail-closed consistency check.
 An isolated production validation-and-repair replay at `143ee37f`, using the
 original `99a1162c` Activate artifact hash
 `9c2aa459a57ffb26694fe9e0ab14368623b605f53e9b472f9ad72886da6120af`
