@@ -2310,6 +2310,23 @@ uses different fact snapshots and is not a controlled quality improvement
 estimate; neither complete report coverage nor publication readiness was
 assessed. The result supports investigating the writer/analysis handoff rather
 than lowering the independent editorial standard.
+An isolated scoped regeneration experiment targeted only the failed video
+revenue implication using the actual independent review feedback and seven
+verified facts. Two initial diagnostic attempts failed during assembly or
+storage because the reduced insight-only harness lacked full report fields;
+they do not establish production failures and each consumed one provider call.
+A third component attempt used the existing regeneration generator with an
+in-memory diagnostic store and produced a distinct implication, retaining the
+other text and candidate identity (one call, $0.000697). A new independent
+insight-only review accepted that implication but failed the overall report on
+nine other leaves, including a previously passing sibling (one call, $0.010846).
+A separate direct factual grounding call failed closed: the model labeled the
+implication entailed and its causality dimension compatible, but supplied no
+evidence value for that dimension, which normalization correctly treats as
+unknown. That direct call cost $0.001122 and did not exercise the production
+grounding-recovery path. No repair was promoted. This narrow experiment shows
+a possible editorial improvement but not factual acceptance, full repair
+convergence, first-pass improvement, or end-to-end readiness.
 Replaying the same ten Activate candidates under the v5 comparison-recovery
 policy returned seven verified facts and three quarantines (four verified on
 the first attempt, three after retry; two unresolved and one failed visual
