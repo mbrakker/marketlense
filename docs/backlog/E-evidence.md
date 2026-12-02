@@ -2127,8 +2127,9 @@ nine yielded eight, including the newly surfaced physical-page-42 privacy
 finding while omitting the indulgence finding. Activate's old seven findings
 yielded seven candidates after the diagnostic was amended to apply production
 plan normalization and ID validation during structured-output recovery; its
-expanded eleven yielded eight, omitting subscription growth, multitasking, and
-the e-commerce matrix. This single stochastic comparison uses different
+expanded eleven yielded eight primary candidate IDs, with subscription growth
+retained as a secondary binding; multitasking and the e-commerce matrix were
+absent from both primary and secondary bindings. This single comparison uses different
 finding sets and does not establish causality, source support, or final coverage.
 The earlier old-Activate diagnostic failed plan normalization without the
 production recovery validator; it is not evidence of a production failure.
@@ -2138,6 +2139,18 @@ No candidates were visually admitted or published in these component tests.
 The results warrant investigating LLM-owned coverage selection and source
 verification, not automatically increasing candidate counts or treating
 provisional findings as facts. Full report and cohort acceptance remain open.
+Two additional independent Activate replays on the same expanded findings
+returned eight and seven candidates; both again bound subscription growth as
+secondary evidence but omitted multitasking from every candidate binding. In
+one retained plan, multitasking was explicitly a required member of an
+essential theme, while the subsequent candidate covered only the separate
+video concentration finding. These are component-model results, not a
+production-orchestrator or visual-verification outcome. The two calls sets
+cost $0.007383 and $0.007368 (three calls each). A second Capgemini replay
+selected the previously omitted indulgence finding and retained the switching
+finding as secondary evidence, with all nine input finding IDs represented;
+its three calls cost $0.008012. Small samples and different model plans do
+not establish statistical reliability or justify automatic promotion.
 An isolated production validation-and-repair replay at `143ee37f`, using the
 original `99a1162c` Activate artifact hash
 `9c2aa459a57ffb26694fe9e0ab14368623b605f53e9b472f9ad72886da6120af`
