@@ -2210,6 +2210,26 @@ not an autonomous end-to-end report. It demonstrates that a coherent negative
 outcome is possible and that the previous isolated positive verdicts are not
 conclusive; it does not establish semantic verdict stability or justify
 weakening the fail-closed consistency check.
+An isolated Activate visual-admission replay then submitted all ten candidates
+from the experimental obligation-aware pool against the hash-matched original
+PDF with reconstructed physical-page references. It evaluated ten, admitted
+six and quarantined four (three unresolved, one failed verification), using
+52 provider calls, 483,560 input and 93,828 output tokens, estimated $0.095272.
+The admitted page-9 multitasking candidate retained the verified source
+framing. On original physical page 15, visual verification corrected the
+provisional reversed chart mapping: the top 25% of video users account for
+61% of time and 34% of consumer spend; the other users account for 39% and
+66%. The original PDF page was independently inspected. Quarantines included
+an unstated percentage denominator in a two-page growth candidate, a failed
+creator-view check, an unsupported assertion that a fan result was not a
+forecast, and a grocery category placement not established by the reading.
+These are component outcomes, not an audit of every accepted claim or final
+article. The independent source comparison currently returns immediately on
+contradicted/unresolved output even if a second correction attempt remains,
+and its failure return drops the comparison explanation. This is a plausible
+recovery gap, but any change must preserve the two-attempt bound, fail closed
+on malformed or permanent errors, maintain independent page verification,
+and respect workflow retry ownership; no recovery change is yet implemented.
 An isolated production validation-and-repair replay at `143ee37f`, using the
 original `99a1162c` Activate artifact hash
 `9c2aa459a57ffb26694fe9e0ab14368623b605f53e9b472f9ad72886da6120af`
