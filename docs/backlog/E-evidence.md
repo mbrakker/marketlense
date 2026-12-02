@@ -2169,6 +2169,30 @@ candidate set, independent editorial quality, full orchestration, or final
 report readiness. In particular, one trial implication about single-channel
 estimates needs separate grounding. The wider candidate pool could introduce
 weak or redundant coverage; do not ship this prompt solely on these samples.
+The same fixed-input experiment on Capgemini returned eight control candidates
+covering all nine finding IDs via one multi-evidence candidate; the experimental
+instruction returned nine candidates, each with a separate primary finding.
+Both include privacy and indulgence, but the treatment separates the related
+fairness/shrinkflation and switching-trigger findings; whether this improves
+or duplicates final editorial analysis is not established. The control and
+treatment calls cost $0.003301 and $0.004955 respectively. A separate targeted
+grounding-model call on the experimental Activate multitasking implication
+and action returned entailed for both ($0.001440). The implication claims
+overlapping activity could cause separate-channel estimates to understate
+exposure; this single verdict does not resolve whether that directional
+inference is defensible for the actual measurement and intended use. No full
+editorial review, source audit of the full pool, or final-report comparison
+was performed. Candidate nomination remains provisional and the trial is not
+an accepted production change.
+Two further direct grounding repetitions on the same Activate implication and
+authority gave one entailed result ($0.001050) and one fail-closed
+`entailed_protected_fact_conflict` coverage error ($0.001078). This diagnostic
+did not retain the failing response or invoke production grounding recovery,
+so the exact conflicting dimension and production outcome remain unknown. The
+result is not evidence that the full report would pass or fail. Together with
+the possible Capgemini candidate redundancy, it reinforces the need for a
+fixed-input production-boundary replay and independent editorial/source review
+before changing the prompt.
 An isolated production validation-and-repair replay at `143ee37f`, using the
 original `99a1162c` Activate artifact hash
 `9c2aa459a57ffb26694fe9e0ab14368623b605f53e9b472f9ad72886da6120af`
