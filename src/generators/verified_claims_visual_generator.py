@@ -1402,7 +1402,7 @@ def _source_comparison_attempt(
         )
     )
     if status != "supported":
-        return {}, (
+        return (dict(payload) if status == "unresolved" and payload else {}), (
             f"source_comparison_{status}"
             if status != "invalid"
             else "source_comparison_response_invalid"
@@ -1670,7 +1670,18 @@ def _evaluate_claim(
                     verification_attempts=verification_attempts,
                     inspected_physical_pages=inspected_physical_pages,
                 )
-            if not comparison:
+            if comparison_failure:
+                if (
+                    correction_number == 1
+                    and comparison_failure == "source_comparison_unresolved"
+                    and _text(comparison.get("explanation"))
+                ):
+                    retry_feedback = [
+                        f"Previous corrected claim (unverified): {corrected_claim}",
+                        "Independent source comparison (unverified): "
+                        f"{_text(comparison.get('explanation'))}",
+                    ]
+                    continue
                 return _record_result(
                     claim=claim,
                     request=request,

@@ -2230,6 +2230,31 @@ and its failure return drops the comparison explanation. This is a plausible
 recovery gap, but any change must preserve the two-attempt bound, fail closed
 on malformed or permanent errors, maintain independent page verification,
 and respect workflow retry ownership; no recovery change is yet implemented.
+The existing bounded two-correction loop now uses its remaining attempt when
+an independent source comparison explicitly returns `unresolved` with an
+explanation. The explanation is supplied only as unverified retry feedback;
+the new correction must again pass blind visual verification, source-reading
+assessment and independent comparison. Contradictions, malformed comparison
+responses and permanent provider errors retain their existing fail-closed
+paths. A second unresolved comparison remains quarantined. No attempt limit
+was increased; the pre-existing generator-owned loop remains an architectural
+debt, not a new retry framework. The admission policy is v5, preventing old
+processing checkpoints from bypassing the changed decision; historical
+approvals are not changed.
+
+A fresh isolated two-candidate replay of the previously unresolved growth and
+fan candidates admitted both on their first comparison (11 calls, $0.022509),
+so it did not exercise the change and is not a controlled improvement. A
+separate controlled replay injected the earlier observed unresolved
+forecast-status explanation for the real fan candidate once, then used the
+normal live correction and independent verification calls. It admitted the
+revised claim as `verified_after_retry` (eight provider calls, $0.015495); the
+original physical page 84 was inspected and supports the reported fan and
+hours shares and segment descriptions. The injected response is a controlled
+reconstruction of the observed explanation, not a second live primary verdict.
+The case is component evidence only, not a complete report or cohort result.
+Focused visual, artifact, authority and checkpoint regressions passed 326 tests
+with one retained-artifact skip; Ruff and mypy passed.
 An isolated production validation-and-repair replay at `143ee37f`, using the
 original `99a1162c` Activate artifact hash
 `9c2aa459a57ffb26694fe9e0ab14368623b605f53e9b472f9ad72886da6120af`

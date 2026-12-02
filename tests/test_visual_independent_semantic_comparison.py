@@ -43,6 +43,8 @@ def _run(
     blind_reject=False,
     pages=None,
     invalid_page=False,
+    corrected_claims=None,
+    comparison_outcomes=None,
 ):
     candidate = _claim("candidate", ORIGINAL)
     if pages is not None:
@@ -63,11 +65,13 @@ def _run(
         ],
     }
     calls = []
+    current_claim = claim_text
 
     def render_page(render_request, _ctx):
         return SimpleNamespace(image_path=f"report/page-{render_request.page}.png")
 
     def image_model(model_request, _ctx):
+        nonlocal current_claim
         calls.append(("image", model_request))
         namespace = model_request.prompt_namespace
         if namespace.endswith("visual_source_reading"):
@@ -91,7 +95,21 @@ def _run(
                 else "reading-id"
             )
         elif namespace.endswith("visual_claim_correction"):
-            payload = {"status": "corrected", "claim": claim_text, "issues": []}
+            correction_index = (
+                sum(
+                    1
+                    for kind, call in calls
+                    if kind == "image"
+                    and call.prompt_namespace.endswith("visual_claim_correction")
+                )
+                - 1
+            )
+            current_claim = (
+                corrected_claims[min(correction_index, len(corrected_claims) - 1)]
+                if corrected_claims
+                else claim_text
+            )
+            payload = {"status": "corrected", "claim": current_claim, "issues": []}
             request_id = "correction-id"
         elif namespace.endswith("visual_claim_verification"):
             payload = {
@@ -109,7 +127,7 @@ def _run(
                     )
                 },
                 "verified_fact": {
-                    "statement": claim_text,
+                    "statement": current_claim,
                     "metric": {"methodology": {"scope": "FACT METHOD SENTINEL"}},
                     "qualifiers": ["FACT QUALIFIER SENTINEL"],
                 },
@@ -139,6 +157,14 @@ def _run(
 
     def text_model(model_request, _ctx):
         calls.append(("text", model_request))
+        if comparison_outcomes is not None:
+            index = sum(1 for kind, _ in calls if kind == "text") - 1
+            outcome = comparison_outcomes[min(index, len(comparison_outcomes) - 1)]
+            return SimpleNamespace(
+                parsed_json=_verdict(outcome, digest=sha256_json(reading)),
+                request_id="comparison-id",
+                model=model_request.model,
+            )
         if isinstance(verdict, AppError):
             raise verdict
         return SimpleNamespace(
@@ -163,6 +189,69 @@ def _run(
     except AppError as error:
         result = error
     return result, calls, sha256_json(reading)
+
+
+def test_unresolved_source_comparison_can_recover_supported_core(tmp_path):
+    result, calls, _ = _run(
+        tmp_path,
+        REVERSED_CLAIM,
+        None,
+        corrected_claims=[REVERSED_CLAIM, INTERPRETATION],
+        comparison_outcomes=["unresolved", "supported"],
+    )
+    assert not isinstance(result, AppError)
+    assert result.claims[0].outcome == "verified_after_retry"
+    assert result.claims[0].final_claim == INTERPRETATION
+    corrections = [
+        request
+        for kind, request in calls
+        if kind == "image"
+        and request.prompt_namespace.endswith("visual_claim_correction")
+    ]
+    assert len(corrections) == 2
+    assert "independent text comparison assessed" in corrections[1].user_prompt
+    verifications = [
+        request
+        for kind, request in calls
+        if kind == "image"
+        and request.prompt_namespace.endswith("visual_claim_verification")
+    ]
+    assert len(verifications) == 4
+    assert len([request for kind, request in calls if kind == "text"]) == 2
+
+
+def test_repeated_unresolved_comparison_stays_quarantined(tmp_path):
+    result, calls, _ = _run(
+        tmp_path,
+        REVERSED_CLAIM,
+        None,
+        corrected_claims=[REVERSED_CLAIM, INTERPRETATION],
+        comparison_outcomes=["unresolved", "unresolved"],
+    )
+    assert not isinstance(result, AppError)
+    assert result.claims[0].outcome == "unresolved"
+    assert result.claims[0].failure_reason == "source_comparison_unresolved"
+    assert len([request for kind, request in calls if kind == "text"]) == 2
+
+
+@pytest.mark.parametrize(
+    "verdict",
+    [
+        {"outcome": "supported", "supporting_physical_pages": "5"},
+        AppError(code="provider_configuration", message="invalid", retryable=False),
+    ],
+)
+def test_invalid_or_permanent_comparison_failure_does_not_retry(tmp_path, verdict):
+    result, calls, _ = _run(tmp_path, REVERSED_CLAIM, verdict)
+    _assert_not_verified(result)
+    assert len([request for kind, request in calls if kind == "text"]) == 1
+    corrections = [
+        request
+        for kind, request in calls
+        if kind == "image"
+        and request.prompt_namespace.endswith("visual_claim_correction")
+    ]
+    assert len(corrections) == 1
 
 
 def test_every_visual_provider_call_receives_scoped_run_budget(tmp_path):
