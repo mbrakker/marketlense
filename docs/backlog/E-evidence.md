@@ -2542,6 +2542,39 @@ downstream structures can carry both facts in one component sample, not that
 automatic discovery finds them, editorial quality is acceptable, or a full
 report passes. The synthetic authority snapshot was used only for the isolated
 review and grounding; no canonical artifact or publication was modified.
+A focused provisional-discovery experiment asked for separately meaningful
+prose and figure propositions from original physical page 42. The altered
+in-memory prompt returned six findings but did not nominate the missing
+personalization condition (one call, $0.001123; rendered prompt SHA-256
+`a0e8c93260c000df1d2fe6ef4afda2665846c5bf9733f4683e5ff420b04e1bcd`).
+Existing full-page independent visual admission verified all six (four first
+attempt, two after retry; 38 calls, $0.036525); none retained the condition in
+its verified fact. One admitted statement called October 2025 the survey date,
+while another explicitly said the source citation did not establish fieldwork
+timing. The inspected page's source line supplies October 2025 but does not
+itself identify survey fieldwork dates, so the former wording is not
+established by that page alone. A subsequent visual inspection of physical
+page 64 confirmed that the report's methodology says the 12,000-consumer
+survey was conducted in October 2025 across 12 countries. That supports the
+date at report level, but page 64 was not among the first candidate's inspected
+or bound pages; the admission therefore lacked that source lineage. Do not
+automatically attach a methodology page without source-identity and semantic
+binding checks.
+Artifacts: `C:\vd868c\capgemini-findings-split-mlv3slwl` and
+`C:\vd868c\capgemini-context-visual-mekq6i8f`. This one-page component
+experiment increased calls without recovering the missing proposition, and
+revealed an incomplete temporal-evidence binding. Do not ship the experimental
+prompt, promote these facts, or treat admission as independent source audit.
+A follow-up supplied the same provisional 65% finding together with physical
+pages 42 and 64 as manually selected candidate locators. The existing
+full-page visual path admitted it on the first attempt, binding both pages and
+separate source notes: page 42 for the chart, page 64 for survey timing,
+population and geography (six calls, $0.007577). The resulting fact is retained
+at `C:\vd868c\capgemini-context-visual-1ba0dhdm`; it was not promoted. This
+demonstrates that the existing visual contract can represent this multi-page
+binding, not that production automatically selects the methodology page or
+that every source reference is relevant. Independent source inspection and
+the verified-page limitation still apply.
 Replaying the same ten Activate candidates under the v5 comparison-recovery
 policy returned seven verified facts and three quarantines (four verified on
 the first attempt, three after retry; two unresolved and one failed visual
