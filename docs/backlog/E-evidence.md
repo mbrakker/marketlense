@@ -2334,6 +2334,20 @@ repair returned a contract-valid entailed verdict with the 2018E estimate
 context and comparison retained (one provider call, $0.001088). This is a
 controlled one-leaf component result, not a full grounding pass or a claim
 that the overall failed editorial repair has converged.
+A further fixed-input diagnostic tested whether the writer's instruction to
+avoid repeating ranked-group labels suppresses specific analysis. It used the
+same seven admitted Activate facts and verified plan as the earlier seven-fact
+sample, changing only that instruction in an in-memory prompt; no production
+prompt was changed. The writer returned seven insights (one call, 58,839 input
+and 13,923 output tokens, $0.012845), but several implications remained
+qualifier reminders. Independent insight-only review failed seven leaves
+(one call, 68,787 input and 9,052 output tokens, $0.011163), including both
+video-revenue implication and action; the earlier sample failed six leaves.
+Results are retained in `C:\vd868c\activate-admitted-plan-writer-xioquzxr`
+and `C:\vd868c\activate-intact-review-c6ne163b`. These single stochastic
+samples do not establish causality or a reliability difference. The ablation
+does not justify a production change; first-pass analysis and complete
+grounding remain unresolved.
 Replaying the same ten Activate candidates under the v5 comparison-recovery
 policy returned seven verified facts and three quarantines (four verified on
 the first attempt, three after retry; two unresolved and one failed visual
