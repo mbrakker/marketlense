@@ -87,6 +87,10 @@ text: |
   Do not put explanations of absence in claim_value; put explanations in reason.
   For a current MarketLense-authored recommendation, do not treat its authorship as a source attribution claim.
   Still assess any factual premise and any attribution to the source or another author.
+  A proposed future test or comparison is an action, not an assertion that a
+  magnitude, comparison result, or outcome has already occurred. Leave its
+  absent factual dimensions' claim_value null. Check any actual factual premise
+  or asserted result independently; unsupported premises remain failures.
   The protected dimensions are:
   `value`, `unit_currency`, `magnitude`, `direction`, `timeframe`, `geography`,
   `population`, `comparison`, `observation_status`, `attribution`, `certainty`,

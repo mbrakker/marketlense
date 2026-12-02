@@ -2438,6 +2438,23 @@ reliability comparison; do not promote it as a production solution. Review
 variability and unchanged-surface findings prevent attributing every failure
 to the new authoring method. No complete source audit or end-to-end report
 was performed by this probe.
+Follow-up diagnostics of the same Capgemini grounding input retained only
+structural metadata, not raw responses. Two attempts marked eight proposed
+actions entailed while also returning unknown protected dimensions with
+nonempty claim values; the third attempt produced 24 accepted verdicts
+($0.027575 for three calls). A single-action replay reproduced a nonliteral
+unknown comparison on its first two attempts and passed on its third
+($0.005214), so the defect was not solely batch size. A targeted grounding
+prompt clarification now distinguishes proposed tests from asserted factual
+results while retaining explicit evaluation of actual factual premises. One
+single-action replay passed first attempt ($0.001591); a separate injected
+unsupported 50% revenue assertion was rejected ($0.001683). The full batch
+still produced five contradictory recommendation comparisons on its first
+attempt and passed on its second ($0.019641). Artifacts:
+`C:\vd868c\capgemini-scoped-grounding-z72a2als`, `-ginipuiq`, `-kx9xcivg`,
+`-3jmt0hub`, and `-7_tn4yfp`. These limited stochastic samples show a
+remaining first-pass contract problem, not a proven reliability rate or a
+complete factual audit. The existing fail-closed gate was not relaxed.
 The cross-report Capgemini component replay used eight retained insights and
 their canonical verified facts, allowing both implication and action to change
 without reviewer-specific feedback. In practice only the eight implications
