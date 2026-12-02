@@ -2482,6 +2482,21 @@ This identifies a factual-context selection/handoff gap and a separate
 utility comparison that grounding could not establish; the correct general
 remedy remains unproven.
 Hosted CI `46978349244` for `191d766f` passed all jobs.
+A focused page-42 discovery diagnostic using the existing provisional
+discovery prompt returned one finding whose evidence excerpt included the
+qualitative personalization condition, although its claim emphasized the
+chart (one call, $0.000717). The existing full-page visual admission then
+accepted that exact finding after retry (nine calls, $0.011143), but the
+resulting verified proposition and source-truth notes again omitted the
+qualitative condition and retained the chart measures instead. Thus the
+condition was available in the provisional excerpt and physical image but
+did not survive this candidate's visual correction into the fact; a separate
+candidate had previously verified it. This is one focused component sample,
+not evidence that page-specific discovery is a safe general solution or that
+the resulting fact can be promoted to the retained report. Artifacts:
+`C:\vd868c\capgemini-findings-page42-fzc7qfaa` and
+`C:\vd868c\capgemini-context-visual-xhnx728o`. No production behavior was
+changed; any general remedy needs independent factual and coverage testing.
 Replaying the same ten Activate candidates under the v5 comparison-recovery
 policy returned seven verified facts and three quarantines (four verified on
 the first attempt, three after retry; two unresolved and one failed visual
