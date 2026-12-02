@@ -1362,7 +1362,6 @@ _ARTIFACT_FAMILY_ROOTS = {
     "report_vs/artifacts/insights_candidates": "insights_candidates",
     "report_vs/artifacts/quotes": "quotes_final",
     "report_vs/artifacts/insights_final": "insights_final",
-    "report_vs/artifacts/insight_analysis": "insight_analysis",
     "report_vs/artifacts/editorial_theme_coverage": "theme_coverage",
     "report_vs/artifacts/cover_semantics": "cover_semantics",
     "report_vs/artifacts/expert_comment": "expert_comment",
@@ -2204,6 +2203,8 @@ def generate_artifacts(
         root_key = (
             "insights_candidates"
             if namespace == "report_vs/artifacts/insights_candidates/visual_discovery"
+            else "insight_analysis"
+            if namespace == "report_vs/artifacts/insight_analysis"
             else _ARTIFACT_FAMILY_ROOTS[namespace]
         )
         prepared = prepare_prompt_bundle(
@@ -3804,6 +3805,29 @@ def generate_artifacts(
     )
     if visual_authority_admitter is not None:
         validate_verified_final_insight_count(insights_final, stage="initial_selection")
+
+        def render_focused_analysis(request: dict[str, Any]) -> dict[str, Any]:
+            def validate_focused_payload(payload: dict[str, Any]) -> None:
+                _validate_focused_insight_analysis(
+                    payload.get("insight_analysis"), request["id"]
+                )
+
+            response = resolve_or_render_family(
+                namespace="report_vs/artifacts/insight_analysis",
+                variables={"insight_analysis_input_json": _dump_json(request)},
+                ctx=child_context(
+                    ctx, task_id=f"{ctx.task_id}:focused_insight_analysis"
+                ),
+                payload_validator=validate_focused_payload,
+                response_contract_name="verified_insight_analysis_output",
+                allow_reuse=False,
+                persist_family_output=False,
+            )
+            return cast(dict[str, Any], response["insight_analysis"])
+
+        insights_final = _author_verified_insight_analysis(
+            insights_final, visual_authority_verified_facts, render_focused_analysis
+        )
     semantic_theme_coverage: Dict[str, Any] = {}
     semantic_theme_repair: Dict[str, Any] = {}
 
@@ -5054,28 +5078,6 @@ def generate_artifacts(
             editorial_plan_coverage
         )
 
-        def render_focused_analysis(request: dict[str, Any]) -> dict[str, Any]:
-            def validate_focused_payload(payload: dict[str, Any]) -> None:
-                _validate_focused_insight_analysis(
-                    payload.get("insight_analysis"), request["id"]
-                )
-
-            response = resolve_or_render_family(
-                namespace="report_vs/artifacts/insight_analysis",
-                variables={"insight_analysis_input_json": _dump_json(request)},
-                ctx=child_context(
-                    ctx, task_id=f"{ctx.task_id}:focused_insight_analysis"
-                ),
-                payload_validator=validate_focused_payload,
-                response_contract_name="verified_insight_analysis_output",
-                allow_reuse=False,
-                persist_family_output=False,
-            )
-            return cast(dict[str, Any], response["insight_analysis"])
-
-        insights_final = _author_verified_insight_analysis(
-            insights_final, visual_authority_verified_facts, render_focused_analysis
-        )
     selected_lead_insight = next(
         (insight for insight in insights_final if _s(insight.get("text")).strip()),
         {},

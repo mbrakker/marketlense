@@ -196,6 +196,16 @@ def test_localized_repair_keeps_complete_family_materialization_and_audits_patch
     initial[1]["so_what"] = "Preserved implication."
     initial[1]["now_what"] = "Preserved action."
     responses = _generation_responses(candidates, plan_evidence_ids=["f2", "f1"])
+    responses["focused_insight_analysis"] = [
+        {
+            "insight_analysis": {
+                "id": item["id"],
+                "so_what": item.get("so_what") or "Grounded implication.",
+                "now_what": item.get("now_what") or "Grounded action.",
+            }
+        }
+        for item in initial
+    ]
     responses["insights_final"] = [
         {"insights_final": initial},
         {
