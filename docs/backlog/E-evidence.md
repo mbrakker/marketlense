@@ -2575,6 +2575,21 @@ demonstrates that the existing visual contract can represent this multi-page
 binding, not that production automatically selects the methodology page or
 that every source reference is relevant. Independent source inspection and
 the verified-page limitation still apply.
+Tracing the production recovery path with the retained page-42 candidate and
+the hash-qualified PDF showed that `recovery_candidates_for_claim` returned
+no pages: it stops when the original page appears sufficiently relevant, so
+it does not propose a second page needed only for a methodological qualifier.
+Recovery is additionally opt-in and gated by the report-level replacement
+policy. In one two-page control, offering the methodology page with a related
+omnichannel survey finding resulted in both pages being bound after retry
+(`C:\vd868c\capgemini-context-visual-gsl1710w`, eight calls, $0.011936);
+because the report frames that finding as survey-related, this was not a clean
+irrelevance test. A second control offered the same finding with a contents
+page: the verifier inspected pages 2 and 42 but bound only page 42, first pass
+(`C:\vd868c\capgemini-context-visual-mbbgkt4u`, six calls, $0.006197).
+Together with the positive methodology case this supports investigating a
+bounded supplemental-locator path, but these few manual component cases do
+not establish automatic selection, generalization, or safe production use.
 Replaying the same ten Activate candidates under the v5 comparison-recovery
 policy returned seven verified facts and three quarantines (four verified on
 the first attempt, three after retry; two unresolved and one failed visual
