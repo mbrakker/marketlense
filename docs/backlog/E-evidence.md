@@ -2327,6 +2327,13 @@ unknown. That direct call cost $0.001122 and did not exercise the production
 grounding-recovery path. No repair was promoted. This narrow experiment shows
 a possible editorial improvement but not factual acceptance, full repair
 convergence, first-pass improvement, or end-to-end readiness.
+A controlled grounding recovery replay injected that exact retained
+inconsistent c07 verdict into the existing structured-output execution and
+grounding coverage callbacks with the same canonical fact. The first model
+repair returned a contract-valid entailed verdict with the 2018E estimate
+context and comparison retained (one provider call, $0.001088). This is a
+controlled one-leaf component result, not a full grounding pass or a claim
+that the overall failed editorial repair has converged.
 Replaying the same ten Activate candidates under the v5 comparison-recovery
 policy returned seven verified facts and three quarantines (four verified on
 the first attempt, three after retry; two unresolved and one failed visual
