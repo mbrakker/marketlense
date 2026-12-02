@@ -2427,6 +2427,13 @@ call ($0.006685, 97,905 input and 11,412 output tokens). It did not reproduce
 the mixed branch, so it is not live proof of that correction or publication
 readiness. Actual mixed-failure regeneration and end-to-end report acceptance
 remain to be established.
+The production regeneration planner was then exercised with the mixed review
+handoff and its actual retained insight field. It produced one targeted
+`REGENERATE_ITEM` plan for the nominated implication and retained the report
+coverage failure in `unmappable_issues`; the report remained failed. A focused
+integration regression covers that boundary (38 relevant tests passed). This
+does not demonstrate that a mixed candidate passes transactional validation or
+that the unresolved coverage failure can be repaired automatically.
 Replaying the same ten Activate candidates under the v5 comparison-recovery
 policy returned seven verified facts and three quarantines (four verified on
 the first attempt, three after retry; two unresolved and one failed visual

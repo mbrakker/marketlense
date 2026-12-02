@@ -9,6 +9,9 @@ from src.generators.public_editorial_quality_generator import (
     public_editorial_semantic_review_items,
 )
 from src.generators.report_generation_dependencies import ReportAnalysisDependencies
+from src.orchestrators._report_analysis_orchestrator.regeneration_plan import (
+    _build_regeneration_plan,
+)
 from src.orchestrators._report_analysis_orchestrator.validation import (
     _evaluate_and_store_public_editorial_quality,
 )
@@ -202,6 +205,26 @@ def test_coverage_failure_and_scoped_editorial_nomination_remain_blocking(tmp_pa
     assert nomination.violation_type != "editorial_only"
     assert nomination.entity_id == "insight:insight-1:so_what"
     assert nomination.evidence_ids == ["f1"]
+
+
+def test_mixed_coverage_review_plans_scoped_repair_and_keeps_blocker(tmp_path):
+    report = _review(
+        tmp_path,
+        mode="coverage_and_nomination",
+        rule="public_editorial_quality.semantic_analytical_depth",
+    )
+    artifacts = _artifacts()
+    artifacts["insights_final"][0]["so_what"] = "The implication is generic."
+    plan = _build_regeneration_plan(
+        issues=report.issues, artifacts=artifacts, broad_retry_available=False
+    )
+    assert plan.mode == "targeted"
+    assert len(plan.targets) == 1
+    assert plan.targets[0].repair_action == "REGENERATE_ITEM"
+    assert plan.targets[0].allowed_paths == ["insights_final[item=insight-1].so_what"]
+    assert len(plan.unmappable_issues) == 1
+    assert plan.unmappable_issues[0].violation_type == "coverage_gap"
+    assert report.status == "fail"
 
 
 def test_failed_editorial_only_item_can_be_collectively_nominated(tmp_path):
