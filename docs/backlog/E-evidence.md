@@ -2255,6 +2255,27 @@ reconstruction of the observed explanation, not a second live primary verdict.
 The case is component evidence only, not a complete report or cohort result.
 Focused visual, artifact, authority and checkpoint regressions passed 326 tests
 with one retained-artifact skip; Ruff and mypy passed.
+A subsequent component replay projected the six admitted Activate facts,
+generated a verified editorial plan with five themes and produced six draft
+insights (three calls, $0.020652). It retained all six candidate identities,
+but it cannot restore the four quarantined findings and is not a full report.
+The original PDF page 64 confirms the video-revenue values; the draft's
+implication and action merely repeat category and rounding details rather than
+developing the traditional/digital contrast.
+
+An initial insight-only editorial review exhausted its output budget (32,768
+reasoning tokens, $0.022087) without a verdict. A subsequent three-call
+recovery replay ($0.019638) failed because the diagnostic harness omitted
+required immutable original-plan metadata; this was a harness error, not a
+demonstrated production defect. After reconstructing that metadata from the
+actual generated plan, an independent review completed on its primary call
+($0.010089) and **failed** four leaves: the video-revenue implication and
+action, the publisher-platform implication and the smart-speaker implication.
+Its report verdict identifies descriptive restatement and lack of a distinct
+commercial follow-up. This reviews only the six insights and their admitted
+authority, not other report sections, source completeness or publication
+readiness. The experimental candidate-selection prompt remains unshipped;
+these results identify first-pass editorial depth as an open blocker.
 An isolated production validation-and-repair replay at `143ee37f`, using the
 original `99a1162c` Activate artifact hash
 `9c2aa459a57ffb26694fe9e0ab14368623b605f53e9b472f9ad72886da6120af`
