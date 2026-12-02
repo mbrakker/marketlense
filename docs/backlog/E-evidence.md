@@ -2151,6 +2151,24 @@ selected the previously omitted indulgence finding and retained the switching
 finding as secondary evidence, with all nine input finding IDs represented;
 its three calls cost $0.008012. Small samples and different model plans do
 not establish statistical reliability or justify automatic promotion.
+A fixed-input candidate-prompt experiment then held the expanded Activate
+findings and one retained discovery plan constant. The unmodified control
+returned eight candidates and again omitted multitasking. Two isolated trials
+added an instruction to consider distinct essential-plan propositions without
+padding or treating discovery as factual authority; both returned ten candidates
+and included multitasking. The control cost $0.002749; the trials cost
+$0.003122 and $0.004748, one call each. The experimental instruction changed
+only an in-memory rendered bundle: the separately retained rendered-content
+hash identifies it; its logged base prompt hash is not the modified content
+identity. The production prompt and cache were not changed. One nominated
+multitasking candidate was sent to the existing isolated visual admission
+against the original physical page 9 and was admitted (five calls, $0.009115),
+with the verifier distinguishing the multitasking framing from a literal day.
+This verifies neither the candidate's editorial implications nor the remaining
+candidate set, independent editorial quality, full orchestration, or final
+report readiness. In particular, one trial implication about single-channel
+estimates needs separate grounding. The wider candidate pool could introduce
+weak or redundant coverage; do not ship this prompt solely on these samples.
 An isolated production validation-and-repair replay at `143ee37f`, using the
 original `99a1162c` Activate artifact hash
 `9c2aa459a57ffb26694fe9e0ab14368623b605f53e9b472f9ad72886da6120af`
