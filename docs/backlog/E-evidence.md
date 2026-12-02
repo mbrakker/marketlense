@@ -2248,6 +2248,26 @@ page narrative. The discovery findings separately contained
 generally alongside 69% on privacy, but that finding was not selected as an
 admitted candidate. This identifies the observed handoff without proving that
 the omitted material was required or that a different selection would pass.
+An isolated visual-authority experiment used the hash-matched Capgemini PDF
+and a manually supplied page-42 candidate for the conditional appreciation
+statement. Across four fresh evaluations of the same candidate, three were
+admitted and one was quarantined as source-comparison unresolved; each used
+five provider calls, costing $0.006615, $0.005965, $0.006888 and $0.005749.
+In two instrumented runs, the independent reader retained the relevant
+conditions and the comparator supported the corrected fact. This demonstrates
+that the existing route can verify the context, not that admission is reliable
+or that production automatically discovers it. Nothing was added to the report.
+
+Inspection of findings recovery also exposed an unrelated source-independent
+instruction to write a fixed M&A deal-count value in the normal-mode targeted
+fallback. It was removed, and the findings processing version advanced from
+`report_generation_checkpoint_v4` to `report_generation_checkpoint_v5` so
+new processing cannot reuse an older findings family produced under that
+instruction. Existing approval identities and historical artifacts are not
+changed. A real fallback-boundary regression failed before the change and
+passes afterward; the verified visual-discovery branch used a different
+fallback instruction. There is no evidence this instruction caused the
+Capgemini or Activate failures above.
 These are small stochastic component samples, not causal proof or full
 pipeline, PDF-wide, readiness, or publication results. The prototype was
 removed rather than promoted; independently grounded factual fidelity and

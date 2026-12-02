@@ -182,6 +182,9 @@ def test_findings_targeted_fallback_recovers_incomplete_numeric_body_relationshi
     instruction = prompt_client.findings_variables[
         "findings_targeted_fallback_instruction"
     ]
+    # This gaming source contains no M&A metric; fallback instructions must not
+    # prescribe an unrelated report's numeric answer to the provider.
+    assert "5.2 deals in M&A" not in instruction
     if verified:
         assert "provisional hypotheses for visual assessment" in instruction
         assert "omit any target whose full relationship is not supported" not in (

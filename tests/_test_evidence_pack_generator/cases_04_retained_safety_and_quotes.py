@@ -86,7 +86,7 @@ def test_generate_evidence_packs_persists_untrusted_findings_exclusion(tmp_path)
         # The prior family format may contain pre-filter findings. Treat it as
         # incompatible and require the regular generation path to run.
         if request.family_id == "report_vs/evidence_packs/findings":
-            assert request.processing_version == "report_generation_checkpoint_v4"
+            assert request.processing_version == "report_generation_checkpoint_v5"
             return PromptFamilyReuseResponse(
                 schema_version="1.0",
                 reusable=False,
@@ -156,7 +156,7 @@ def test_generate_evidence_packs_persists_untrusted_findings_exclusion(tmp_path)
     ] == ["finding-supported"]
     assert any(
         request.family_id == "report_vs/evidence_packs/findings"
-        and request.processing_version == "report_generation_checkpoint_v4"
+        and request.processing_version == "report_generation_checkpoint_v5"
         for request in reuse_requests
     )
 
@@ -214,7 +214,7 @@ def test_legacy_unfiltered_prompt_family_cannot_restore_findings(tmp_path):
     )
     legacy_request = replace(
         generated_findings,
-        processing_version="report_generation_checkpoint_v2",
+        processing_version="report_generation_checkpoint_v4",
         output_payload=raw_packs["findings"],
     )
     materialize_prompt_family(legacy_request, source_ctx)
@@ -244,7 +244,7 @@ def test_legacy_unfiltered_prompt_family_cannot_restore_findings(tmp_path):
     assert read_reusable_prompt_family(
         to_reuse_request(
             legacy_request,
-            processing_version="report_generation_checkpoint_v2",
+            processing_version="report_generation_checkpoint_v4",
         ),
         source_ctx,
     ).reusable
@@ -299,7 +299,7 @@ def test_legacy_unfiltered_prompt_family_cannot_restore_findings(tmp_path):
         for request in filtered_materializations
         if request.family_id == "report_vs/evidence_packs/findings"
     )
-    assert filtered_request.processing_version == "report_generation_checkpoint_v4"
+    assert filtered_request.processing_version == "report_generation_checkpoint_v5"
     assert filtered_request.output_payload["findings"] == []
     findings_materializations_before_reuse = sum(
         request.family_id == "report_vs/evidence_packs/findings"
@@ -350,7 +350,7 @@ def test_legacy_unfiltered_prompt_family_cannot_restore_findings(tmp_path):
     filtered_reuse = read_reusable_prompt_family(
         to_reuse_request(
             filtered_request,
-            processing_version="report_generation_checkpoint_v4",
+            processing_version="report_generation_checkpoint_v5",
         ),
         source_ctx,
     )

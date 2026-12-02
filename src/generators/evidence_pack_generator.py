@@ -971,7 +971,7 @@ def _prompt_namespace_for_strategy(strategy: EvidencePackStrategy) -> str:
 
 def _prompt_family_processing_version(pack_name: str) -> str:
     if pack_name == "findings":
-        return "report_generation_checkpoint_v4"
+        return "report_generation_checkpoint_v5"
     if pack_name == "quote_candidates":
         return "report_generation_checkpoint_v3"
     return "report_generation_checkpoint_v2"
@@ -2325,10 +2325,9 @@ def _generate_pack(
                     "subjects, periods, denominators, and numeric relationships; "
                     "omit any target whose full relationship is not supported. Keep "
                     "paired measures together. For two-year YoY ranges, write 'year "
-                    "over year between [start year] and [end year]'. For numeric "
-                    "M&A deal counts, write '5.2 deals in M&A'. Follow this output "
-                    "limit over the report-wide coverage instructions above; return "
-                    "no unrelated findings and only the requested JSON object."
+                    "over year between [start year] and [end year]'. Follow this "
+                    "output limit over the report-wide coverage instructions above; "
+                    "return no unrelated findings and only the requested JSON object."
                 )
                 if disable_findings_reuse:
                     fallback_variables["findings_targeted_fallback_instruction"] = (
