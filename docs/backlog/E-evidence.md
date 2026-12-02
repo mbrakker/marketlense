@@ -2118,6 +2118,26 @@ output tokens ($0.024932). This one stochastic experiment neither establishes
 an editorial improvement nor justifies removing evidence from production.
 Hosted CI for `2364b9fa` passed, including tests, both mutation partitions and
 release evidence; it does not establish report acceptance.
+
+A later isolated discovery-planning experiment at `6559b28c` compared retained
+old and expanded source finding sets, using the existing plan and candidate
+prompts but reconstructed candidate ID lists rather than the complete production
+orchestrator. Capgemini's old five findings yielded five candidates; its expanded
+nine yielded eight, including the newly surfaced physical-page-42 privacy
+finding while omitting the indulgence finding. Activate's old seven findings
+yielded seven candidates after the diagnostic was amended to apply production
+plan normalization and ID validation during structured-output recovery; its
+expanded eleven yielded eight, omitting subscription growth, multitasking, and
+the e-commerce matrix. This single stochastic comparison uses different
+finding sets and does not establish causality, source support, or final coverage.
+The earlier old-Activate diagnostic failed plan normalization without the
+production recovery validator; it is not evidence of a production failure.
+The four initial replays cost $0.006744, $0.009879, $0.003505 and $0.008430
+respectively; the corrected old-Activate replay used three calls and $0.006266.
+No candidates were visually admitted or published in these component tests.
+The results warrant investigating LLM-owned coverage selection and source
+verification, not automatically increasing candidate counts or treating
+provisional findings as facts. Full report and cohort acceptance remain open.
 An isolated production validation-and-repair replay at `143ee37f`, using the
 original `99a1162c` Activate artifact hash
 `9c2aa459a57ffb26694fe9e0ab14368623b605f53e9b472f9ad72886da6120af`
