@@ -2510,6 +2510,20 @@ observation alone is not independently authoritative and the isolated fact
 must not be attached to a different retained report. Artifact:
 `C:\vd868c\capgemini-context-visual-jzwhkr8u`. No production change or
 generalized quality claim follows from this single comparison.
+An in-memory diagnostic then supplied the independently read page observations
+to the existing correction call as an explicitly untrusted hint, leaving the
+original image and subsequent independent verification unchanged. The reader
+captured all three personalization conditions, but the admitted fact omitted
+them from both proposition and source notes (five calls, $0.006037). The
+admitted wording also suggested privacy concerns may influence retailer
+choice, whereas the source chart reports separate agreement measures; that
+interpretation requires further independent scrutiny. The altered correction
+prompt was experimental only, with response caching disabled and rendered
+SHA-256 `74b3cddcc37b656d176c234dc9019567a913a3a9cba4e141fe1c8eef99ed1a00`;
+its ordinary bundle identity does not describe the experimental prompt.
+Artifact: `C:\vd868c\capgemini-context-visual-0ykchpv9`. One sample does
+not establish comparative reliability, and this result does not justify a
+production handoff or a claim that causal wording is source-verified.
 Replaying the same ten Activate candidates under the v5 comparison-recovery
 policy returned seven verified facts and three quarantines (four verified on
 the first attempt, three after retry; two unresolved and one failed visual
