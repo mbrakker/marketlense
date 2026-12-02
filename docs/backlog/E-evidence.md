@@ -2400,6 +2400,21 @@ not established. The review did not yield an editorial verdict. Artifacts:
 `C:\vd868c\capgemini-concise-review-kw_qkioj`. This is not a joint-pair
 generation test, full factual audit, or publication-ready result. Investigate
 the review contract and capture safe diagnostics before changing it.
+A diagnostic replay of that same retained artifact captured only structural
+response metadata. All three attempts returned `status=fail`,
+`hard_fail_class=coverage_gap`, two collective nominations, empty single-target
+fields, and failures in all four report dimensions. The current reviewer
+instruction requests nominations for collective analytical weaknesses without
+explicitly limiting the report's hard-fail class; the validator permits them
+only for three editorial classes. Thus this independently reproduced mismatch
+is a prompt/contract representational conflict for mixed coverage and editorial
+failures, not evidence that the underlying report passed review. The replay
+cost $0.037115 (three calls, 302,939 input and 32,296 output tokens). Existing
+handoff safeguards deliberately prevent treating a report with a source
+limitation failure as editorial-only. Any correction must preserve the
+coverage and limitation failures while separately routing safe editorial
+nominations; simply reclassifying the entire report would weaken that safety
+boundary. No production change was made.
 Replaying the same ten Activate candidates under the v5 comparison-recovery
 policy returned seven verified facts and three quarantines (four verified on
 the first attempt, three after retry; two unresolved and one failed visual
