@@ -628,6 +628,13 @@ def _bounded_failure_context(context: object) -> dict[str, object]:
                 if mode not in ("primary", "model_repair", "regeneration"):
                     continue
                 retained_attempt = {"attempt": attempt, "mode": mode}
+                failure_hash = item.get("failure_message_sha256")
+                if (
+                    isinstance(failure_hash, str)
+                    and len(failure_hash) == 64
+                    and set(failure_hash) <= set("0123456789abcdef")
+                ):
+                    retained_attempt["failure_message_sha256"] = failure_hash
                 error_class = item.get("error_class")
                 if (
                     isinstance(error_class, str)

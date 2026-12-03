@@ -27,7 +27,10 @@ from tests.test_verified_claims_visual_authority_snapshot_integrity import (
 )
 
 
-def test_bound_refutation_skips_unnecessary_repair_and_keeps_original_review(tmp_path):
+@pytest.mark.parametrize("use_discovery_id", [False, True])
+def test_bound_refutation_skips_unnecessary_repair_and_keeps_original_review(
+    tmp_path, use_discovery_id
+):
     candidates = [_insight(f"f{i}", score=1 - i / 100) for i in range(1, 6)]
     initial = [
         {**deepcopy(item), "evidence_id": f"verified-fact:{item['id']}"}
@@ -49,7 +52,11 @@ def test_bound_refutation_skips_unnecessary_repair_and_keeps_original_review(tmp
         material_gaps=[
             {
                 "verified_fact_ids": [initial[1]["id"]],
-                "evidence_ids": [f"verified-fact:{initial[1]['id']}"],
+                "evidence_ids": [
+                    candidates[1]["evidence_id"]
+                    if use_discovery_id
+                    else f"verified-fact:{initial[1]['id']}"
+                ],
                 "final_insight_ids": [initial[1]["id"]],
                 "explanation": "The population is not stated.",
             }
@@ -101,11 +108,13 @@ def test_bound_refutation_skips_unnecessary_repair_and_keeps_original_review(tmp
         coverage_gap_challenger=challenge,
     )
     assert len(calls) == 1
-    assert calls[0].original_assessment["material_gaps"] == coverage["material_gaps"]
+    expected_gaps = deepcopy(coverage["material_gaps"])
+    expected_gaps[0]["evidence_ids"] = [f"verified-fact:{initial[1]['id']}"]
+    assert calls[0].original_assessment["material_gaps"] == expected_gaps
     retained = result["_cache"]["family_outputs"][
         "report_vs/artifacts/editorial_theme_coverage"
     ]
-    assert retained["material_gaps"] == coverage["material_gaps"]
+    assert retained["material_gaps"] == expected_gaps
     final_coverage = result["_cache"]["candidate_generation"][
         "editorial_plan_coverage"
     ]["final_selected_theme_coverage"]

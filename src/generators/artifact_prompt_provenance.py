@@ -29,7 +29,7 @@ def _prompt_contract_for_namespace(namespace: str) -> tuple[str, str]:
     if normalized_namespace == "report_vs/artifacts/editorial_theme_coverage":
         return (
             "editorial_theme_coverage_output:1.5",
-            "editorial_theme_coverage_output:v6",
+            "editorial_theme_coverage_output:v7",
         )
     return "artifact_json:1.0", ARTIFACT_PROMPT_VALIDATOR_VERSION
 

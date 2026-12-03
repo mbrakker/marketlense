@@ -2555,6 +2555,29 @@ JSON-parseable theme-coverage responses were rejected as
 Retained audit records do not preserve the specific violated assessment
 condition or model response, so the exact cause is unconfirmed. This failure
 occurred before promotion and did not verify the Windows path correction.
+Subsequent read-only provider retrieval recovered the three original responses
+and their inputs. The primary and final responses used discovery-evidence IDs
+from each verified fact's provenance where the contract requires canonical
+`verified-fact:` IDs. Replaying those responses with unique, explicitly
+declared provenance bindings converted to canonical IDs preserves four
+material gaps and routes them as a semantic negative; an independent existing
+coverage challenger confirmed all four (one call, $0.003107). The other repair
+response still fails the identity contract and is not accepted. A separate
+three-call prompt-only probe produced two complete assessments and one schema
+failure ($0.007474); because those complete assessments disagree with the
+independent gap review, they are not evidence of improved editorial quality
+and that prompt change was not adopted.
+
+The targeted implementation resolves a discovery ID only when it has a unique
+binding in retained verified-fact provenance, the corresponding fact is
+explicitly declared in the gap, and its canonical evidence ID is present in
+the retained candidate. Ambiguous, unrelated and unknown IDs remain rejected;
+the existing semantic assessment, independent challenge and repair gates
+remain authoritative. A bounded failure-message fingerprint is retained per
+recovery attempt without retaining source or response text, so future contract
+failures can be distinguished safely. Cache identities were advanced. This
+is a retained-input component replay, not an end-to-end repair or readiness
+result; Capgemini still needs affected-stage and full-pipeline verification.
 Combined: 633 calls, 2,944,957 input and 571,586 output tokens, $0.614172,
 4,241.349 seconds and one of two reports readiness-pass. Hosted CI run
 `47012658136` passed tests, both mutation partitions and release evidence.

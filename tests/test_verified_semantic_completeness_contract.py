@@ -3,6 +3,7 @@ from __future__ import annotations
 import pytest
 
 from src.generators.artifact_normalization import (
+    normalize_editorial_theme_coverage_assessment,
     validate_substantive_editorial_theme_coverage,
 )
 from src.utils.errors import AppError
@@ -99,6 +100,69 @@ def test_verified_semantic_coverage_requires_gap_when_all_themes_are_covered() -
             final_insights=final_insights,
             candidate_insights=candidates,
         )
+
+
+def test_coverage_gap_discovery_ids_resolve_to_their_unique_declared_fact() -> None:
+    plan, candidates, final = _verified_material_gap_fixture()
+    candidates[0]["verified_fact"] = {
+        "fact_id": "fact-1",
+        "provenance": {"discovery_evidence_ids": ["source-a", "source-b"]},
+    }
+    payload = _incomplete_material_coverage_payload()
+    payload["material_gaps"][0]["evidence_ids"] = ["source-a", "source-b"]
+    normalized = normalize_editorial_theme_coverage_assessment(
+        payload=payload, editorial_plan=plan, candidate_insights=candidates
+    )
+    assert normalized["material_gaps"][0]["evidence_ids"] == ["verified-fact:fact-1"]
+    with pytest.raises(AppError) as error:
+        validate_substantive_editorial_theme_coverage(
+            payload=normalized,
+            editorial_plan=plan,
+            final_insights=final,
+            candidate_insights=candidates,
+        )
+    assert error.value.context["assessment_contract_failure"] is False
+    assert payload["material_gaps"][0]["evidence_ids"] == ["source-a", "source-b"]
+
+
+@pytest.mark.parametrize("kind", ["unknown", "wrong_fact", "ambiguous", "duplicate"])
+def test_coverage_gap_unbound_discovery_ids_fail_closed(kind: str) -> None:
+    plan, candidates, final = _verified_material_gap_fixture()
+    candidates[0]["verified_fact"] = {
+        "fact_id": "fact-1",
+        "provenance": {"discovery_evidence_ids": ["source-a"]},
+    }
+    payload = _incomplete_material_coverage_payload()
+    payload["material_gaps"][0]["evidence_ids"] = ["source-a"]
+    if kind == "unknown":
+        payload["material_gaps"][0]["evidence_ids"] = ["source-unknown"]
+    elif kind == "wrong_fact":
+        payload["material_gaps"][0]["verified_fact_ids"] = ["fact-2"]
+    elif kind == "duplicate":
+        payload["material_gaps"][0]["evidence_ids"] = ["source-a", "source-a"]
+    else:
+        candidates.append(
+            {
+                "id": "insight-2",
+                "evidence_id": "verified-fact:fact-2",
+                "verified_fact_id": "fact-2",
+                "verified_fact": {
+                    "fact_id": "fact-2",
+                    "provenance": {"discovery_evidence_ids": ["source-a"]},
+                },
+            }
+        )
+    normalized = normalize_editorial_theme_coverage_assessment(
+        payload=payload, editorial_plan=plan, candidate_insights=candidates
+    )
+    with pytest.raises(AppError) as error:
+        validate_substantive_editorial_theme_coverage(
+            payload=normalized,
+            editorial_plan=plan,
+            final_insights=final,
+            candidate_insights=candidates,
+        )
+    assert error.value.context["assessment_contract_failure"] is True
 
 
 def test_verified_semantic_coverage_rejects_unknown_material_gap_identity() -> None:

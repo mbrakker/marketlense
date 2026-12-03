@@ -4286,6 +4286,13 @@ def generate_artifacts(
         """
 
         def validate(payload: Dict[str, Any]) -> None:
+            normalized = normalize_editorial_theme_coverage_assessment(
+                payload=payload,
+                editorial_plan=editorial_plan,
+                candidate_insights=insights_candidates,
+            )
+            payload.clear()
+            payload.update(normalized)
             try:
                 validate_substantive_editorial_theme_coverage(
                     payload=payload,
@@ -4416,7 +4423,7 @@ def generate_artifacts(
                 task_id=f"{ctx.task_id}:editorial_theme_coverage",
             ),
             response_contract_name="editorial_theme_coverage_output",
-            response_contract_identity_version="v6",
+            response_contract_identity_version="v7",
             payload_validator=theme_coverage_payload_validator(
                 insights_final,
                 require_original_obligation_assessment=bool(
@@ -4713,7 +4720,7 @@ def generate_artifacts(
                     task_id=f"{ctx.task_id}:semantic_repair:editorial_theme_coverage",
                 ),
                 response_contract_name="editorial_theme_coverage_output",
-                response_contract_identity_version="v6",
+                response_contract_identity_version="v7",
                 payload_validator=theme_coverage_payload_validator(
                     insights_final,
                     require_original_obligation_assessment=bool(
@@ -4966,7 +4973,7 @@ def generate_artifacts(
                             task_id=f"{ctx.task_id}:semantic_repair:replanned_editorial_theme_coverage",
                         ),
                         response_contract_name="editorial_theme_coverage_output",
-                        response_contract_identity_version="v6",
+                        response_contract_identity_version="v7",
                         payload_validator=theme_coverage_payload_validator(
                             insights_final,
                             require_original_obligation_assessment=True,

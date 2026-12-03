@@ -32,7 +32,7 @@ from src.utils.text_normalization import normalize_for_lookup, normalize_text
 from src.utils.verified_facts import PROTECTED_METRIC_FIELDS
 
 EDITORIAL_PLAN_TRANSFORM_VERSION = "normalize_editorial_plan:4.4"
-ARTIFACT_INSIGHT_SELECTION_VERSION = "evidence_backed_shortlisting:38"
+ARTIFACT_INSIGHT_SELECTION_VERSION = "evidence_backed_shortlisting:39"
 VERIFIED_FACT_CONTEXT_VERSION = "verified_fact_context:1.0"
 
 EDITORIAL_PLAN_IMPORTANCE_VALUES = {"essential", "optional"}
@@ -2608,6 +2608,7 @@ def normalize_editorial_theme_coverage_assessment(
     *,
     payload: Any,
     editorial_plan: Dict[str, Any],
+    candidate_insights: List[Dict[str, Any]] | None = None,
 ) -> Dict[str, Any]:
     """Attach deterministic workflow controls to the raw semantic assessment.
 
@@ -2615,12 +2616,74 @@ def normalize_editorial_theme_coverage_assessment(
     action are derived here so the model cannot turn a semantic negative into
     an accepted workflow decision.  Existing retained payloads that already
     contain those internal fields remain readable while new provider responses
-    need not emit them.
+    need not emit them. Discovery IDs are resolved only through unique
+    verified-fact provenance and the gap's explicitly declared fact IDs.
     """
 
     if not isinstance(payload, dict):
         return payload
     normalized = deepcopy(payload)
+    if candidate_insights is not None:
+        candidate_facts = _candidate_factual_fields(candidate_insights)
+        discovery_bindings: Dict[str, set[str]] = {}
+        for candidate in candidate_insights:
+            if not isinstance(candidate, dict):
+                continue
+            indexed = candidate_facts.get(_s(candidate.get("id")).strip())
+            fact = indexed.get("verified_fact") if indexed else None
+            if not isinstance(fact, dict):
+                continue
+            fact_id = _s(fact.get("fact_id")).strip()
+            provenance = fact.get("provenance")
+            source_ids = (
+                provenance.get("discovery_evidence_ids")
+                if isinstance(provenance, dict)
+                else None
+            )
+            if (
+                not fact_id
+                or _s(candidate.get("verified_fact_id")).strip() != fact_id
+                or f"verified-fact:{fact_id}" not in _ordered_item_evidence_ids(indexed)
+                or not isinstance(source_ids, list)
+            ):
+                continue
+            for source_id in source_ids:
+                if isinstance(source_id, str) and source_id.strip():
+                    discovery_bindings.setdefault(source_id.strip(), set()).add(fact_id)
+        raw_gaps = normalized.get("material_gaps")
+        if isinstance(raw_gaps, list):
+            for gap in raw_gaps:
+                if not isinstance(gap, dict):
+                    continue
+                source_ids = gap.get("evidence_ids")
+                declared_facts = gap.get("verified_fact_ids")
+                if not isinstance(source_ids, list) or not isinstance(
+                    declared_facts, list
+                ):
+                    continue
+                if all(isinstance(item, str) for item in source_ids) and len(
+                    source_ids
+                ) != len(set(source_ids)):
+                    continue
+                resolved: list[Any] = []
+                for source_id in source_ids:
+                    if isinstance(source_id, str) and source_id.startswith(
+                        "verified-fact:"
+                    ):
+                        resolved.append(source_id)
+                        continue
+                    matches = (
+                        discovery_bindings.get(source_id, set())
+                        if isinstance(source_id, str)
+                        else set()
+                    )
+                    if len(matches) == 1 and next(iter(matches)) in declared_facts:
+                        evidence_id: Any = f"verified-fact:{next(iter(matches))}"
+                        if evidence_id not in resolved:
+                            resolved.append(evidence_id)
+                    else:
+                        resolved.append(source_id)
+                gap["evidence_ids"] = resolved
     bindings = editorial_plan_theme_bindings(editorial_plan)
     bindings_by_key = {
         normalize_for_lookup(binding.get("theme")): binding

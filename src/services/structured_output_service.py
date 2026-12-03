@@ -10,6 +10,7 @@ from __future__ import annotations
 import logging
 import time
 from collections.abc import Callable
+from hashlib import sha256
 from typing import Any
 
 from src.contracts.openai import OpenAIResponseResult
@@ -631,6 +632,10 @@ def _normalize_validate(
         validate_payload(normalized)
     except AppError as exc:
         context = _bounded_app_error_context(exc)
+        if exc.code == "artifact_final_insight_coverage_invalid":
+            context["failure_message_sha256"] = sha256(
+                exc.message.encode("utf-8")
+            ).hexdigest()
         structure = _bounded_payload_structure(normalized)
         if structure:
             context["artifact_response_structure"] = structure
@@ -991,6 +996,9 @@ def _attempt_diagnostic(
         "disposition": evaluation.disposition or "invalid",
     }
     diagnostic.update(_provider_response_context(response))
+    failure_hash = evaluation.bounded_context.get("failure_message_sha256")
+    if isinstance(failure_hash, str):
+        diagnostic["failure_message_sha256"] = failure_hash
     category = evaluation.bounded_context.get("coverage_failure_category")
     if category in ("unauthorized_supporting_insights", "missing_planned_themes"):
         diagnostic["coverage_failure_category"] = category
