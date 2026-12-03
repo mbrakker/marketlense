@@ -2529,6 +2529,37 @@ page 23 supports the assistant-layer and hardware-commoditisation context;
 the merits of individual editorial interpretations remain subject to the
 independent semantic validator. Current-SHA end-to-end acceptance remains
 unproven until both reports are rerun and their final outputs reviewed.
+
+Fresh isolated execution on `9d8f0002` (`C:\v53\fr-3n9wlit9`) produced one
+first-pass-ready Activate report and one failed Capgemini report; no WordPress
+writes occurred. Activate: 510 provider calls, 2,107,952 input and 411,662
+output tokens, estimated $0.428274, 3,084.683 seconds, six of eight visual
+candidates admitted, zero retained unsupported or unresolved claims according
+to validation, and no automatic editorial repair. Its final HTML is retained at
+`C:\v53\fr-3n9wlit9\members\r1\ia-9z5zzxuc\output\d8ca0bf6efb9c703343867f6df0f26a2553aa78f-pdf.html`.
+Independent inspection of physical source pages 9, 11, 23, 26, 47, 53, 69
+and 114 found that the six final insights preserve the principal displayed
+values, categories, time periods and qualifications, including the seven-day
+note on both pages 9 and 11. The creator-view denominator is appropriately
+qualified as unclear. This is a focused review of the cited insight pages,
+not an exhaustive independent audit of every public surface. The HTML has
+substantial repetition and reports no extracted signals or verbatim quotes;
+source-quality scoring is pending. Consequently, the readiness gate's pass
+does not independently establish premium editorial excellence or complete
+report-theme coverage.
+
+Capgemini: 123 calls, 837,005 input and 159,924 output tokens, estimated
+$0.185898, 1,156.666 seconds; no final HTML. Three provider-completed,
+JSON-parseable theme-coverage responses were rejected as
+`artifact_final_insight_coverage_invalid`, exhausting structured recovery.
+Retained audit records do not preserve the specific violated assessment
+condition or model response, so the exact cause is unconfirmed. This failure
+occurred before promotion and did not verify the Windows path correction.
+Combined: 633 calls, 2,944,957 input and 571,586 output tokens, $0.614172,
+4,241.349 seconds and one of two reports readiness-pass. Hosted CI run
+`47012658136` passed tests, both mutation partitions and release evidence.
+These observations do not meet the two-report acceptance or 15-run consistency
+goal; both outcomes and the missing diagnostic remain open.
 The cross-report Capgemini component replay used eight retained insights and
 their canonical verified facts, allowing both implication and action to change
 without reviewer-specific feedback. In practice only the eight implications
