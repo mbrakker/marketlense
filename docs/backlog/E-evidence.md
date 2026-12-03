@@ -1097,6 +1097,41 @@ Commit and push the smallest verified slice.
 
 ## E18. Stabilize LLM report analysis and first-pass validation
 
+On `3a5bde16`, fresh isolated Capgemini and Activate runs produced one
+automated readiness pass in two reports. Capgemini admitted 8/8 visually
+verified facts but failed independent editorial review after one repair;
+Activate admitted 7/8 and reached `awaiting_review` without semantic repair.
+No WordPress write occurred. An independent source audit found that Activate's
+public news-segmentation finding makes an unsupported assertion that the
+headline's 27% comparator is distinct from the 27% super-user segment, and
+incorrectly characterizes all the figures as not observed subscriptions;
+physical PDF page 106 does not establish that asserted distinction. Thus its
+automated pass is not independent factual acceptance. The audit also found
+missing multitasking context and omitted material streaming-price information.
+Capgemini's run used 194 model calls, $0.537367, and 2,170.890 seconds;
+Activate used 517 calls, $0.502616, and 3,647.303 seconds. These are isolated
+report totals, not a five-report or repeatability result. Retained artifacts are
+under `C:/v58/fr-xw3zmbyz/`; both reports remain subject to source-quality
+review, and E18 remains **Active/PARTIAL**.
+
+Both initial editorial-plan responses contained empty optional `merge_group`
+strings rejected before the existing normalizer could omit them. The scoped
+response normalization now removes only blank strings before schema checking;
+nonempty group identifiers, invalid types, and fact-partition checks remain
+unchanged. A provider-free replay of Capgemini's retained response and focused
+regressions demonstrate the structural correction, not a fresh report pass.
+
+A fixed-input Capgemini comparison generated all seven insight implications
+and actions with `gpt-6-astra`; the unchanged independent editorial reviewer
+accepted the resulting report-level review and scoped grounding returned
+21/21 entailed. A human source audit found more specific analysis but also
+experimental-design and coverage tradeoffs, so the model change is not yet a
+general first-pass or quality guarantee. The six additional writer calls cost
+$0.439360, excluding the reused first call and independent reviews. A separate
+single-claim Activate grounding comparison using the stronger model still
+accepted the questionable news wording; the root factual-quality gap remains
+open and must not be hidden by that model choice.
+
 The hybrid-discovery implementation routes source-bound provisional findings
 through model selection to the existing visual correction and independent
 verification boundary, without treating flattened-text verdicts as factual

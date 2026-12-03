@@ -577,7 +577,22 @@ def _normalize_artifact_response(
         else:
             normalized[root_key] = []
     value = normalized.get(root_key)
-    if root_key == "summary" and isinstance(value, dict):
+    if root_key == "editorial_plan" and isinstance(value, dict):
+        # A blank optional group means no merge, as in the plan normalizer.
+        # Preserve non-string values for schema validation to reject.
+        themes = value.get("themes")
+        if isinstance(themes, list):
+            value = dict(value)
+            value["themes"] = [
+                {key: item for key, item in theme.items() if key != "merge_group"}
+                if isinstance(theme, dict)
+                and isinstance(theme.get("merge_group"), str)
+                and not theme["merge_group"].strip()
+                else theme
+                for theme in themes
+            ]
+            normalized[root_key] = value
+    elif root_key == "summary" and isinstance(value, dict):
         value = dict(value)
         if not value.get("card_tldr_compact") and value.get("tldr_card"):
             value["card_tldr_compact"] = value.get("tldr_card")
