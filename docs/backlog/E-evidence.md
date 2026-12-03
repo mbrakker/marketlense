@@ -2578,6 +2578,28 @@ recovery attempt without retaining source or response text, so future contract
 failures can be distinguished safely. Cache identities were advanced. This
 is a retained-input component replay, not an end-to-end repair or readiness
 result; Capgemini still needs affected-stage and full-pipeline verification.
+The subsequent fresh Capgemini run at `18038b87` (`C:\v54\fr-7r4bqxju`)
+passed factual validation but failed report-card creation with
+`card_tldr_compact_invalid`: 136 provider calls, 1,503,509 input and 238,826
+output tokens, estimated $0.279840, and 1,323.763 seconds. Its summary's
+primary response was truncated at 8,192 output tokens; structured recovery
+then reported success although its private sentence bindings did not cover
+the public summary. Finalization correctly abstained rather than publishing
+unbound copy, but no retained insight met the compact-card contract. No
+WordPress write occurred. A single fixed-input, 16,384-token-budget probe
+completed with valid, bound copy (7,564 output tokens; $0.004187), so it does
+not establish that a larger budget was the cause of success and no budget
+change is justified from that sample.
+
+Verified summary generation now checks the existing public-sentence
+provenance contract before structured recovery declares success, reusing the
+existing exact direct-claim reconciliation. Unbound output enters the bounded
+model recovery path; exhaustion fails closed. This matches the private
+binding to the generated public sentence and does not require that sentence
+to reproduce the source verbatim or bypass independent factual review. The
+artifact cache identity was advanced. Local regressions demonstrate both
+recovery and exhaustion; a fresh production replay remains necessary to
+establish whether the report succeeds.
 Combined: 633 calls, 2,944,957 input and 571,586 output tokens, $0.614172,
 4,241.349 seconds and one of two reports readiness-pass. Hosted CI run
 `47012658136` passed tests, both mutation partitions and release evidence.
