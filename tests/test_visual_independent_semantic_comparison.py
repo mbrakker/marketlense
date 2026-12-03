@@ -234,6 +234,42 @@ def test_repeated_unresolved_comparison_stays_quarantined(tmp_path):
     assert len([request for kind, request in calls if kind == "text"]) == 2
 
 
+def test_contradicted_source_comparison_can_correct_then_verify(tmp_path):
+    result, calls, _ = _run(
+        tmp_path,
+        REVERSED_CLAIM,
+        None,
+        corrected_claims=[REVERSED_CLAIM, INTERPRETATION],
+        comparison_outcomes=["contradicted", "supported"],
+    )
+    assert not isinstance(result, AppError)
+    assert result.claims[0].outcome == "verified_after_retry"
+    assert result.claims[0].final_claim == INTERPRETATION
+    corrections = [
+        request
+        for kind, request in calls
+        if kind == "image"
+        and request.prompt_namespace.endswith("visual_claim_correction")
+    ]
+    assert len(corrections) == 2
+    assert "independent text comparison assessed" in corrections[1].user_prompt
+    assert len([request for kind, request in calls if kind == "text"]) == 2
+
+
+def test_repeated_contradicted_comparison_stays_quarantined(tmp_path):
+    result, calls, _ = _run(
+        tmp_path,
+        REVERSED_CLAIM,
+        None,
+        corrected_claims=[REVERSED_CLAIM, INTERPRETATION],
+        comparison_outcomes=["contradicted", "contradicted"],
+    )
+    assert not isinstance(result, AppError)
+    assert result.claims[0].outcome == "unresolved"
+    assert result.claims[0].failure_reason == "source_comparison_contradicted"
+    assert len([request for kind, request in calls if kind == "text"]) == 2
+
+
 @pytest.mark.parametrize(
     "verdict",
     [
@@ -259,12 +295,12 @@ def test_every_visual_provider_call_receives_scoped_run_budget(tmp_path):
         schema_version="1.0",
         run_id="budget-test",
         publisher_name="publisher",
-        max_calls=5,
+        max_calls=9,
     )
     _result, calls, _digest = _run(
         tmp_path, INTERPRETATION, _verdict("contradicted"), run_budget=budget
     )
-    assert len(calls) == 5
+    assert len(calls) == 9
     assert all(request.run_budget == budget for _kind, request in calls)
 
 
@@ -287,7 +323,7 @@ def _assert_not_verified(result):
 def test_comparison_is_separate_text_only_and_receives_exact_verified_inputs(tmp_path):
     result, calls, _ = _run(tmp_path, REVERSED_CLAIM, _verdict("contradicted"))
     text_calls = [request for kind, request in calls if kind == "text"]
-    assert len(text_calls) == 1, (
+    assert len(text_calls) == 2, (
         "a separate text-only comparison must follow visual verification"
     )
     assert calls.index(("text", text_calls[0])) > next(

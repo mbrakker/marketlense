@@ -2657,12 +2657,36 @@ retains an empty, repairable field after restoring a displayable authoritative
 metric; it does not supply public wording or alter legacy selection. A replay
 with the exact retained input made the missing leaf targetable and produced a
 scope-valid candidate, but its verbose generated copy has not passed independent
-editorial review. The existing public editorial review receives the actual copy;
-this component replay is not a report acceptance. Hosted CI for `963fb88e`
+editorial review. The review receives actual copy when it appears in the public
+projection; for this retained candidate, composite metric values were filtered
+out and none of its metric-copy sentences appeared in the review items. For
+candidate-08, removing the copy left both the projected review items and
+rendered HTML unchanged: the composite card is filtered and earlier claims
+fill the claim-support limit, while the actual insight remains public. The
+missing-copy check now probes the existing public projection before demanding
+repair, and still blocks if a copy could appear on any selected surface;
+ambiguous source identity remains fail-closed. This component replay is not a
+report acceptance. Hosted CI for `963fb88e`
 failed one existing summary-repair test because its fixture assigned empty
 interpretive provenance to an evidence-backed map claim; the fixture now uses
 consistent factual provenance without relaxing the conflict check. Release
 evidence also failed as a consequence of that test failure.
+The follow-up `9189f546` passed hosted CI run `47076625673`, including tests,
+both mutation partitions, and release evidence.
+
+A separate Capgemini Figure 3 experiment supplied physical pages 13 and 64
+to the existing visual pipeline using the retained fact and the original PDF.
+One run was quarantined when the independent comparison contradicted the
+proposed fact (six calls, $0.008205); another independently produced the October
+2025 survey context and passed first-attempt visual admission (six calls,
+$0.008991). The inputs were manually bound for this experiment, not discovered
+by production, and stochastic outcomes do not prove reliability. The first
+run also exposed that an explained contradiction immediately ended correction,
+unlike an unresolved comparison. The existing bounded second correction now
+receives either explanation and must pass both independent checks again;
+repeated contradiction still fails closed. The successful live replay did not
+exercise that retry. Automatic location of relevant methodology pages remains
+unimplemented, as does end-to-end acceptance.
 
 Separately, a retained-input comparator experiment hit a provider `length`
 finish at 2,048 output tokens; the visual source-reading and comparison

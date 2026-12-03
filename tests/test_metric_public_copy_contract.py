@@ -211,6 +211,58 @@ def test_verified_metric_without_public_copy_blocks_before_publication() -> None
     )
 
 
+def test_hidden_composite_metric_copy_does_not_block_publication() -> None:
+    artifacts = _artifacts_with_metric_copy(None)
+    artifacts["metric_spine"][0].update(value="Index; share", unit="index; percent")
+    artifacts["key_figures"][0].update(figure="Index; share", unit="index; percent")
+    artifacts["claim_ledgers"] = [
+        {
+            "canonical_claim_id": f"report:summary:{i}",
+            "claim_text": f"Source-backed summary finding {i}.",
+            "artifact_section": "summary",
+            "evidence_ids": ["verified-fact:fact-1"],
+        }
+        for i in range(4)
+    ] + artifacts["claim_ledgers"]
+    with_copy = deepcopy(artifacts)
+    with_copy["insights_final"][0]["metric_public_copy"] = "A composite finding."
+    for section in ("metric_spine", "key_figures"):
+        with_copy[section][0]["metric_public_copy"] = "A composite finding."
+    assert _coerce_public_metric_spine(with_copy) == []
+    assert _coerce_public_key_figures(with_copy) == []
+    assert _coerce_public_claim_support(with_copy) == _coerce_public_claim_support(
+        artifacts
+    )
+
+    quality = evaluate_public_editorial_quality(
+        report_id="hidden-composite", artifacts=artifacts
+    )
+    assert not any(
+        issue.rule_id == "public_editorial_quality.material_claim_evidence_missing"
+        and issue.affected_field == "insights:fact-1.metric_public_copy"
+        for issue in quality.issues
+    )
+
+
+def test_composite_metric_copy_still_required_if_claim_support_can_display_it() -> None:
+    artifacts = _artifacts_with_metric_copy(None)
+    artifacts["metric_spine"][0].update(value="Index; share", unit="index; percent")
+    artifacts["key_figures"][0].update(figure="Index; share", unit="index; percent")
+    quality = evaluate_public_editorial_quality(
+        report_id="visible-composite", artifacts=artifacts
+    )
+    assert any(
+        issue.rule_id == "public_editorial_quality.material_claim_evidence_missing"
+        and issue.affected_field == "insights:fact-1.metric_public_copy"
+        for issue in quality.issues
+    )
+    artifacts["insights_final"][0]["metric_public_copy"] = "A composite finding."
+    assert any(
+        item["text"] == "A composite finding."
+        for item in public_editorial_semantic_review_items(artifacts)
+    )
+
+
 def test_metric_copy_public_surfaces_use_copy_and_not_diagnostic_claim_text() -> None:
     artifacts = _artifacts_with_metric_copy()
 

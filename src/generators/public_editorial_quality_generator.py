@@ -802,6 +802,46 @@ def _key_figure_issues(
     verified_index = _verified_fact_index(artifacts)
     missing_metric_copy_sources: set[tuple[str, str]] = set()
 
+    def metric_copy_would_surface(metric_id: str, evidence_id: str) -> bool:
+        # Ask the existing renderer's projection, including its limits and
+        # cross-surface deduplication. The placeholder is local to this probe;
+        # it is never rendered or sent to the semantic reviewer.
+        if not metric_id or not evidence_id:
+            return True
+        probe = deepcopy(artifacts)
+        marker = "Metric copy awaiting independent review."
+        retained_text = json.dumps(artifacts, ensure_ascii=False, default=str)
+        while marker in retained_text:
+            marker += "."
+        source_count = 0
+        for section in ("insights_final", "metric_spine", "key_figures"):
+            for item in _dict_items(probe.get(section)):
+                item_id = str(
+                    item.get("metric_id")
+                    or item.get("insight_id")
+                    or item.get("figure_id")
+                    or item.get("id")
+                    or ""
+                ).strip()
+                if (
+                    item_id == metric_id
+                    and str(item.get("evidence_id") or "").strip() == evidence_id
+                ):
+                    item["metric_public_copy"] = marker
+                    source_count += int(section == "insights_final")
+        if source_count != 1:
+            return True
+        projection = _coerce_public_advisory(probe)
+        return any(
+            str(item.get(field) or "").strip() == marker
+            for section, field in (
+                ("key_figures", "public_copy"),
+                ("metric_spine", "public_copy"),
+                ("claim_support", "claim"),
+            )
+            for item in _dict_items(projection.get(section))
+        )
+
     def check_missing_metric_copy(
         *, section: str, index: int, metric: Mapping[str, Any]
     ) -> None:
@@ -824,6 +864,8 @@ def _key_figure_issues(
         if source_key in missing_metric_copy_sources:
             return
         missing_metric_copy_sources.add(source_key)
+        if not metric_copy_would_surface(metric_id, evidence_id):
+            return
         matches = [
             insight
             for insight in _dict_items(artifacts.get("insights_final"))
