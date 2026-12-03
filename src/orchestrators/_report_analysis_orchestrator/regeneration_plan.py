@@ -1015,6 +1015,57 @@ def _issue_allowed_paths(
 ) -> List[str]:
     """Resolve a validation issue to every exact retained leaf it identifies."""
 
+    if target_key == "summary":
+        summary_entry = _summary_claim_entry(issue.affected_section, artifacts)
+        if summary_entry is not None:
+            _index, entry = summary_entry
+            claim_text = " ".join(str(entry.get("claim") or "").split())
+            evidence_ids = set(_evidence_ids_for_item(entry))
+            try:
+                retained = soft_copy_claim_provenance_from_payload(
+                    artifacts.get("soft_copy_claim_provenance")
+                )
+            except AppError:
+                retained = []
+            claim_hash = hashlib.sha256(claim_text.encode("utf-8")).hexdigest()
+            matches = [
+                claim
+                for claim in retained
+                if claim.artifact_family == "summary" and claim.text_hash == claim_hash
+            ]
+            if claim_text and matches:
+                summary = artifacts.get("summary")
+                rows = (
+                    summary.get("claim_evidence_map")
+                    if isinstance(summary, dict)
+                    else []
+                )
+                same_text_rows = (
+                    [
+                        row
+                        for row in rows
+                        if isinstance(row, dict)
+                        and " ".join(str(row.get("claim") or "").split()) == claim_text
+                    ]
+                    if isinstance(rows, list)
+                    else []
+                )
+                if (
+                    len(matches) != 1
+                    or len(same_text_rows) != 1
+                    or not evidence_ids
+                    or evidence_ids != set(matches[0].evidence_ids)
+                ):
+                    return []
+                public_paths = _soft_copy_claim_paths(
+                    family="summary", entity_id=matches[0].claim_id, artifacts=artifacts
+                )
+                if public_paths:
+                    return [
+                        _issue_allowed_path(target_key, issue, artifacts),
+                        *public_paths,
+                    ]
+                return []
     if target_key == "summary" and not re.match(
         r"^summary\.claim_evidence_map(?:[:\[])",
         str(issue.affected_section or "").strip(),

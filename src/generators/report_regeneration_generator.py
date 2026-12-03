@@ -43,6 +43,7 @@ from src.generators.artifact_generator import (
     store_artifacts_payload,
 )
 from src.generators.artifact_normalization import (
+    _is_complete_short_sentence,
     _ordered_item_evidence_ids,
     artifact_base_variables,
     artifact_evidence_span_index,
@@ -2864,6 +2865,29 @@ def _render_regeneration_model(
     artifact_family = artifact_family_for_producing_namespace(namespace)
     execution.state.producing_prompt_identities[artifact_family] = identity
     execution.state.regeneration_prompt_requirements[artifact_family] = namespace
+    compact_claim_repair = bool(
+        atomic_claim_repair
+        and active_target.allowed_paths
+        and active_target.allowed_paths[0].startswith("summary.card_tldr_compact[")
+    )
+
+    def validate_compact_proposal(payload: Dict[str, Any]) -> None:
+        proposal = payload.get("claim_repair_proposal")
+        if (
+            isinstance(proposal, dict)
+            and proposal.get("action") == "replace"
+            and not _is_complete_short_sentence(
+                _s(proposal.get("replacement_text")), limit=18
+            )
+        ):
+            raise AppError(
+                code="summary_compact_repair_invalid",
+                message=(
+                    "The replacement must be one complete sentence of at most 18 words."
+                ),
+                retryable=False,
+            )
+
     result = render_artifact_json_model(
         namespace=namespace,
         variables=variables,
@@ -2883,6 +2907,8 @@ def _render_regeneration_model(
             else ("regeneration_repair_decision" if repair_call else "")
         ),
         response_contract_identity_version=("v1" if atomic_claim_repair else "v5"),
+        payload_validator=validate_compact_proposal if compact_claim_repair else None,
+        allow_contract_recovery=compact_claim_repair,
     )
     if not repair_call:
         return result
@@ -4809,17 +4835,34 @@ def _summary_claim_repairs(
                 sentence_hash = soft_copy_sentence_hash(sentence)
                 if sentence_hash != claim.text_hash:
                     continue
-                resolved.setdefault(field, []).append(
-                    _SoftCopyClaimRepair(
-                        artifact_family="summary",
-                        claim=claim,
-                        text=sentence,
-                        start=start,
-                        end=end,
-                        issue=issue,
-                        issues=(issue,),
-                    )
+                field_repairs = resolved.setdefault(field, [])
+                prior = next(
+                    (
+                        position
+                        for position, repair in enumerate(field_repairs)
+                        if repair.claim.claim_id == claim.claim_id
+                        and repair.start == start
+                        and repair.end == end
+                    ),
+                    None,
                 )
+                if prior is not None:
+                    existing = field_repairs[prior]
+                    field_repairs[prior] = replace(
+                        existing, issues=existing.issues + (issue,)
+                    )
+                else:
+                    field_repairs.append(
+                        _SoftCopyClaimRepair(
+                            artifact_family="summary",
+                            claim=claim,
+                            text=sentence,
+                            start=start,
+                            end=end,
+                            issue=issue,
+                            issues=(issue,),
+                        )
+                    )
                 exact_matches += 1
         if exact_matches:
             continue
@@ -5374,6 +5417,8 @@ def _handle_summary_regeneration(execution: _RegenerationHandlerExecution) -> No
     else:
         claim_map_targets = _summary_claim_map_targets(execution)
         if claim_map_targets is not None:
+            if _repair_public_copy_for_summary_map_target(execution, claim_map_targets):
+                return
             _regenerate_summary_claim_map_items(execution, claim_map_targets, namespace)
             return
         scoped_repairs = _summary_claim_repairs(execution)
@@ -5583,6 +5628,98 @@ def _handle_summary_regeneration(execution: _RegenerationHandlerExecution) -> No
     execution.state.summary = normalize_artifact_summary(result.get("summary"))
     execution.state.regenerated_sections.append("summary")
     execution.state.prompt_namespaces.append(namespace)
+
+
+def _repair_public_copy_for_summary_map_target(
+    execution: _RegenerationHandlerExecution,
+    targets: List[tuple[int, Dict[str, Any], List[RegenerationIssue]]],
+) -> bool:
+    """Repair the retained public claim before updating its matching map row."""
+
+    public_paths = [
+        path
+        for path in execution.target.allowed_paths
+        if re.fullmatch(
+            r"summary\.(?:tldr|card_tldr_compact|executive_summary)"
+            r"\[claim_index=\d+\]",
+            path,
+        )
+    ]
+    if not public_paths:
+        return False
+    if len(targets) != 1:
+        raise _repair_decision_error(
+            execution, "atomic_repair_target_unresolved_or_ambiguous"
+        )
+    index, map_claim, issues = targets[0]
+    original_text = _normalized_soft_copy_text(map_claim.get("claim"))
+    retained = [
+        claim
+        for claim in soft_copy_claim_provenance_from_payload(
+            execution.state.existing_soft_copy_claim_provenance
+        )
+        if claim.artifact_family == "summary"
+        and claim.text_hash == soft_copy_sentence_hash(original_text)
+        and set(claim.evidence_ids) == _summary_claim_map_evidence_ids(map_claim)
+    ]
+    if not original_text or len(retained) != 1:
+        raise _repair_decision_error(
+            execution, "atomic_repair_target_unresolved_or_ambiguous"
+        )
+    current = _current_repair_artifacts(execution.state)
+    for path in public_paths:
+        found, value = _read_repair_path(current, path)
+        if not found or _normalized_soft_copy_text(value) != original_text:
+            raise _repair_decision_error(
+                execution, "atomic_repair_target_unresolved_or_ambiguous"
+            )
+
+    public_issues = [
+        replace(issue, entity_id=retained[0].claim_id, affected_section=public_paths[0])
+        for issue in issues
+    ]
+    public_target = replace(
+        execution.target, issues=public_issues, allowed_paths=public_paths
+    )
+    _handle_summary_regeneration(replace(execution, target=public_target))
+    replacement_ids = [
+        key.split(":", 1)[1]
+        for key, predecessor in execution.state.soft_copy_repair_lineage.items()
+        if key.startswith("summary:") and predecessor == retained[0].claim_id
+    ]
+    if not replacement_ids:
+        return True
+    bindings = [
+        binding
+        for binding in execution.state.soft_copy_claim_bindings.get("summary", [])
+        if f"soft_copy:summary:{soft_copy_sentence_hash(binding.get('claim'))[:16]}"
+        in replacement_ids
+    ]
+    if len(bindings) != 1 or set(bindings[0].get("evidence_ids") or []) != set(
+        retained[0].evidence_ids
+    ):
+        raise _repair_decision_error(execution, "repair_selection_rebuild_invalid")
+    map_claims = execution.state.summary.get("claim_evidence_map")
+    if not isinstance(map_claims, list) or index >= len(map_claims):
+        raise _repair_decision_error(
+            execution, "atomic_repair_target_unresolved_or_ambiguous"
+        )
+    map_claims[index] = {**map_claim, "claim": bindings[0]["claim"]}
+    map_paths = [
+        path
+        for path in execution.target.allowed_paths
+        if path.startswith("summary.claim_evidence_map[")
+        and _summary_claim_map_item_index(
+            original_family=execution.state.summary, full_path=path
+        )
+        == index
+    ]
+    if len(map_paths) != 1:
+        raise _repair_decision_error(
+            execution, "atomic_repair_target_unresolved_or_ambiguous"
+        )
+    execution.state.deterministic_mutation_paths.append(map_paths[0])
+    return True
 
 
 def _raise_summary_safe_removal_target_unresolved(

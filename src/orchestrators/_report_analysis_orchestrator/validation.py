@@ -3651,7 +3651,7 @@ def _scoped_soft_copy_provenance_paths(
             other_sentences = family_text[1 - side].get(row_family, [])
             if (
                 (row_family, text_hash) in authorized[side]
-                and sum(_summary_copy_text_hash(s) == text_hash for s in sentences) == 1
+                and any(_summary_copy_text_hash(s) == text_hash for s in sentences)
                 and all(
                     _summary_copy_text_hash(s) != text_hash for s in other_sentences
                 )

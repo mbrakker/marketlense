@@ -136,6 +136,7 @@ def render_artifact_json_model(
     response_observer: Callable[[Any, float, str], None] | None = None,
     response_contract_name: str = "",
     response_contract_identity_version: str = "v1",
+    allow_contract_recovery: bool = False,
 ) -> Dict[str, Any]:
     """Render one artifact through the shared bounded JSON recovery service."""
     prompt_bundle = prepared_prompt_bundle or prepare_prompt_bundle(
@@ -404,6 +405,10 @@ def render_artifact_json_model(
             allow_abstention=artifact_abstention_allowed,
             allow_model_recovery=(
                 not bool(response_contract_name)
+                or (
+                    allow_contract_recovery
+                    and response_contract_name == "regeneration_claim_repair_proposal"
+                )
                 or response_contract_name
                 in {
                     "editorial_theme_coverage_output",

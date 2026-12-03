@@ -2627,6 +2627,29 @@ public-copy/provenance contract. No publication write occurred. This is a
 repair handoff failure, not a reason to relax factual or provenance checks.
 The report remains unaccepted and the two-report goal remains open.
 
+For that exact retained Activate failure, repair planning now links a summary
+evidence-map issue to the uniquely matching public claim only when text hash
+and evidence identity agree. The existing claim repair updates the authorized
+public occurrences and the map row together; ambiguous or conflicting links
+remain unmappable. Multiple validator diagnostics on the same retained span
+are combined into one repair, retaining their feedback. Existing scope
+validation accepts one provenance identity
+for repeated public text only when all changed occurrences are authorized.
+An overlong compact-card proposal enters the existing bounded structured-output
+recovery before summary finalization, without relaxing the 18-word limit.
+With the same retained artifacts and issue, an isolated provider-backed replay
+produced a matching 18-word card and map row; canonical candidate integrity and
+scope checks passed. The original PDF chart and a separate grounding call
+confirmed the reported 61%, U.S. scope, 2017 period, and 4.5-plus daily
+video-hour cohort. The repair required three model calls, including two
+structured-output recoveries, at $0.010728; the separate grounding call cost
+$0.002301. An earlier single-call replay produced an overlong card and failed
+closed ($0.001477). A provider-free replay of both original map diagnostics
+using the retained successful proposal also passed candidate-integrity and
+scope checks. This is one repaired claim, not a complete repair or a
+publication-ready report: the original run also had unresolved insight and
+editorial-quality failures, and the full pipeline has not been rerun.
+
 Separately, a retained-input comparator experiment hit a provider `length`
 finish at 2,048 output tokens; the visual source-reading and comparison
 boundaries previously recognized only `max_output_tokens`. They now preserve
