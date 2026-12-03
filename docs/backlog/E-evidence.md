@@ -2650,6 +2650,20 @@ scope checks. This is one repaired claim, not a complete repair or a
 publication-ready report: the original run also had unresolved insight and
 editorial-quality failures, and the full pipeline has not been rerun.
 
+The same Activate artifacts exposed a second repair handoff: the final insight
+omitted `metric_public_copy` before its canonical metric was restored, so the
+planner could not address the missing public metric copy. Verified selection now
+retains an empty, repairable field after restoring a displayable authoritative
+metric; it does not supply public wording or alter legacy selection. A replay
+with the exact retained input made the missing leaf targetable and produced a
+scope-valid candidate, but its verbose generated copy has not passed independent
+editorial review. The existing public editorial review receives the actual copy;
+this component replay is not a report acceptance. Hosted CI for `963fb88e`
+failed one existing summary-repair test because its fixture assigned empty
+interpretive provenance to an evidence-backed map claim; the fixture now uses
+consistent factual provenance without relaxing the conflict check. Release
+evidence also failed as a consequence of that test failure.
+
 Separately, a retained-input comparator experiment hit a provider `length`
 finish at 2,048 output tokens; the visual source-reading and comparison
 boundaries previously recognized only `max_output_tokens`. They now preserve

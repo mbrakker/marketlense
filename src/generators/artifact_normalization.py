@@ -32,7 +32,7 @@ from src.utils.text_normalization import normalize_for_lookup, normalize_text
 from src.utils.verified_facts import PROTECTED_METRIC_FIELDS
 
 EDITORIAL_PLAN_TRANSFORM_VERSION = "normalize_editorial_plan:4.4"
-ARTIFACT_INSIGHT_SELECTION_VERSION = "evidence_backed_shortlisting:40"
+ARTIFACT_INSIGHT_SELECTION_VERSION = "evidence_backed_shortlisting:41"
 VERIFIED_FACT_CONTEXT_VERSION = "verified_fact_context:1.0"
 
 EDITORIAL_PLAN_IMPORTANCE_VALUES = {"essential", "optional"}
@@ -4444,6 +4444,11 @@ def _restore_candidate_factual_fields(
         restored["evidence_ids"] = candidate_evidence_ids
     elif restored.get("evidence_ids") is None:
         restored.pop("evidence_ids", None)
+    if preserve_unknown_metric_fields and _has_displayable_verified_metric(
+        metric=_to_dict(restored.get("metric")),
+        evidence_id=_s(restored.get("evidence_id")),
+    ):
+        restored.setdefault("metric_public_copy", "")
     return restored
 
 
