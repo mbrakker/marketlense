@@ -1214,7 +1214,15 @@ insight say `18+`. The retained page-level source reading correctly recorded
 assessment and source-comparison verdict still returned supported. Thus the
 loss occurred after visual reading and was missed at source comparison; neither
 downstream grounding nor the successful hosted CI establishes source fidelity
-for this fact. The same spot check matched the reported 54/74 and 40/66 loyalty
+for this fact. A subsequent read-only retrieval of the comparator's retained
+provider message confirmed that its exact input included both the correctly
+bounded reading and the broadened proposed fact, and that the reading digest
+matched the retained artifact. Thus this was not a missing-input handoff. An
+earlier Figure 3 experiment documented below identified the same boundary
+conflict correctly, so the evidence also shows inconsistent semantic outcomes,
+not a deterministic inability to recognize this distinction. Neither case
+establishes how often a changed prompt or model would succeed. The same spot
+check matched the reported 54/74 and 40/66 loyalty
 chart values and periods on physical page 45, and several other numerical
 claims against their displayed source pages. This is not a full claim-by-claim
 or HTML audit. Correcting and independently evaluating the semantic source
