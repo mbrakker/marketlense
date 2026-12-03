@@ -1206,6 +1206,24 @@ ordinary rate throttling. Focused provider-boundary and orchestrator tests cover
 both chat and vector requests. This prevents needless retries; it does not
 restore credits or prove that the report's editorial and factual gates pass.
 
+Independent inspection of the retained Capgemini page images found an upstream
+population-boundary defect in the provisional first insight: physical page 64
+says respondents were **over** age 18, but the verified fact and generated
+insight say `18+`. The retained page-level source reading correctly recorded
+`over age 18`; the proposed fact broadened it, and both the independent reading
+assessment and source-comparison verdict still returned supported. Thus the
+loss occurred after visual reading and was missed at source comparison; neither
+downstream grounding nor the successful hosted CI establishes source fidelity
+for this fact. The same spot check matched the reported 54/74 and 40/66 loyalty
+chart values and periods on physical page 45, and several other numerical
+claims against their displayed source pages. This is not a full claim-by-claim
+or HTML audit. Correcting and independently evaluating the semantic source
+comparison on the retained reading/fact pair remains open; model-backed
+verification cannot be completed until provider credit is restored. The
+quarantined candidate was `impulse_restraint_and_promotion_choice`, recorded
+as `source_comparison_unresolved`; its underlying source case also remains to
+be reviewed.
+
 The hybrid-discovery implementation routes source-bound provisional findings
 through model selection to the existing visual correction and independent
 verification boundary, without treating flattened-text verdicts as factual

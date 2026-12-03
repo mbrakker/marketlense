@@ -133,7 +133,8 @@ E18 remains **Active/PARTIAL**: the `3a5bde16` two-report run produced one
 automated readiness pass, but independent PDF review identified an unsupported
 Activate news-segmentation assertion; a later Capgemini run failed before
 readiness after provider rate-limit errors, with credit exhaustion confirmed by
-a subsequent probe. See
+a subsequent probe. Source review also found that one Capgemini verified fact
+broadened `over age 18` to `18+`; source-comparison reliability remains open. See
 the [E18 owning outcome](docs/backlog/E-evidence.md#e18-stabilize-llm-report-analysis-and-first-pass-validation)
 for measured scope and remaining work.
 
