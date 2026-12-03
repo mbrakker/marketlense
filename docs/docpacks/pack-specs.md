@@ -44,6 +44,17 @@ field. Findings `evidence` must be a verbatim source-body excerpt; evidence
 fidelity resolves a sufficiently specific exact excerpt to its physical page
 before validating the claim.
 
+Verified visual admission may use one model-selected pair of DocMap section
+IDs to locate report-wide methodology context. These IDs and their printed
+labels are navigation only. Matching labels are resolved against the
+hash-verified original PDF; missing labels and ambiguities exceeding the bounded
+inspection limit are not guessed. Resolved pages are inspected as full-page
+images alongside each retained finding. The visual verifier must establish
+whether their methodology applies, and only independently supported physical
+pages can become factual provenance. Navigation selection does not authorize
+replacement of a strictly bound finding or transfer a survey sample into an
+unstated item-level denominator.
+
 `doc_map.sections[]` requires:
 
 - `id`

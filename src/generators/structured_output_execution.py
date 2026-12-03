@@ -14,11 +14,13 @@ from src.contracts.openai import (
     OpenAIJSONPromptRequest,
     OpenAIResponseRequest,
 )
+from src.contracts.run_budget import RunBudget
 from src.contracts.run_context import RunContext
 from src.generators.prompt_preparation import (
     model_request_identity_fields,
     prepare_prompt_bundle,
 )
+from src.utils.errors import AppError
 
 _MAX_SHARED_RETRIEVAL_CONTEXT_CHARS = 72_000
 
@@ -159,7 +161,14 @@ def invoke_structured_output_model(
     include_file_search_results: bool = False,
     vector_store_content_hash: str = "",
     cache_file_search_results: bool = False,
+    run_budget: RunBudget | None = None,
 ) -> Any:
+    if vector_store_id and run_budget is not None:
+        raise AppError(
+            code="structured_output_vector_budget_unsupported",
+            message="The vector-store request does not support a run budget",
+            retryable=False,
+        )
     common = {
         "schema_version": "1.0",
         "system_prompt": prompt_bundle.system_prompt,
@@ -216,7 +225,7 @@ def invoke_structured_output_model(
         )
     else:
         response = openai_client.openai_chat_json(
-            OpenAIJSONPromptRequest(**common), ctx
+            OpenAIJSONPromptRequest(run_budget=run_budget, **common), ctx
         )
     if response_observer is not None:
         response_observer(

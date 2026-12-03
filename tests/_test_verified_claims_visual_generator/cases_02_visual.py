@@ -602,3 +602,84 @@ def test_recovery_is_disabled_for_reference_style_requests(tmp_path):
     assert requests[0].image_paths == [
         str(tmp_path / "report/crop_refine_pages/page-4.png")
     ]
+
+
+def test_source_bound_context_is_inspected_without_changing_strict_direction(tmp_path):
+    claim = _claim("candidate-1", "Original direction")
+    claim["_visual_replacement_policy"] = "strict_original_direction"
+    request = _request(tmp_path, [claim])
+    request.recovery_enabled = True
+    request.recovery_candidates = {
+        "candidate-1": [
+            {
+                "physical_page": 7,
+                "source_identity": request.source_identity,
+                "kind": "context",
+                "reason": "model_selected_navigation",
+            },
+            {
+                "physical_page": 8,
+                "source_identity": "a-different-source",
+                "kind": "context",
+            },
+            {"physical_page": 9, "reason": "unapproved_replacement"},
+        ]
+    }
+    responses = iter(
+        [
+            {"claim": "Corrected claim", "status": "corrected", "issues": []},
+            {
+                "outcome": "verified",
+                "diagnostics": [],
+                "source_truth_notes": (
+                    "The retained page confirms the claim for the stated population."
+                ),
+            },
+        ]
+    )
+    render_calls = []
+    requests = []
+    result = evaluate_shortlisted_claims(
+        request=request,
+        settings=_settings(tmp_path),
+        ctx=_ctx(),
+        dependencies=_dependencies(responses, render_calls, requests),
+    )
+
+    assert result.claims[0].outcome == "verified"
+    assert [call.page for call in render_calls] == [4, 6]
+    assert result.claims[0].inspected_physical_pages == [5, 7]
+    assert result.claims[0].evidence_spans == claim["evidence_spans"]
+
+
+def test_context_does_not_displace_existing_recovery_page_budget(tmp_path):
+    claim = _claim("candidate-1", "Original direction")
+    claim["_visual_replacement_policy"] = "report_level_replacement_allowed"
+    request = _request(tmp_path, [claim])
+    request.recovery_enabled = True
+    request.recovery_candidates = {
+        "candidate-1": [
+            *[{"physical_page": page, "score": 100 - page} for page in (7, 8, 9)],
+            *[
+                {
+                    "physical_page": page,
+                    "kind": "context",
+                    "source_identity": request.source_identity,
+                }
+                for page in (10, 11)
+            ],
+        ]
+    }
+    renders = []
+    result = evaluate_shortlisted_claims(
+        request=request,
+        settings=_settings(tmp_path),
+        ctx=_ctx(),
+        dependencies=_dependencies(
+            iter([{"claim": "", "status": "unresolved", "issues": []}] * 2),
+            renders,
+            [],
+        ),
+    )
+    assert result.claims[0].outcome == "unresolved"
+    assert [row.page for row in renders] == [4, 6, 7, 8, 9, 10]

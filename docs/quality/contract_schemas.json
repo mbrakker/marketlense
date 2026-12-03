@@ -20338,6 +20338,24 @@
       ],
       "type": "object"
     },
+    "src.contracts.docmap_scope_selection.DocMapScopeSelection": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "type": "string"
+        },
+        "section_ids": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "section_ids"
+      ],
+      "type": "object"
+    },
     "src.contracts.docpacks.DocMapPack": {
       "additionalProperties": false,
       "properties": {

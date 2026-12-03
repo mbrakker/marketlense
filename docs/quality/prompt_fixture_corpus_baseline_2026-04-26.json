@@ -79,33 +79,33 @@
       "total_tokens": 1234
     },
     "report": {
-      "estimated_cost_usd": 0.009247,
+      "estimated_cost_usd": 0.009818,
       "expected_browser_attempts": 0,
       "expected_ocr_calls": 1,
-      "expected_output_tokens": 16816,
+      "expected_output_tokens": 17916,
       "expected_tool_calls": 0,
       "family": "report",
-      "input_tokens": 8403,
-      "namespace_count": 17,
+      "input_tokens": 8613,
+      "namespace_count": 18,
       "runtime_ms": 16.0468,
       "schema_version": "1.0",
-      "total_tokens": 25219
+      "total_tokens": 26529
     },
     "validation": {
-      "estimated_cost_usd": 0.002929,
+      "estimated_cost_usd": 0.002958,
       "expected_browser_attempts": 0,
       "expected_ocr_calls": 0,
       "expected_output_tokens": 3040,
       "expected_tool_calls": 0,
       "family": "validation",
-      "input_tokens": 14081,
+      "input_tokens": 14372,
       "namespace_count": 8,
       "runtime_ms": 5.2064,
       "schema_version": "1.0",
-      "total_tokens": 17121
+      "total_tokens": 17412
     }
   },
-  "fixture_count": 57,
+  "fixture_count": 58,
   "fixture_path": "src/prompts/_dry_run_fixtures.yaml",
   "generated_at_utc": "",
   "iterations": 3,
@@ -628,6 +628,20 @@
       "schema_version": "1.0",
       "total_tokens": 1804
     },
+    "report_vs/doc_map/scope_selector": {
+      "estimated_cost_usd": 0.000571,
+      "expected_browser_attempts": 0,
+      "expected_ocr_calls": 0,
+      "expected_output_tokens": 1100,
+      "expected_tool_calls": 0,
+      "family": "report",
+      "input_tokens": 210,
+      "model": "gpt-6-luna",
+      "namespace": "report_vs/doc_map/scope_selector",
+      "runtime_ms": 1.3371,
+      "schema_version": "1.0",
+      "total_tokens": 1310
+    },
     "report_vs/evidence_packs/findings": {
       "estimated_cost_usd": 0.00068,
       "expected_browser_attempts": 0,
@@ -853,46 +867,46 @@
       "total_tokens": 920
     },
     "report_vs/validate/visual_claim_correction": {
-      "estimated_cost_usd": 0.000356,
+      "estimated_cost_usd": 0.000367,
       "expected_browser_attempts": 0,
       "expected_ocr_calls": 0,
       "expected_output_tokens": 380,
       "expected_tool_calls": 0,
       "family": "validation",
-      "input_tokens": 1663,
+      "input_tokens": 1770,
       "model": "gpt-6-luna",
       "namespace": "report_vs/validate/visual_claim_correction",
       "runtime_ms": 1.0705,
       "schema_version": "1.0",
-      "total_tokens": 2043
+      "total_tokens": 2150
     },
     "report_vs/validate/visual_claim_verification": {
-      "estimated_cost_usd": 0.00048,
+      "estimated_cost_usd": 0.000489,
       "expected_browser_attempts": 0,
       "expected_ocr_calls": 0,
       "expected_output_tokens": 380,
       "expected_tool_calls": 0,
       "family": "validation",
-      "input_tokens": 2896,
+      "input_tokens": 2991,
       "model": "gpt-6-luna",
       "namespace": "report_vs/validate/visual_claim_verification",
       "runtime_ms": 1.0452,
       "schema_version": "1.0",
-      "total_tokens": 3276
+      "total_tokens": 3371
     },
     "report_vs/validate/visual_source_comparison": {
-      "estimated_cost_usd": 0.000259,
+      "estimated_cost_usd": 0.000268,
       "expected_browser_attempts": 0,
       "expected_ocr_calls": 0,
       "expected_output_tokens": 380,
       "expected_tool_calls": 0,
       "family": "validation",
-      "input_tokens": 691,
+      "input_tokens": 780,
       "model": "gpt-6-luna",
       "namespace": "report_vs/validate/visual_source_comparison",
       "runtime_ms": 1.1843,
       "schema_version": "1.0",
-      "total_tokens": 1071
+      "total_tokens": 1160
     },
     "report_vs/validate/visual_source_reading": {
       "estimated_cost_usd": 0.000245,
@@ -911,16 +925,16 @@
   },
   "schema_version": "1.0",
   "totals": {
-    "estimated_cost_usd": 0.028247,
+    "estimated_cost_usd": 0.028847,
     "expected_browser_attempts": 7,
     "expected_ocr_calls": 1,
-    "expected_output_tokens": 38096,
+    "expected_output_tokens": 39196,
     "expected_tool_calls": 0,
     "family": "totals",
-    "input_tokens": 91986,
-    "namespace_count": 57,
+    "input_tokens": 92487,
+    "namespace_count": 58,
     "runtime_ms": 50.5913,
     "schema_version": "1.0",
-    "total_tokens": 130082
+    "total_tokens": 131683
   }
 }

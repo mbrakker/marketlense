@@ -12,6 +12,12 @@ text: |
   retain, correct, substantially rewrite, or replace the original conclusion.
   Preserve all material values, labels, units, cohorts, denominators,
   comparisons, geography, periods, status qualifiers and uncertainty.
+  When multiple pages are supplied, consider whether a study-methodology page
+  qualifies the specific finding. If the pages establish that it describes
+  the same study, preserve its material population and fieldwork period; do not
+  claim those details are unstated merely because they are absent from the
+  chart page. Do not transfer a population, period, denominator or other
+  qualifier from a different or ambiguously related study.
   A wrong original category-to-value relationship is not a reason to omit an
   otherwise clear and material source measure: correct rather than discard
   the relationship when the source independently establishes it. Do not retain

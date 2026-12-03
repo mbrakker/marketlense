@@ -1,0 +1,6 @@
+text: |
+  From these existing sections, choose at most two distinct IDs likely to lead
+  to report-wide methodology or scope. Choose none if no section is promising.
+  Copy IDs exactly. Return only JSON with a section_ids array.
+  Sections: {{ sections_json }}
+

@@ -12,6 +12,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Sequence
 
+from src.contracts.docpacks import DocMapSection
 from src.contracts.run_budget import RunBudget
 from src.contracts.verified_claims import (
     VisualClaimEvaluationResponse,
@@ -20,6 +21,7 @@ from src.contracts.verified_claims import (
     visual_fact_comparison_content,
 )
 from src.generators.artifact_normalization import bind_artifact_evidence_spans
+from src.generators.docmap_scope_selector import select_scope_sections
 from src.generators.verified_claims_recovery import (
     build_verified_claims_shadow_request,
     candidate_roster_digest,
@@ -108,7 +110,6 @@ def build_visual_authority_admitter(
 ):
     """Build the explicit canary callback consumed by artifact generation."""
 
-    del doc_map
     source_identity = str(config.source_identity or "").strip()
     if not source_identity or not source_pdf_sha256(source_identity):
         raise AppError(
@@ -126,8 +127,11 @@ def build_visual_authority_admitter(
     output_dir = str(
         config.output_dir or default_visual_authority_output_dir(default_output_dir)
     )
+    navigation_map = deepcopy(dict(doc_map))
+    selected_context_section_ids: tuple[str, ...] | None = None
 
     def admit(candidates: Sequence[Mapping[str, Any]]) -> VisualAuthorityAdmission:
+        nonlocal selected_context_section_ids
         evaluation_candidates = [
             deepcopy(dict(candidate))
             for candidate in candidates
@@ -306,17 +310,50 @@ def build_visual_authority_admitter(
             evidence_packs=(visual_evidence),
         )
         evaluation_candidates = _canonical_candidate_roster(evaluation_candidates)
+        sections = (
+            [
+                DocMapSection(
+                    id=str(section.get("id") or "").strip(),
+                    title=str(section.get("title") or "").strip(),
+                    summary="",
+                    pages=[
+                        page
+                        for page in section["pages"]
+                        if isinstance(page, int) and not isinstance(page, bool)
+                    ]
+                    if isinstance(section.get("pages"), list)
+                    else [],
+                )
+                for section in navigation_map.get("sections", [])
+                if isinstance(section, Mapping)
+                and str(section.get("id") or "").strip()
+                and str(section.get("title") or "").strip()
+            ]
+            if isinstance(navigation_map.get("sections"), list)
+            else []
+        )
+        context_section_ids: Sequence[str] = ()
+        if sections and evaluation_candidates:
+            if selected_context_section_ids is None:
+                client = (
+                    config.dependencies or VerifiedClaimsVisualDependencies.default()
+                )
+                selected_context_section_ids = select_scope_sections(
+                    sections, settings, ctx, openai_client=client, run_budget=run_budget
+                ).section_ids
+            context_section_ids = selected_context_section_ids
         request, _audit = build_verified_claims_shadow_request(
             source_identity=source_identity,
             pdf_path=resolved_pdf_path,
             output_dir=output_dir,
             report_name=report_name,
-            evidence_packs=visual_evidence,
+            evidence_packs={**visual_evidence, "doc_map": navigation_map},
             shortlisted_insights=evaluation_candidates,
             ctx=ctx,
             dpi=config.dpi,
             recovery_enabled=config.recovery_enabled,
             recovery_limit=config.recovery_limit,
+            context_section_ids=context_section_ids,
         )
         request = replace(
             request,

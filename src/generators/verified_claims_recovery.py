@@ -235,6 +235,66 @@ def _physical_pages_for_reference(
     return list(dict.fromkeys(printed or exact))
 
 
+def context_pages_for_sections(
+    *, context: Mapping[str, Any], section_ids: Sequence[str], limit: int = 2
+) -> list[dict[str, Any]]:
+    """Resolve selected navigation headings to provisional PDF pages only."""
+
+    identity = str(context.get("source_identity") or "").strip()
+    doc_map = context.get("doc_map")
+    pages = context.get("pages")
+    if (
+        not context.get("available")
+        or not source_pdf_sha256(identity)
+        or not isinstance(doc_map, Mapping)
+        or not isinstance(pages, list)
+        or limit <= 0
+    ):
+        return []
+    sections = doc_map.get("sections")
+    if not isinstance(sections, list):
+        return []
+    output: list[dict[str, Any]] = []
+    seen: set[int] = set()
+    for selected_id in section_ids:
+        matches = [
+            section
+            for section in sections
+            if isinstance(section, Mapping) and section.get("id") == selected_id
+        ]
+        if len(matches) != 1:
+            continue
+        references = matches[0].get("pages")
+        if not isinstance(references, list) or not references:
+            continue
+        reference = references[0]
+        if type(reference) is not int or reference <= 0:
+            continue
+        physical = [
+            _page_number(page)
+            for page in pages
+            if _page_number(page) > 0
+            and _has_printed_page_label(_page_text(page), reference)
+        ]
+        if len(set(physical) - seen) > limit - len(output):
+            continue
+        for page in physical:
+            if page in seen:
+                continue
+            seen.add(page)
+            output.append(
+                {
+                    "physical_page": page,
+                    "source_identity": identity,
+                    "kind": "context",
+                    "reason": "model_selected_navigation",
+                }
+            )
+            if len(output) >= limit:
+                return output
+    return output
+
+
 def recovery_candidates_for_claim(
     *, context: Mapping[str, Any], claim: Mapping[str, Any], limit: int = 3
 ) -> list[dict[str, Any]]:
@@ -468,6 +528,7 @@ def build_verified_claims_shadow_request(
     dpi: int = 216,
     recovery_enabled: bool = False,
     recovery_limit: int = 3,
+    context_section_ids: Sequence[str] = (),
 ) -> tuple[VisualClaimEvaluationRequest, dict[str, Any]]:
     """Build an explicit shadow request without mutating report artifacts.
 
@@ -480,14 +541,14 @@ def build_verified_claims_shadow_request(
     claims = [dict(item) for item in shortlisted_insights if isinstance(item, Mapping)]
     context: dict[str, Any] = {"available": False, "reason": "recovery_disabled"}
     recovery_candidates: dict[str, list[dict[str, Any]]] = {}
-    if recovery_enabled is True:
+    if recovery_enabled is True or context_section_ids:
         context = load_verified_claims_recovery_context(
             source_identity=source_identity,
             pdf_path=pdf_path,
             evidence_packs=evidence_packs,
             ctx=ctx,
         )
-        if context.get("available"):
+        if context.get("available") and recovery_enabled is True:
             for claim in claims:
                 candidate_id = str(
                     claim.get("candidate_id") or claim.get("id") or ""
@@ -503,6 +564,18 @@ def build_verified_claims_shadow_request(
                 )
                 if candidates:
                     recovery_candidates[candidate_id] = candidates
+        if context.get("available") and context_section_ids:
+            context_pages = context_pages_for_sections(
+                context=context, section_ids=context_section_ids
+            )
+            for claim in claims:
+                candidate_id = str(
+                    claim.get("candidate_id") or claim.get("id") or ""
+                ).strip()
+                if candidate_id and context_pages:
+                    recovery_candidates.setdefault(candidate_id, []).extend(
+                        deepcopy(context_pages)
+                    )
     request = VisualClaimEvaluationRequest(
         schema_version=VERIFIED_CLAIMS_VISUAL_SCHEMA_VERSION,
         pdf_path=pdf_path,
@@ -535,6 +608,7 @@ def build_verified_claims_shadow_request(
 __all__ = [
     "build_verified_claims_shadow_request",
     "candidate_roster_digest",
+    "context_pages_for_sections",
     "load_verified_claims_recovery_context",
     "page_is_likely_divider",
     "recovery_candidates_for_claim",

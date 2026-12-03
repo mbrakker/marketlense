@@ -2681,12 +2681,54 @@ proposed fact (six calls, $0.008205); another independently produced the October
 2025 survey context and passed first-attempt visual admission (six calls,
 $0.008991). The inputs were manually bound for this experiment, not discovered
 by production, and stochastic outcomes do not prove reliability. The first
-run also exposed that an explained contradiction immediately ended correction,
+comparison identified two real discrepancies: the corrected claim said 18+
+while the methodology says over age 18, and an interview-related distinction
+was not established by the source reading. It also exposed that an explained
+contradiction immediately ended correction,
 unlike an unresolved comparison. The existing bounded second correction now
 receives either explanation and must pass both independent checks again;
-repeated contradiction still fails closed. The successful live replay did not
-exercise that retry. Automatic location of relevant methodology pages remains
-unimplemented, as does end-to-end acceptance.
+repeated contradiction still fails closed. A subsequent controlled replay used
+the exact six retained first-attempt responses, including the real contradicted
+comparison, followed by four live calls for the second correction and its
+independent checks. It admitted the corrected category mapping with the
+source's over-age-18 population and October 2025 survey context; inspection of
+the two original pages supports those statements. The live retry cost $0.005858
+(36,451 input and 4,427 output tokens). This is one targeted replay, not an
+end-to-end acceptance.
+
+A bounded model-owned DocMap selector now identifies possible report-wide
+methodology sections as navigation only. Printed labels are resolved against
+the hash-checked PDF; ambiguous matches remain provisional and are inspected
+as separate full pages, not promoted as evidence. In Capgemini the selector
+chose `research-methodology`; printed label 64 matched both the contents page
+and physical page 64, so both were inspected. An initial automatic replay
+admitted a fact that omitted material survey scope despite inspecting page 64.
+After explicitly requiring cross-page applicability checks without transferring
+unrelated populations or item-level denominators, a second automatic replay
+retained the October 2025 survey, consumers over age 18, and 12-country scope;
+its supporting pages were 13 and 64, not the contents page. Original-page
+inspection confirmed the reported category mapping and scope. This replay
+cost $0.011388 (65,824 input and 9,611 output tokens). A separate Activate
+navigation and visual replay selected no report-wide methodology section and
+verified the original page-9 multitasking finding, including the 2016 U.S.
+18+ cohort and seven-day averaging; it cost $0.008889. These are individual
+provider-backed component experiments, not report-level or generalization
+acceptance. A controlled same-PDF negative test additionally supplied an
+unrelated e-commerce page alongside Activate's media-use chart. The verified
+fact cited only physical page 9, retained its U.S. 2016, age-18+ and seven-day
+scope, and did not transfer the unrelated study's 2017 context or sample; this
+test cost $0.014488 (78,377 input and 13,303 output tokens). The printed-label
+resolver abstains if labels are absent or there
+are more ambiguous physical matches than the inspection limit; image-only and
+unconventional methodology locations remain a coverage limitation.
+
+Adding the navigation prompt and cross-page instructions increased the dry-run
+fixture corpus from 130,082 to 131,683 tokens and estimated $0.028247 to
+$0.028847. The repository generator refreshed the
+baseline for the new prompt namespace and intentional source-scope checks;
+regression thresholds, fixtures for existing namespaces and pricing are
+unchanged. A live locator attempt also revealed an invalid provider schema
+name; its corrected name and budget forwarding are covered by regressions.
 
 Separately, a retained-input comparator experiment hit a provider `length`
 finish at 2,048 output tokens; the visual source-reading and comparison

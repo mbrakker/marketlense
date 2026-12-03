@@ -48,6 +48,7 @@ SOURCE_COMPARISON_NAMESPACE = "report_vs/validate/visual_source_comparison"
 _CORRECTION_STATUSES = frozenset({"corrected", "unresolved", "failed"})
 _VERIFICATION_OUTCOMES = frozenset({"verified", "rejected", "unresolved"})
 _MAX_RECOVERY_PAGES_PER_CLAIM = 3
+_MAX_CONTEXT_PAGES_PER_CLAIM = 2
 _PDF_SHA256_PATTERN = re.compile(
     r"(?:^|[|,; ])pdf-sha256[:=]([0-9a-f]{64})(?:$|[|,; ])", re.I
 )
@@ -392,10 +393,9 @@ def _recovery_candidates(
 
     if getattr(request, "recovery_enabled", False) is not True:
         return []
-    if _text(claim.get("_visual_replacement_policy")) != (
+    replacement_allowed = _text(claim.get("_visual_replacement_policy")) == (
         "report_level_replacement_allowed"
-    ):
-        return []
+    )
     candidate_id = _candidate_id(claim)
     raw_by_id = getattr(request, "recovery_candidates", {})
     raw_candidates = (
@@ -409,10 +409,15 @@ def _recovery_candidates(
     for raw in raw_candidates:
         if not isinstance(raw, Mapping):
             continue
+        is_context = raw.get("kind") == "context"
+        if not replacement_allowed and not is_context:
+            continue
         page = _positive_int(raw.get("physical_page") or raw.get("page"))
         if page is None or page in original_pages or page in seen_pages:
             continue
         candidate_identity = _text(raw.get("source_identity"))
+        if is_context and candidate_identity != _text(request.source_identity):
+            continue
         if candidate_identity and candidate_identity != _text(request.source_identity):
             continue
         seen_pages.add(page)
@@ -423,7 +428,12 @@ def _recovery_candidates(
             _positive_int(item.get("physical_page") or item.get("page")) or 0,
         )
     )
-    return accepted[:_MAX_RECOVERY_PAGES_PER_CLAIM]
+    recovery = [item for item in accepted if item.get("kind") != "context"]
+    context = [item for item in accepted if item.get("kind") == "context"]
+    return [
+        *recovery[:_MAX_RECOVERY_PAGES_PER_CLAIM],
+        *context[:_MAX_CONTEXT_PAGES_PER_CLAIM],
+    ]
 
 
 def _recovery_prompt_sources(candidates: list[dict[str, Any]]) -> list[dict[str, Any]]:

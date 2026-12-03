@@ -8,6 +8,12 @@ text: |
   footnotes, population, denominator, geography, period and forecast/observed
   status.
 
+  Consider all supplied pages together. When an inspected methodology page
+  establishes the population or fieldwork period for the specific study behind
+  the finding, a material omission or a claim that those details are unstated
+  requires correction. Do not assume the same methodology applies to unrelated
+  studies, or transfer a survey sample as an unstated item-level denominator.
+
   {% if assess_source_reading | default(true) %}
   The independent_source_reading in the source context was produced without
   the claim, but it can be incomplete or mistaken. Check it and the corrected

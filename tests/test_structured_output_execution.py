@@ -1,11 +1,45 @@
 import json
 
+import pytest
+
 from src.contracts.openai import OpenAIFileSearchResult
-from src.generators.structured_output_execution import shared_retrieval_context_json
+from src.contracts.run_budget import RunBudget
+from src.generators.structured_output_execution import (
+    invoke_structured_output_model,
+    shared_retrieval_context_json,
+)
+from src.utils.errors import AppError
+
+
+def test_vector_retrieval_does_not_silently_drop_run_budget():
+    budget = RunBudget(
+        schema_version="1.0", run_id="r", publisher_name="p", max_calls=5
+    )
+    with pytest.raises(AppError) as caught:
+        invoke_structured_output_model(
+            openai_client=None,
+            prompt_bundle=None,
+            settings=None,
+            ctx=None,
+            vector_store_id="store",
+            report_id="",
+            artifact_family="",
+            stage="",
+            publisher_name="",
+            report_name="",
+            source_url="",
+            output_schema={},
+            output_schema_identity="schema",
+            repair_attempt=0,
+            run_budget=budget,
+        )
+    assert caught.value.code == "structured_output_vector_budget_unsupported"
 
 
 def test_shared_retrieval_context_deduplicates_queries_across_results() -> None:
-    queries = [f"search query {index} with report-specific detail" for index in range(6)]
+    queries = [
+        f"search query {index} with report-specific detail" for index in range(6)
+    ]
     results = [
         OpenAIFileSearchResult(
             schema_version="1.0",
