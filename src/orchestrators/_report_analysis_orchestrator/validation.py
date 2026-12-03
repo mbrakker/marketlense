@@ -2441,6 +2441,63 @@ def _unchanged_candidate_claim_issues(
         or facts != candidate.get("verified_facts")
     ):
         return []
+    selected: List[ValidationIssue] = []
+    fact_ids = [
+        str(fact.get("fact_id") or "").strip()
+        for fact in facts
+        if isinstance(fact, dict)
+    ]
+    old_insights = promoted.get("insights_final")
+    new_insights = candidate.get("insights_final")
+    if isinstance(old_insights, list) and isinstance(new_insights, list):
+        for issue in issues:
+            if issue.rule_id != "grounding" or str(issue.severity).lower() != "error":
+                continue
+            for leaf in ("so_what", "now_what"):
+                matches = [
+                    item
+                    for item in old_insights
+                    if isinstance(item, dict)
+                    and str(item.get("id") or "").strip()
+                    and issue.affected_section == f"insights:{item['id']}.{leaf}"
+                    and issue.entity_id == f"insight:{item['id']}:{leaf}"
+                ]
+                if len(matches) != 1:
+                    continue
+                old_item = matches[0]
+                new_matches = [
+                    item
+                    for item in new_insights
+                    if isinstance(item, dict) and item.get("id") == old_item["id"]
+                ]
+                evidence_ids = set(
+                    old_item.get("evidence_ids") or [old_item.get("evidence_id")]
+                )
+                issue_ids = set(issue.evidence_ids)
+                if (
+                    len(new_matches) == 1
+                    and old_item == new_matches[0]
+                    and evidence_ids
+                    and old_item.get("evidence_id") in evidence_ids
+                    and issue_ids
+                    and issue_ids <= evidence_ids
+                    and all(
+                        isinstance(evidence_id, str)
+                        and evidence_id.startswith("verified-fact:")
+                        and fact_ids.count(evidence_id.removeprefix("verified-fact:"))
+                        == 1
+                        and any(
+                            isinstance(fact, dict)
+                            and fact.get("fact_id")
+                            == evidence_id.removeprefix("verified-fact:")
+                            and str(fact.get("source_identity") or "").strip()
+                            for fact in facts
+                        )
+                        for evidence_id in evidence_ids
+                    )
+                ):
+                    selected.append(issue)
+                break
     try:
         old_claims = soft_copy_claim_provenance_from_payload(
             promoted.get("soft_copy_claim_provenance")
@@ -2449,8 +2506,7 @@ def _unchanged_candidate_claim_issues(
             candidate.get("soft_copy_claim_provenance")
         )
     except (AppError, TypeError, ValueError):
-        return []
-    selected = []
+        return selected
     for issue in issues:
         entity = str(issue.entity_id or "").strip()
         section = str(issue.affected_section or "").strip()

@@ -29,7 +29,10 @@ from src.contracts.regeneration import (
     RegenerationPlan,
     RegenerationTarget,
 )
-from src.contracts.report_analysis import AnalysisStorePackRequest
+from src.contracts.report_analysis import (
+    AnalysisGenerationReadRequest,
+    AnalysisStorePackRequest,
+)
 from src.contracts.report_artifacts import artifact_registry_from_payload
 from src.contracts.report_generation import (
     ReportAnalysisState,
@@ -96,7 +99,7 @@ from src.orchestrators._report_analysis_orchestrator.validation import (
 )
 from src.orchestrators.analytics_projection_orchestrator import run_analytics_projection
 from src.orchestrators.report_analysis_orchestrator import run_report_analysis
-from src.services import prompt_service
+from src.services import prompt_service, report_analysis_store_service
 from src.services.file_service import (
     file_stat,
     read_pipeline_checkpoint,
@@ -2204,6 +2207,18 @@ def _resume_from_checkpoint_stage(
                     LATEST_SAFE_RESTART_STAGE,
                 ],
             },
+        )
+    if stage_name in {STAGE_SOURCE_PREPARED, STAGE_SELECTION_COMPLETE} and (
+        stop_after_stage != STAGE_SELECTION_COMPLETE
+    ):
+        report_analysis_store_service.validate_generation_path(
+            AnalysisGenerationReadRequest(
+                schema_version="1.0",
+                output_dir=runtime.settings.output_dir,
+                report_id=ReportId(runtime.file.file_id),
+                report_slug=runtime.report_name,
+            ),
+            runtime.ctx,
         )
     if require_artifact_lineage:
         _read_validated_checkpoint(

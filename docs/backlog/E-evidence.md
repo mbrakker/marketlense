@@ -2506,6 +2506,29 @@ resolved separately from the persisted-family inventory. Hosted CI also found
 that authoring after coverage repair could overwrite a field preserved by a
 scoped patch. Authoring now precedes coverage repair, preserving its changes.
 The affected materialization, scoped-repair and generation tests passed.
+The subsequent fresh, isolated Activate and Capgemini run at `8779b104`
+produced no publication-ready report: 711 provider calls, 6,218,056 input
+and 922,096 output tokens, estimated $0.988850 and 4,680.101 seconds in
+aggregate. Activate failed after 564 calls ($0.651467; 3,236.472 seconds):
+its first summary repair exposed grounding issues on two unchanged insights,
+but their feedback was not passed to the next repair. Capgemini failed after
+147 calls ($0.337383; 1,443.629 seconds): its first editorial repair passed
+candidate validation, but atomic promotion rejected an overlong Windows path.
+The retained results are under `C:\vd868c\focused-acceptance\fr-g0vc_epl`;
+no WordPress writes were made. These are failed end-to-end outcomes, not
+evidence of a successful report or improved first-pass rate.
+
+The targeted corrections retain grounding errors from a rolled-back candidate
+only for an unchanged, uniquely identified insight with unchanged canonical
+facts and matching evidence bindings; independent validation and atomic
+promotion still apply to the next candidate. Resume paths now preflight the
+existing generation-path constraint before expensive analysis, rather than
+discovering it during promotion. A shorter isolated output root is still
+required for the Windows acceptance run. The Activate source's physical PDF
+page 23 supports the assistant-layer and hardware-commoditisation context;
+the merits of individual editorial interpretations remain subject to the
+independent semantic validator. Current-SHA end-to-end acceptance remains
+unproven until both reports are rerun and their final outputs reviewed.
 The cross-report Capgemini component replay used eight retained insights and
 their canonical verified facts, allowing both implication and action to change
 without reviewer-specific feedback. In practice only the eight implications

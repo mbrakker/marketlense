@@ -75,6 +75,76 @@ def _issue(section):
     )
 
 
+def test_unchanged_failed_insight_is_carried_to_scoped_repair_plan():
+    artifacts = _case()
+    artifacts["verified_facts"] = [{"fact_id": "fact-1", "source_identity": "source-a"}]
+    artifacts["insights_final"] = [
+        {
+            "id": "i1",
+            "text": "Supported finding.",
+            "so_what": "Conditional interpretation.",
+            "evidence_id": "verified-fact:fact-1",
+            "evidence_ids": ["verified-fact:fact-1"],
+            "pages": [3],
+        }
+    ]
+    issue = ValidationIssue(
+        message="Interpretation may overstate the evidence.",
+        severity="error",
+        affected_section="insights:i1.so_what",
+        rule_id="grounding",
+        entity_id="insight:i1:so_what",
+        evidence_ids=["verified-fact:fact-1"],
+        entailment_outcome="not_established",
+    )
+    issues = _unchanged_candidate_claim_issues(artifacts, deepcopy(artifacts), [issue])
+    assert issues == [issue]
+    plan = _build_regeneration_plan(
+        issues=issues,
+        artifacts=artifacts,
+        broad_retry_available=False,
+        verified_mode=True,
+    )
+    assert [path for target in plan.targets for path in target.allowed_paths] == [
+        "insights_final[item=i1].so_what"
+    ]
+
+
+@pytest.mark.parametrize("mutation", ["text", "evidence", "fact", "entity"])
+def test_changed_or_ambiguous_insight_failure_is_not_carried_forward(mutation):
+    artifacts = _case()
+    artifacts["verified_facts"] = [{"fact_id": "fact-1", "source_identity": "source-a"}]
+    artifacts["insights_final"] = [
+        {
+            "id": "i1",
+            "text": "Finding.",
+            "so_what": "Interpretation.",
+            "evidence_id": "verified-fact:fact-1",
+            "evidence_ids": ["verified-fact:fact-1"],
+            "pages": [3],
+        }
+    ]
+    issue = ValidationIssue(
+        message="Unsupported interpretation.",
+        severity="error",
+        affected_section="insights:i1.so_what",
+        rule_id="grounding",
+        entity_id="insight:i1:so_what",
+        evidence_ids=["verified-fact:fact-1"],
+        entailment_outcome="not_established",
+    )
+    candidate = deepcopy(artifacts)
+    if mutation == "text":
+        candidate["insights_final"][0]["so_what"] = "Changed."
+    elif mutation == "evidence":
+        candidate["insights_final"][0]["pages"] = [4]
+    elif mutation == "fact":
+        candidate["verified_facts"][0]["source_identity"] = "source-b"
+    else:
+        issue = replace(issue, entity_id="insight:other:so_what")
+    assert _unchanged_candidate_claim_issues(artifacts, candidate, [issue]) == []
+
+
 def test_duplicate_surface_findings_route_to_both_exact_claim_paths():
     artifacts = _case()
     issues = _unchanged_candidate_claim_issues(

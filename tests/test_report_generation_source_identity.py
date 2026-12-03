@@ -174,6 +174,33 @@ def test_fresh_generation_rejects_unsafe_generation_path_before_source_work(
     assert not output.exists()
 
 
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows path budget")
+@pytest.mark.parametrize("resume_stage", ["source_prepared", "selection_complete"])
+def test_resumed_analysis_rejects_unsafe_generation_path_before_checkpoint_work(
+    tmp_path, ingest_settings, resume_stage
+):
+    output = tmp_path / ("x" * max(1, 150 - len(str(tmp_path.resolve())) - 1))
+    file = DriveFile(
+        schema_version="1.0",
+        file_id="report",
+        name="report.pdf",
+        modified_time=None,
+        md5_checksum="content-md5",
+    )
+    ctx = RunContext(schema_version="1.0", run_id="r", task_id="t", span_id="s")
+    with pytest.raises(AppError) as exc:
+        run_report_generation(
+            file,
+            "missing-source.pdf",
+            replace(ingest_settings, output_dir=str(output)),
+            "content-md5",
+            ctx,
+            resume_from_stage=resume_stage,
+        )
+    assert exc.value.code == "analysis_generation_path_too_long"
+    assert not output.exists()
+
+
 def test_runtime_source_identity_uses_verified_admission_context_when_store_is_empty(
     ingest_settings,
 ) -> None:
