@@ -93,6 +93,54 @@ def test_prepare_prompt_bundle_loads_renders_and_resolves_model(
     assert_no_defaulted_required_fields(bundle)
 
 
+def test_grounding_policy_variant_reuses_prompt_with_distinct_execution_identity() -> (
+    None
+):
+    settings = SimpleNamespace(
+        openai_model="gpt-default",
+        openai_models={
+            "report_vs/validate/grounding": "gpt-6-luna",
+            "report_vs/validate/grounding/verified": "gpt-6-astra",
+        },
+        llm_execution_policies={
+            "report_vs/validate/grounding": {
+                "model": "gpt-6-luna",
+                "provider": "openai",
+                "reasoning_effort": "medium",
+            },
+            "report_vs/validate/grounding/verified": {
+                "model": "gpt-6-astra",
+                "provider": "openai",
+                "reasoning_effort": "high",
+            },
+        },
+    )
+    client = RecordingPromptClient()
+    common = {
+        "namespace": "report_vs/validate/grounding",
+        "settings": settings,
+        "ctx": _ctx(),
+        "prompt_client": client,
+        "system_variables": {"topic": "market"},
+        "user_variables": {"audience": "analyst"},
+    }
+    legacy = prepare_prompt_bundle(**common)
+    verified = prepare_prompt_bundle(
+        **common, policy_namespace="report_vs/validate/grounding/verified"
+    )
+
+    assert legacy.resolved_model == "gpt-6-luna"
+    assert verified.resolved_model == "gpt-6-astra"
+    assert all(
+        request.namespace == "report_vs/validate/grounding"
+        for request, _ctx_value in client.load_requests
+    )
+    assert legacy.prompt_content_hash == verified.prompt_content_hash
+    assert legacy.execution_identity.execution_identity != (
+        verified.execution_identity.execution_identity
+    )
+
+
 def test_prepare_prompt_bundle_forwards_reload_flags() -> None:
     prompt_client = RecordingPromptClient()
     settings = SimpleNamespace(openai_model="gpt-default", openai_models={})

@@ -177,11 +177,14 @@ def record_usage_accounting(
             ),
             publisher_id=str(ctx.publisher_id or "").strip(),
             model_policy_namespace=str(
-                getattr(source, "model_policy_namespace", "") or prompt_namespace
+                getattr(source, "model_policy_namespace", "")
+                or getattr(source, "execution_policy_source", "")
+                or prompt_namespace
             ),
             policy_namespace=str(
                 getattr(source, "policy_namespace", "")
                 or getattr(source, "model_policy_namespace", "")
+                or getattr(source, "execution_policy_source", "")
                 or prompt_namespace
             ),
             semantic_task=(
@@ -252,9 +255,7 @@ def record_usage_accounting(
                 ),
                 **(
                     {
-                        "file_search_call_count": max(
-                            0, int(file_search_call_count)
-                        ),
+                        "file_search_call_count": max(0, int(file_search_call_count)),
                         "vector_store_id": str(vector_store_id or "").strip(),
                     }
                     if file_search_call_count is not None
@@ -272,9 +273,7 @@ def record_usage_accounting(
                         ),
                         "limiter_wait_ms": provider_timing.limiter_wait_ms,
                         "in_flight_wait_ms": provider_timing.in_flight_wait_ms,
-                        "rate_spacing_wait_ms": (
-                            provider_timing.rate_spacing_wait_ms
-                        ),
+                        "rate_spacing_wait_ms": (provider_timing.rate_spacing_wait_ms),
                     }
                     if provider_timing is not None
                     else {}

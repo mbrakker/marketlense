@@ -30,6 +30,71 @@ from tests.test_verified_facts_validation_authority import (
 )
 
 
+def test_grounding_mode_is_available_to_shared_prompt_without_changing_legacy():
+    batch = [({"public_factual_items": [], "retained_claims_to_ground": []}, [])]
+    verified = _grounding_batch_prompt_variables(
+        batch, evidence_texts=[], authority_policy="verified", verified_mode=True
+    )[0]
+    legacy = _grounding_batch_prompt_variables(
+        batch, evidence_texts=[], authority_policy="legacy", verified_mode=False
+    )[0]
+    assert verified["verified_mode"] == "true"
+    assert legacy["verified_mode"] == ""
+
+
+def test_verified_prompt_deduplicates_only_identical_evidence_with_all_pages():
+    shared = {
+        "evidence_id": "verified-fact:fact-1",
+        "text_hash": "hash-a",
+        "source_pack": "verified_facts",
+        "text": "The complete source-backed fact.",
+    }
+    refs = [
+        {**shared, "page": None},
+        {**shared, "page": 2},
+        {**shared, "page": 4},
+        {**shared, "page": 5, "text": "A distinct source excerpt."},
+        {**shared, "page": 6, "evidence_id": "verified-fact:fact-2"},
+        {**shared, "page": 7, "text_hash": ""},
+        {**shared, "page": 8, "source_identity": "different-source"},
+    ]
+    original = {
+        "public_factual_items": [],
+        "retained_claims_to_ground": [
+            {"item_id": "claim-1", "retained_evidence": refs}
+        ],
+        "canonical_verified_facts": {
+            "fact-1": {"statement": "Complete fact."},
+            "fact-2": {"statement": "Another complete fact."},
+        },
+    }
+    before = deepcopy(original)
+    variables = _grounding_batch_prompt_variables(
+        [(original, [])],
+        evidence_texts=[],
+        authority_policy="verified",
+        verified_mode=True,
+    )[0]
+    rendered = json.loads(variables["report_json"])
+    evidence = rendered["retained_claims_to_ground"][0]["retained_evidence"]
+    assert evidence == [
+        {**shared, "pages": [None, 2, 4]},
+        {**shared, "page": 5, "text": "A distinct source excerpt."},
+        {**shared, "page": 6, "evidence_id": "verified-fact:fact-2"},
+        {**shared, "page": 7, "text_hash": ""},
+        {**shared, "page": 8, "source_identity": "different-source"},
+    ]
+    assert rendered["canonical_verified_facts"] == original["canonical_verified_facts"]
+    assert original == before
+    legacy = _grounding_batch_prompt_variables(
+        [(original, [])],
+        evidence_texts=[],
+        authority_policy="legacy",
+        verified_mode=False,
+    )[0]
+    assert json.loads(legacy["report_json"]) == original
+
+
 def test_verified_batch_keeps_insight_copy_context_without_changing_authority():
     fact = _fact()
     insight = _insight(metric=fact["metric"])
@@ -48,8 +113,7 @@ def test_verified_batch_keeps_insight_copy_context_without_changing_authority():
         validation_mode="verified_facts",
     )
     payload = grounding_payload(request, artifacts, retained_claim_inputs=[])
-    batches = _grounding_batches(payload, [], verified_mode=True)
-    split = _split_grounding_batch(batches[0])
+    split = _split_grounding_batch((payload, []))
     items = [item for batch, _ in split for item in batch["public_factual_items"]]
     recommendation = next(
         item for item in items if item["item_id"].endswith(":now_what")

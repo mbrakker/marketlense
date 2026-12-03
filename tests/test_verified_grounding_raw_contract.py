@@ -14,9 +14,7 @@ from src.generators.validation.grounding import (
     run_grounding_check,
 )
 from src.utils.errors import AppError
-from tests._test_validation_generator._shared import (
-    FakeOpenAI,
-)
+from tests._grounding_batch_provider import BatchScopedGroundingProvider
 from tests._test_validation_generator._shared import (
     FakePromptClient as ValidationFakePromptClient,
 )
@@ -122,10 +120,7 @@ def test_verified_grounding_adapts_raw_single_verdicts_and_derives_negative_proj
         evidence_texts=[],
         evidence_windows=[],
         prompt_client=ValidationFakePromptClient(),
-        openai_client=FakeOpenAI(
-            grounding_payload={"checks": raw_checks},
-            complete_grounding_contract=False,
-        ),
+        openai_client=BatchScopedGroundingProvider(raw_checks),
         ctx=validation_ctx(),
         source_id=source_identity,
         retained_claim_package=package,

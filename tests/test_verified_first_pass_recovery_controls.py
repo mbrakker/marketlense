@@ -331,11 +331,11 @@ def test_verified_grounding_uses_smaller_batches_without_changing_legacy_limits(
     verified_batches = _grounding_batches(payload, semantic_inputs, verified_mode=True)
     legacy_batches = _grounding_batches(payload, semantic_inputs)
 
-    assert [len(inputs) for _payload, inputs in verified_batches] == [2, 1]
+    assert [len(inputs) for _payload, inputs in verified_batches] == [1, 1, 1, 0, 0]
     assert [
         len(batch_payload["public_factual_items"])
         for batch_payload, _inputs in verified_batches
-    ] == [4, 1]
+    ] == [1, 1, 1, 1, 1]
     assert len(legacy_batches) == 1
     assert len(legacy_batches[0][0]["public_factual_items"]) == 5
 

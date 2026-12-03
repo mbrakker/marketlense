@@ -216,6 +216,37 @@ def test_usage_accounting_inherits_complete_validation_attribution_from_context(
     )
 
 
+def test_usage_accounting_preserves_the_resolved_policy_variant(tmp_path) -> None:
+    usage_db = str(tmp_path / "usage.sqlite")
+    record_usage_accounting(
+        ctx=_ctx(),
+        step_name="openai_chat_json",
+        model="gpt-6-astra",
+        input_tokens=10,
+        output_tokens=5,
+        tool_calls=0,
+        cost_ledger_path=str(tmp_path / "ledger.jsonl"),
+        cost_daily_path=str(tmp_path / "daily.json"),
+        model_pricing={"gpt-6-astra": {}},
+        request_id="request-variant",
+        source_request=SimpleNamespace(
+            usage_db_path=usage_db,
+            prompt_namespace="report_vs/validate/grounding",
+            execution_policy_source="report_vs/validate/grounding/verified",
+        ),
+    )
+    with sqlite3.connect(usage_db) as conn:
+        row = conn.execute(
+            "SELECT prompt_namespace, model_policy_namespace, policy_namespace "
+            "FROM llm_usage_events"
+        ).fetchone()
+    assert row == (
+        "report_vs/validate/grounding",
+        "report_vs/validate/grounding/verified",
+        "report_vs/validate/grounding/verified",
+    )
+
+
 def test_usage_accounting_uses_workspace_identity_for_local_validation_run(
     tmp_path,
 ) -> None:

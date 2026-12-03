@@ -1132,6 +1132,58 @@ single-claim Activate grounding comparison using the stronger model still
 accepted the questionable news wording; the root factual-quality gap remains
 open and must not be hidden by that model choice.
 
+The subsequent fixed-input investigation found that model choice alone did not
+resolve the Activate scope error: the same retained claim was accepted by the
+stronger model without a more explicit relationship/negation instruction. With
+that instruction, three independent Astra evaluations rejected the unsupported
+claim while accepting a source-faithful control; a separate Capgemini probe
+accepted the supported composite and rejected three deliberately altered
+relationships. These are small, source-bound probes, not a report-wide quality
+or repeatability result. The candidate routes verified grounding and insight
+analysis to Astra high, keeps normal grounding on its prior policy, and scopes
+verified grounding to smaller batches. It retains complete canonical facts and
+deduplicates only identical repeated evidence text while retaining every page.
+Provider-free estimates for the retained Capgemini and Activate grounding inputs
+fell from 722,714 to 476,505 and from 580,825 to 440,300 tokens respectively;
+these estimates are not measured live savings. The per-run spend limit is raised
+from $6 to $20 because the selected model and batch count can exceed the old
+limit; this is a global bounded default, not an assurance of final report cost.
+The structured-output provider handoff previously ignored that configured run
+limit and retained the request's $6 fallback, including on recovery. It now
+passes the configured limit to that fallback; an explicitly supplied run budget
+remains authoritative, and zero remains a valid stopping limit. This does not
+establish that every other provider route uses the same limit.
+
+The regenerated prompt-fixture baseline changes from 131,683 to 131,684 tokens
+and from $0.028847 to $0.066041 estimated cost; the $0.037194 increase is in
+the insight-analysis fixture. Its grounding fixture exercises the legacy policy,
+so these fixture costs do not measure verified-mode Astra grounding. Thresholds,
+fixtures and pricing were not changed. Until fresh production-path and
+end-to-end evidence is reviewed, the stronger policy is a candidate rather than
+proof of publication readiness or improved overall quality.
+
+A provider-backed replay of the retained Activate grounding inventory through
+the candidate production batch/prompt/validator path returned three
+`not_established` issue records covering two unique public items: the news
+insight text (reported for both retained and public grounding) and the related
+key-figure explanation. Both reproduce the independently audited unsupported
+comparison and blanket subscription-status assertion. The replay used 48
+grounding calls and two structured-output repairs, 514,345 input / 108,355
+output tokens (309,898 cached input), an estimated $7.772118 and 685.54 seconds.
+It supplied an explicit isolated run budget and did not regenerate editorial
+content or publish. It does not independently establish that all other accepted
+claims are source-correct or that automatic repair or a fresh report succeeds.
+An earlier interrupted replay incurred $4.57765 across 24 calls and wrote
+budget-reservation metadata to the default local usage database because its
+experimental harness used the wrong budget path; the corrected replay isolated
+that path. The historical records were not removed.
+
+The CPython 3.12 non-integration suite with a short Windows temp root reported
+9,518 passed and two failures in tests that assume a long root to trigger path
+compaction. The test helper now pads short roots; both cases pass with short and
+normal temp roots, and 86 related tests pass. This is not a claim that the
+post-correction full suite or hosted CI has passed.
+
 The hybrid-discovery implementation routes source-bound provisional findings
 through model selection to the existing visual correction and independent
 verification boundary, without treating flattened-text verdicts as factual

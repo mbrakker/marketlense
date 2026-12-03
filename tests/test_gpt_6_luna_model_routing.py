@@ -23,7 +23,7 @@ def _model_values(value: object, *, path: str = "") -> Iterator[tuple[str, str]]
         yield from _model_values(child, path=child_path)
 
 
-def test_canonical_configuration_routes_every_generative_call_to_gpt_6_luna() -> None:
+def test_canonical_configuration_uses_only_approved_model_routes() -> None:
     config = yaml.safe_load(
         (REPO_ROOT / "src" / "config" / "app.yaml").read_text(encoding="utf-8")
     )
@@ -44,18 +44,30 @@ def test_canonical_configuration_routes_every_generative_call_to_gpt_6_luna() ->
         config["llm_execution_policies"]["claim_embedding/generate"]["dimensions"]
         == 1024
     )
+    astra_routes = {
+        "report_vs/artifacts/insight_analysis",
+        "report_vs/validate/grounding/verified",
+    }
+    assert all(config["openai_models"][name] == "gpt-6-astra" for name in astra_routes)
+    for model_path, model in configured_models.items():
+        if model_path == "workflow_control.concurrency.model":
+            continue
+        if model_path in {
+            f"llm_execution_policies.{route}.model" for route in astra_routes
+        }:
+            assert model == "gpt-6-astra"
+        else:
+            assert model in {LUNA_MODEL, OPENROUTER_LUNA_MODEL, EMBEDDING_MODEL}
     assert all(
-        model in {LUNA_MODEL, OPENROUTER_LUNA_MODEL, EMBEDDING_MODEL}
-        for model_path, model in configured_models.items()
-        if model_path != "workflow_control.concurrency.model"
-    )
-    assert all(
-        policy["model"] == LUNA_MODEL and policy["pricing_key"] == LUNA_MODEL
+        policy["model"] == ("gpt-6-astra" if name in astra_routes else LUNA_MODEL)
+        and policy["pricing_key"]
+        == ("gpt-6-astra" if name in astra_routes else LUNA_MODEL)
         for name, policy in config["llm_execution_policies"].items()
         if name != "claim_embedding/generate"
     )
     assert pricing[LUNA_MODEL].get("disposition", "priced") == "priced"
     assert pricing[OPENROUTER_LUNA_MODEL]["disposition"] == "enabled"
+    assert pricing["gpt-6-astra"].get("disposition", "priced") == "priced"
     for key in (LUNA_MODEL, OPENROUTER_LUNA_MODEL):
         assert pricing[key]["input_tokens_per_1k_usd"] == 0.0001
         assert pricing[key]["cached_input_tokens_per_1k_usd"] == 0.00001

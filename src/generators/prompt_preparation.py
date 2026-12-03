@@ -90,6 +90,7 @@ def model_request_identity_fields(bundle: PreparedPromptBundle) -> dict[str, Any
 def prepare_prompt_bundle(
     *,
     namespace: str,
+    policy_namespace: Optional[str] = None,
     settings: Any,
     ctx: RunContext,
     prompt_client: Any,
@@ -138,8 +139,9 @@ def prepare_prompt_bundle(
         if temperature is not None
         else getattr(settings, "temperature", 1.0)
     )
+    policy_key = policy_namespace or namespace
     routing_decision = resolve_routing_policy(
-        namespace,
+        policy_key,
         routing_policies_from_config(
             getattr(settings, "llm_routing", {}),
             model_overrides=getattr(settings, "openai_models", {}),
@@ -156,7 +158,7 @@ def prepare_prompt_bundle(
         default_timeout_seconds=getattr(settings, "openai_timeout_seconds", None),
     )
     execution_policy = resolve_execution_policy(
-        namespace,
+        policy_key,
         execution_policies,
         default_model=fallback_model,
         default_temperature=fallback_temperature,

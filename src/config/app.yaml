@@ -48,7 +48,7 @@ ingest:
     required_evidence_families:
       - "doc_map"
   run_budget:
-    max_spend_usd: 6.0
+    max_spend_usd: 20.0
     max_retries: 40
     max_runtime_seconds: 43200
     limit_decision: "stop"
@@ -118,6 +118,7 @@ openai_models:
   report_vs/artifacts/cover_semantics_repair: "gpt-6-luna"
   report_vs/artifacts/insights_candidates: "gpt-6-luna"
   report_vs/artifacts/insights_final: "gpt-6-luna"
+  report_vs/artifacts/insight_analysis: "gpt-6-astra"
   report_vs/artifacts/editorial_coverage_challenge: "gpt-6-luna"
   report_vs/artifacts/quotes: "gpt-6-luna"
   report_vs/artifacts/expert_comment: "gpt-6-luna"
@@ -133,6 +134,7 @@ openai_models:
   report_vs/identity_resolution: "gpt-6-luna"
   pdf_text/chart_panel_identity: "gpt-6-luna"
   report_vs/validate/grounding: "gpt-6-luna"
+  report_vs/validate/grounding/verified: "gpt-6-astra"
   report_vs/taxonomy: "gpt-6-luna"
   rank_candidates: "gpt-6-luna"
   rank_candidates/crop_refine: "gpt-6-luna"
@@ -337,7 +339,7 @@ llm_execution_policies:
   report_vs/artifacts/insight_analysis:
     schema_version: "1.0"
     provider: openai
-    model: "gpt-6-luna"
+    model: "gpt-6-astra"
     reasoning_effort: high
     seed_policy: inherit
     max_output_tokens: 12000
@@ -346,7 +348,7 @@ llm_execution_policies:
     provider_retry_count: 0
     structured_output_mode: json_object
     fallback_policy: same_provider_only
-    pricing_key: "gpt-6-luna"
+    pricing_key: "gpt-6-astra"
   report_vs/artifacts/editorial_plan:
     schema_version: "1.0"
     provider: openai
@@ -544,6 +546,19 @@ llm_execution_policies:
     structured_output_mode: json_object
     fallback_policy: same_provider_only
     pricing_key: "gpt-6-luna"
+  report_vs/validate/grounding/verified:
+    schema_version: "1.0"
+    provider: openai
+    model: "gpt-6-astra"
+    reasoning_effort: high
+    seed_policy: inherit
+    max_output_tokens: 16384
+    retrieval_mode: inherit
+    timeout_seconds: 600
+    provider_retry_count: 0
+    structured_output_mode: json_object
+    fallback_policy: same_provider_only
+    pricing_key: "gpt-6-astra"
   report_vs/taxonomy:
     schema_version: "1.0"
     provider: openai

@@ -51,6 +51,12 @@ def test_routing_policy_defaults_without_cross_provider_fallback() -> None:
     assert decision.same_provider_fallback is True
 
 
+def test_verified_grounding_policy_does_not_require_a_duplicate_prompt_asset() -> None:
+    variant = "report_vs/validate/grounding/verified"
+    assert variant in registered_production_llm_namespaces()
+    assert variant not in registered_report_generation_namespaces()
+
+
 def test_yaml_policy_owns_the_selected_model_without_a_legacy_override() -> None:
     policies = routing_policies_from_config(
         {
@@ -317,7 +323,16 @@ def test_visual_claim_correction_has_budget_for_complete_structured_json() -> No
             require_registered_namespace=True,
         )
         assert decision.policy.reasoning_effort in {"low", "medium", "high"}
-        assert decision.policy.model == "gpt-6-luna"
+        expected_model = (
+            "gpt-6-astra"
+            if namespace
+            in {
+                "report_vs/artifacts/insight_analysis",
+                "report_vs/validate/grounding/verified",
+            }
+            else "gpt-6-luna"
+        )
+        assert decision.policy.model == expected_model
         assert decision.policy.temperature is None
 
 

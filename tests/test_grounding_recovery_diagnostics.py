@@ -20,6 +20,7 @@ from src.generators.validation.grounding import (
     run_grounding_check,
 )
 from src.utils.errors import AppError
+from tests._grounding_batch_provider import BatchScopedGroundingProvider
 from tests._test_validation_generator._shared import (
     FakeOpenAI,
     FakePromptClient,
@@ -123,16 +124,6 @@ def test_verified_grounding_recovery_passes_missing_public_item_id_to_model(
         )
 
     complete = {"checks": [check(entry) for entry in entries]}
-    incomplete = {
-        "checks": [
-            check(entry)
-            for entry in entries
-            if entry["item_id"] != public_item["item_id"]
-        ],
-    }
-    missing_id_check = check(public_item)
-    missing_id_check.pop("item_id")
-    incomplete["checks"].append(missing_id_check)
 
     class RecordingPromptClient(FakePromptClient):
         def __init__(self):
@@ -145,10 +136,8 @@ def test_verified_grounding_recovery_passes_missing_public_item_id_to_model(
             return super().render_prompt(prompt_request, ctx)
 
     prompt_client = RecordingPromptClient()
-    openai_client = FakeOpenAI(
-        incomplete,
-        complete,
-        complete_grounding_contract=False,
+    openai_client = BatchScopedGroundingProvider(
+        complete["checks"], malformed_id=public_item["item_id"]
     )
     issues = run_grounding_check(
         request=request,
@@ -176,7 +165,7 @@ def test_verified_grounding_recovery_passes_missing_public_item_id_to_model(
     assert len(repair_variables) == 1
     assert "item_id" in repair_variables[0]["schema_errors"]
     assert "schema_missing_required" in repair_variables[0]["schema_errors"]
-    assert len(openai_client.requests) == 2
+    assert len(openai_client.requests) == 3
 
 
 def test_verified_grounding_failure_preserves_inner_contract_cause(tmp_path):
@@ -319,7 +308,7 @@ def test_grounding_issue_retains_public_verified_evidence_for_repair(tmp_path):
         evidence_texts=[],
         evidence_windows=[],
         prompt_client=FakePromptClient(),
-        openai_client=FakeOpenAI(response),
+        openai_client=BatchScopedGroundingProvider(response["checks"]),
         ctx=_ctx(),
         source_id=SOURCE_IDENTITY,
         prompt_family_reuse_reader=lambda *_args: SimpleNamespace(
@@ -392,7 +381,7 @@ def test_verified_grounding_attributes_issue_from_canonical_item_not_model_secti
         evidence_texts=[],
         evidence_windows=[],
         prompt_client=FakePromptClient(),
-        openai_client=FakeOpenAI(response),
+        openai_client=BatchScopedGroundingProvider(response["checks"]),
         ctx=_ctx(),
         source_id=SOURCE_IDENTITY,
         prompt_family_reuse_reader=lambda *_args: SimpleNamespace(
@@ -461,7 +450,7 @@ def test_verified_grounding_does_not_bypass_model_verdict_for_exact_fact_text(tm
         evidence_texts=[],
         evidence_windows=[],
         prompt_client=FakePromptClient(),
-        openai_client=FakeOpenAI(response),
+        openai_client=BatchScopedGroundingProvider(response["checks"]),
         ctx=_ctx(),
         source_id=SOURCE_IDENTITY,
         prompt_family_reuse_reader=lambda *_args: SimpleNamespace(

@@ -112,6 +112,16 @@ growth rates and retail share. `report_vs` defaults to medium;
 registered production namespaces resolve to a deliberate low, medium, or high
 effort. Non-`none` effort suppresses sampling controls, and execution/cache
 identities, audit records, and usage metadata retain the effective effort.
+Verified-facts grounding uses the policy-only
+`report_vs/validate/grounding/verified` override with GPT-6 Astra high while
+reusing the shared grounding prompt; normal grounding retains its own policy.
+The focused insight-analysis route also uses Astra high. These routes can cost
+materially more than the Luna defaults; the default `ingest.run_budget` spend
+limit is $20 per run and remains subject to configured budget enforcement.
+Structured JSON calls propagate this configured limit when no explicit budget
+is supplied. Vector-store model requests still use their existing $6 fallback
+and do not accept an explicit structured-output run budget; verified grounding
+does not use vector search.
 The summary route uses medium effort with its 8,192-token output cap; retained
 usage showed high effort could consume that full budget on reasoning before a
 complete structured summary was emitted.

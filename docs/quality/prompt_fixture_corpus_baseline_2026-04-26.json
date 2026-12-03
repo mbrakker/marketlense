@@ -53,7 +53,7 @@
       "total_tokens": 1589
     },
     "publishing": {
-      "estimated_cost_usd": 0.01065,
+      "estimated_cost_usd": 0.047844,
       "expected_browser_attempts": 0,
       "expected_ocr_calls": 0,
       "expected_output_tokens": 13000,
@@ -98,11 +98,11 @@
       "expected_output_tokens": 3040,
       "expected_tool_calls": 0,
       "family": "validation",
-      "input_tokens": 14372,
+      "input_tokens": 14373,
       "namespace_count": 8,
       "runtime_ms": 5.2064,
       "schema_version": "1.0",
-      "total_tokens": 17412
+      "total_tokens": 17413
     }
   },
   "fixture_count": 58,
@@ -405,14 +405,14 @@
       "total_tokens": 3667
     },
     "report_vs/artifacts/insight_analysis": {
-      "estimated_cost_usd": 0.000376,
+      "estimated_cost_usd": 0.03757,
       "expected_browser_attempts": 0,
       "expected_ocr_calls": 0,
       "expected_output_tokens": 700,
       "expected_tool_calls": 0,
       "family": "publishing",
       "input_tokens": 257,
-      "model": "gpt-6-luna",
+      "model": "gpt-6-astra",
       "namespace": "report_vs/artifacts/insight_analysis",
       "runtime_ms": 1.0006,
       "schema_version": "1.0",
@@ -831,12 +831,12 @@
       "expected_output_tokens": 380,
       "expected_tool_calls": 0,
       "family": "validation",
-      "input_tokens": 2046,
+      "input_tokens": 2047,
       "model": "gpt-6-luna",
       "namespace": "report_vs/validate/grounding",
       "runtime_ms": 1.0496,
       "schema_version": "1.0",
-      "total_tokens": 2426
+      "total_tokens": 2427
     },
     "report_vs/validate/public_editorial_quality": {
       "estimated_cost_usd": 0.000595,
@@ -925,16 +925,16 @@
   },
   "schema_version": "1.0",
   "totals": {
-    "estimated_cost_usd": 0.028847,
+    "estimated_cost_usd": 0.066041,
     "expected_browser_attempts": 7,
     "expected_ocr_calls": 1,
     "expected_output_tokens": 39196,
     "expected_tool_calls": 0,
     "family": "totals",
-    "input_tokens": 92487,
+    "input_tokens": 92488,
     "namespace_count": 58,
     "runtime_ms": 50.5913,
     "schema_version": "1.0",
-    "total_tokens": 131683
+    "total_tokens": 131684
   }
 }

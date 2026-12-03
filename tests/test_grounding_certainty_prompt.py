@@ -1,6 +1,6 @@
-from src.contracts.prompts import PromptLoadRequest
+from src.contracts.prompts import PromptLoadRequest, PromptRenderRequest
 from src.contracts.run_context import RunContext
-from src.services.prompt_service import load_prompt_set
+from src.services.prompt_service import load_prompt_set, render_prompt
 
 
 def test_grounding_distinguishes_safer_hedging_from_unsupported_certainty():
@@ -14,3 +14,29 @@ def test_grounding_distinguishes_safer_hedging_from_unsupported_certainty():
     assert "weaker uncertainty" in text
     assert "unsupported certainty upgrades" in text
     assert "material proposition" in text
+
+
+def test_verified_grounding_renders_scope_and_shared_source_references():
+    ctx = RunContext(schema_version="1.0", run_id="r", task_id="t", span_id="s")
+    prompt = load_prompt_set(
+        PromptLoadRequest(
+            schema_version="1.0", namespace="report_vs/validate/grounding"
+        ),
+        ctx,
+    )
+
+    def render(mode):
+        return render_prompt(
+            PromptRenderRequest(
+                schema_version="1.0",
+                template=prompt.system,
+                variables={"authority_policy": "authority", "verified_mode": mode},
+            ),
+            ctx,
+        ).text
+
+    verified = " ".join(render("true").lower().split())
+    legacy = " ".join(render("").lower().split())
+    assert "scope of every negation" in verified
+    assert "each listed source reference" in verified
+    assert "scope of every negation" not in legacy

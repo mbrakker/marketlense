@@ -38,6 +38,7 @@ from src.generators.validation.verified_facts import (
     verified_facts_mode,
 )
 from src.utils.errors import AppError
+from tests._grounding_batch_provider import BatchScopedGroundingProvider
 from tests._test_validation_generator._shared import (
     FakeOpenAI,
     FakePromptClient,
@@ -162,9 +163,13 @@ def test_grounding_recovery_uses_actual_scoped_prompt_context(tmp_path, verified
             return super().render_prompt(prompt_request, ctx)
 
     prompt_client = RecordingPromptClient()
-    openai_client = FakeOpenAI(
-        None,
-        valid_recovery_payload,
+    openai_client = (
+        BatchScopedGroundingProvider(
+            valid_recovery_payload["checks"],
+            malformed_id=expected_entries[0]["item_id"],
+        )
+        if verified_mode
+        else FakeOpenAI(None, valid_recovery_payload)
     )
     issues = run_grounding_check(
         request=request,
@@ -184,7 +189,7 @@ def test_grounding_recovery_uses_actual_scoped_prompt_context(tmp_path, verified
     )
 
     assert issues == []
-    assert len(openai_client.requests) == 2
+    assert len(openai_client.requests) == (3 if verified_mode else 2)
     initial_variables = [
         variables
         for path, variables in prompt_client.rendered
@@ -195,11 +200,15 @@ def test_grounding_recovery_uses_actual_scoped_prompt_context(tmp_path, verified
         for path, variables in prompt_client.rendered
         if path == "report_vs/structured_output/repair/system"
     ]
-    assert len(initial_variables) == 1
+    assert len(initial_variables) == (2 if verified_mode else 1)
     assert len(recovery_variables) == 1
 
-    initial = initial_variables[0]
     recovery_source = json.loads(recovery_variables[0]["source_evidence_json"])
+    initial = next(
+        item
+        for item in initial_variables
+        if item["report_json"] == recovery_source["report_json"]
+    )
     assert recovery_source["report_json"] == initial["report_json"]
     assert recovery_source["authority_policy"] == initial["authority_policy"]
     assert recovery_source["evidence_json"] == initial["evidence_json"]
@@ -926,7 +935,6 @@ def test_verified_grounding_rejects_fabricated_number_through_llm_grounding(
     )
     payload = grounding_payload(request, artifacts)
     checks = []
-    unsupported = []
     for entry in payload["retained_claims_to_ground"] + payload["public_factual_items"]:
         outcome = (
             "not_established" if "Adoption reached 99%" in entry["text"] else "entailed"
@@ -940,21 +948,6 @@ def test_verified_grounding_rejects_fabricated_number_through_llm_grounding(
                 classification=classification,
             )
         )
-        if outcome != "entailed":
-            unsupported.append(
-                {
-                    "item_id": entry["item_id"],
-                    "section": entry["section"],
-                    "text": entry["text"],
-                    "classification": classification,
-                    "entailment_outcome": outcome,
-                    "violation_type": "not_established",
-                    "reason": (
-                        "The verified fact does not establish the rewritten number."
-                    ),
-                }
-            )
-
     issues = run_grounding_check(
         request=request,
         settings=_settings(tmp_path),
@@ -962,9 +955,7 @@ def test_verified_grounding_rejects_fabricated_number_through_llm_grounding(
         evidence_texts=[],
         evidence_windows=[],
         prompt_client=FakePromptClient(),
-        openai_client=FakeOpenAI(
-            grounding_payload={"unsupported": unsupported, "checks": checks}
-        ),
+        openai_client=BatchScopedGroundingProvider(checks),
         ctx=_ctx(),
         source_id=SOURCE_IDENTITY,
     )

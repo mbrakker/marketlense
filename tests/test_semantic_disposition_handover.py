@@ -38,6 +38,7 @@ from src.orchestrators._report_analysis_orchestrator.regeneration_plan import (
 from src.orchestrators._report_analysis_orchestrator.validation import (
     _public_editorial_review_issue,
 )
+from tests._grounding_batch_provider import BatchScopedGroundingProvider
 from tests._test_validation_generator._shared import (
     FakeOpenAI,
     FakePromptClient,
@@ -45,6 +46,7 @@ from tests._test_validation_generator._shared import (
     _report,
     _settings,
 )
+from tests.test_grounding_recovery_diagnostics import _raw_grounding_check
 from tests.test_verified_grounding_contract_corrections import (
     _verified_editorial_request,
 )
@@ -87,6 +89,29 @@ def test_retained_recommendation_disposition_reaches_grounding_repair(
             }
         ]
     }
+    target_check = _raw_grounding_check(
+        item["item_id"],
+        item["text"],
+        "not_established",
+        classification="prescriptive_recommendation",
+    )
+    target_check.update(response["checks"][0])
+    checks = [
+        _raw_grounding_check(
+            entry["item_id"],
+            entry["text"],
+            "entailed",
+            classification=(
+                "prescriptive_recommendation"
+                if entry["text"] == text
+                else "factual_claim"
+            ),
+        )
+        for entry in (
+            inventory["retained_claims_to_ground"] + inventory["public_factual_items"]
+        )
+        if entry["item_id"] != item["item_id"]
+    ] + [target_check]
     packages = []
     issues = run_grounding_check(
         request=request,
@@ -95,7 +120,7 @@ def test_retained_recommendation_disposition_reaches_grounding_repair(
         evidence_texts=[],
         evidence_windows=[],
         prompt_client=FakePromptClient(),
-        openai_client=FakeOpenAI(grounding_payload=response),
+        openai_client=BatchScopedGroundingProvider(checks),
         ctx=_ctx(),
         source_id=source_identity,
         retained_claim_validation_sink=packages.append,

@@ -105,8 +105,8 @@ GROUNDING_OUTPUT_SCHEMA_IDENTITY = "grounding_validation_output_v6"
 GROUNDING_VALIDATOR_VERSION = CLAIM_GROUNDING_VALIDATOR_VERSION
 GROUNDING_MAX_CLAIMS_PER_CALL = 4
 GROUNDING_MAX_PUBLIC_ITEMS_PER_CALL = 8
-VERIFIED_GROUNDING_MAX_CLAIMS_PER_CALL = 2
-VERIFIED_GROUNDING_MAX_PUBLIC_ITEMS_PER_CALL = 4
+VERIFIED_GROUNDING_MAX_CLAIMS_PER_CALL = 1
+VERIFIED_GROUNDING_MAX_PUBLIC_ITEMS_PER_CALL = 1
 _NON_SUBSTANTIVE_GROUNDING_REASONS = frozenset(
     {
         "ok",
@@ -315,6 +315,51 @@ def _split_grounding_batch(
     return split_batches
 
 
+def _deduplicate_verified_evidence(batch_payload: dict) -> dict:
+    """Share identical evidence text while retaining every source-page reference."""
+
+    scoped = deepcopy(batch_payload)
+    for claim in scoped.get("retained_claims_to_ground", []):
+        if not isinstance(claim, dict) or not isinstance(
+            claim.get("retained_evidence"), list
+        ):
+            continue
+        compact: list[Any] = []
+        seen: dict[tuple[str, str, str, str], dict[str, Any]] = {}
+        for reference in claim["retained_evidence"]:
+            if not isinstance(reference, dict) or set(reference) != {
+                "evidence_id",
+                "text_hash",
+                "source_pack",
+                "page",
+                "text",
+            }:
+                compact.append(reference)
+                continue
+            fields = tuple(
+                reference[name]
+                for name in ("evidence_id", "text_hash", "source_pack", "text")
+            )
+            page = reference["page"]
+            if not all(isinstance(value, str) and value for value in fields) or not (
+                page is None or (type(page) is int and page > 0)
+            ):
+                compact.append(reference)
+                continue
+            key = cast(tuple[str, str, str, str], fields)
+            prior = seen.get(key)
+            if prior is None:
+                prior = dict(reference)
+                compact.append(prior)
+                seen[key] = prior
+            else:
+                if "pages" not in prior:
+                    prior["pages"] = [prior.pop("page")]
+                prior["pages"].append(page)
+        claim["retained_evidence"] = compact
+    return scoped
+
+
 def _grounding_batch_prompt_variables(
     grounding_batches: Sequence[tuple[dict, list[ClaimSemanticInput]]],
     *,
@@ -329,9 +374,15 @@ def _grounding_batch_prompt_variables(
     )
     return [
         {
-            "report_json": json.dumps(batch_payload, ensure_ascii=False),
+            "report_json": json.dumps(
+                _deduplicate_verified_evidence(batch_payload)
+                if verified_mode
+                else batch_payload,
+                ensure_ascii=False,
+            ),
             "evidence_json": evidence_json,
             "authority_policy": authority_policy,
+            "verified_mode": "true" if verified_mode else "",
         }
         for batch_payload, _batch_semantic_inputs in grounding_batches
     ]
@@ -813,6 +864,9 @@ def run_grounding_check(
     def prepare_batch_bundle(variables: dict[str, str]):
         return prepare_prompt_bundle(
             namespace=prompt_namespace,
+            policy_namespace=(
+                f"{prompt_namespace}/verified" if verified_mode else None
+            ),
             settings=settings,
             ctx=prompt_ctx,
             prompt_client=prompt_client,
@@ -1233,6 +1287,11 @@ def run_grounding_check(
                             ctx=batch_ctx,
                             prompt_client=prompt_client,
                             grounding_authority_instructions=base_bundle.system_prompt,
+                            policy_namespace=(
+                                f"{prompt_namespace}/verified"
+                                if verified_mode
+                                else None
+                            ),
                             vector_store_id=(
                                 request.vector_store_id
                                 if grounding_use_vector_store

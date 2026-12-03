@@ -1,17 +1,18 @@
 """Grounding recovery must carry actionable feedback and original authority."""
 
-from copy import deepcopy
 from types import SimpleNamespace
 
 from src.contracts.validation import ValidationRequest
 from src.generators.validation.grounding import grounding_payload, run_grounding_check
 from tests._test_validation_generator._shared import (
-    FakeOpenAI,
     FakePromptClient,
     _ctx,
     _settings,
 )
-from tests.test_grounding_recovery_diagnostics import _raw_grounding_check
+from tests.test_grounding_recovery_diagnostics import (
+    BatchScopedGroundingProvider,
+    _raw_grounding_check,
+)
 from tests.test_verified_facts_validation_authority import (
     SOURCE_IDENTITY,
     _fact,
@@ -45,13 +46,6 @@ def test_grounding_recovery_identifies_conflicting_item_and_dimension(tmp_path):
         )
         for entry in entries
     ]
-    invalid = deepcopy(checks)
-    target = next(check for check in invalid if check["item_id"] == item["item_id"])
-    target["protected_facts"]["geography"] = {
-        "claim_value": "publisher's own products",
-        "evidence_value": "United States",
-        "status": "unknown",
-    }
 
     class RecordingPromptClient(FakePromptClient):
         def __init__(self):
@@ -71,9 +65,7 @@ def test_grounding_recovery_identifies_conflicting_item_and_dimension(tmp_path):
         evidence_texts=[],
         evidence_windows=[],
         prompt_client=client,
-        openai_client=FakeOpenAI(
-            {"checks": invalid}, {"checks": checks}, complete_grounding_contract=False
-        ),
+        openai_client=BatchScopedGroundingProvider(checks, conflict_id=item["item_id"]),
         ctx=_ctx(),
         source_id=SOURCE_IDENTITY,
         prompt_family_reuse_reader=lambda *_args: SimpleNamespace(

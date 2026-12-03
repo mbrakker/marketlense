@@ -12,6 +12,7 @@ from src.contracts.prompts import (
     PromptSet,
     PromptTemplate,
 )
+from src.contracts.run_budget import RunBudget
 from src.contracts.run_context import RunContext
 from src.generators.prompt_preparation import prepare_prompt_bundle
 from src.generators.structured_output_execution import (
@@ -81,6 +82,50 @@ class _OpenAIRecorder:
         )
 
 
+def test_structured_output_preserves_zero_limit_and_explicit_budget():
+    workspace = Path(__file__).resolve().parents[1]
+    settings = load_settings(
+        ConfigLoadRequest(
+            schema_version="1.0", path=str(workspace / "src/config/app.yaml")
+        ),
+        _ctx(),
+    )
+    settings = replace(settings, run_budget_max_spend_usd=0.0)
+    bundle = prepare_prompt_bundle(
+        namespace="report_vs/validate/grounding",
+        settings=settings,
+        ctx=_ctx(),
+        prompt_client=_PromptClient(),
+        system_variables={},
+        user_variables={},
+    )
+    recorder = _OpenAIRecorder()
+    budget = RunBudget(
+        schema_version="1.0", run_id="policy", publisher_name="", max_spend_usd=2.0
+    )
+    for explicit_budget in (None, budget):
+        invoke_structured_output_model(
+            openai_client=recorder,
+            prompt_bundle=bundle,
+            settings=settings,
+            ctx=_ctx(),
+            vector_store_id=None,
+            report_id="r",
+            artifact_family="validation_grounding",
+            stage="grounding",
+            publisher_name="",
+            report_name="",
+            source_url="",
+            output_schema={},
+            output_schema_identity="schema",
+            repair_attempt=0,
+            run_budget=explicit_budget,
+        )
+    assert recorder.requests[0].daily_spend_stop_usd == 0.0
+    assert recorder.requests[0].run_budget is None
+    assert recorder.requests[1].run_budget == budget
+
+
 def test_recovery_policy_reaches_provider_request_without_call_site_override():
     workspace = Path(__file__).resolve().parents[1]
     settings = load_settings(
@@ -148,6 +193,10 @@ def test_recovery_policy_reaches_provider_request_without_call_site_override():
         16384,
         16384,
     ]
+    # The configured run spend cap must reach both primary and recovery calls.
+    assert [request.daily_spend_stop_usd for request in recorder.requests] == [
+        settings.run_budget_max_spend_usd
+    ] * 3
     assert [request.model for request in recorder.requests] == [
         "gpt-6-luna",
         "gpt-6-luna",
@@ -169,6 +218,37 @@ def test_recovery_policy_reaches_provider_request_without_call_site_override():
     assert regenerate.execution_policy.policy_hash
     assert len({request.execution_identity for request in recorder.requests}) == 3
     assert len({request.execution_policy_hash for request in recorder.requests}) == 3
+
+
+def test_verified_grounding_recovery_uses_the_same_fact_checking_policy():
+    workspace = Path(__file__).resolve().parents[1]
+    settings = load_settings(
+        ConfigLoadRequest(
+            schema_version="1.0", path=str(workspace / "src/config/app.yaml")
+        ),
+        _ctx(),
+    )
+    for mode in ("model_repair", "regeneration"):
+        bundle = recovery_prompt_bundle(
+            mode=mode,
+            artifact_family="validation_grounding",
+            schema_errors="coverage",
+            original_response="{}",
+            output_schema={"type": "object"},
+            source_evidence={},
+            settings=settings,
+            ctx=_ctx(),
+            prompt_client=_PromptClient(),
+            vector_store_id=None,
+            policy_namespace="report_vs/validate/grounding/verified",
+        )
+        assert bundle.resolved_model == "gpt-6-astra"
+        assert bundle.effective_reasoning_effort == "high"
+        assert bundle.namespace == (
+            "report_vs/structured_output/repair"
+            if mode == "model_repair"
+            else "report_vs/structured_output/regenerate"
+        )
 
 
 def test_governed_cap_is_part_of_recovery_execution_identity():

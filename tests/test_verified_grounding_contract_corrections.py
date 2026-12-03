@@ -53,6 +53,7 @@ from src.orchestrators._report_analysis_orchestrator.validation import (
     _validate_public_editorial_review_payload,
 )
 from src.utils.errors import AppError
+from tests._grounding_batch_provider import BatchScopedGroundingProvider
 from tests._test_report_regeneration_generator._split_support_test_report_regeneration_generator import (  # noqa: E501
     _ctx,
     _current_artifacts,
@@ -884,7 +885,18 @@ def test_verified_grounding_accepts_one_model_owned_verdict_per_item(tmp_path):
     request, source_identity = _verified_editorial_request(
         "This finding changes planning priorities.", "interpretive"
     )
-    inventory = grounding_payload(request, request.artifacts)
+    package = validate_retained_claims(
+        request.artifacts,
+        request.evidence_packs,
+        source_identity=source_identity,
+        verified_facts_only=True,
+    )
+    retained_inputs = retained_claim_semantic_inputs(
+        package, request.evidence_packs, source_identity=source_identity
+    )
+    inventory = grounding_payload(
+        request, request.artifacts, retained_claim_inputs=retained_inputs
+    )
     protected_facts = {
         dimension: {
             "claim_value": None,
@@ -908,7 +920,8 @@ def test_verified_grounding_accepts_one_model_owned_verdict_per_item(tmp_path):
                 "protected_facts": protected_facts,
                 "reason": "The linked canonical evidence supports this item.",
             }
-            for item in inventory["public_factual_items"]
+            for item in inventory["retained_claims_to_ground"]
+            + inventory["public_factual_items"]
         ]
     }
 
@@ -919,9 +932,11 @@ def test_verified_grounding_accepts_one_model_owned_verdict_per_item(tmp_path):
         evidence_texts=[],
         evidence_windows=[],
         prompt_client=ValidationFakePromptClient(),
-        openai_client=FakeOpenAI(grounding_payload=response),
+        openai_client=BatchScopedGroundingProvider(response["checks"]),
         ctx=validation_ctx(),
         source_id=source_identity,
+        retained_claim_package=package,
+        retained_claim_inputs=retained_inputs,
     )
 
     assert issues == []

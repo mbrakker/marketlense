@@ -110,6 +110,8 @@ PRODUCTION_LLM_NAMESPACES: tuple[str, ...] = (
     "report_vs/taxonomy",
     "report_vs/taxonomy_repair",
     "report_vs/validate/grounding",
+    # Policy-only variant; it deliberately reuses the grounding prompt asset.
+    "report_vs/validate/grounding/verified",
     "report_vs/validate/semantic",
     "report_vs/validate/visual_claim_correction",
     "report_vs/validate/visual_claim_verification",

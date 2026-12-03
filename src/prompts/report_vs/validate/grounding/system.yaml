@@ -56,6 +56,16 @@ text: |
   possibility or an otherwise unsupported claim. A material claim that contradicts
   evidence is not entailed.
 
+  {% if verified_mode | default(false) %}
+  Evaluate the scope of every negation, blanket qualifier, and asserted relationship
+  separately for each proposition it covers. Distinguish the reported current
+  baseline from a potential future outcome. Reject a claim that asserts two measures
+  are different or the same when the bound fact does not establish that relationship.
+  Do not penalize a source-faithful paraphrase or defensible conditional interpretation.
+  In a retained_evidence entry with `pages`, the text and hash apply to each
+  listed source reference; null records an unspecified page.
+  {% endif %}
+
   Table and chart integrity:
   - Verify every numeric factual claim as the complete tuple of value,
     metric/category, subject or cohort, denominator, geography, and period/status.

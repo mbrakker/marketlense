@@ -3,8 +3,11 @@ from types import SimpleNamespace
 from src.contracts.validation import ValidationRequest
 from src.generators.validation.grounding import grounding_payload, run_grounding_check
 from src.services import prompt_service
-from tests._test_validation_generator._shared import FakeOpenAI, _ctx, _settings
-from tests.test_grounding_recovery_diagnostics import _raw_grounding_check
+from tests._test_validation_generator._shared import _ctx, _settings
+from tests.test_grounding_recovery_diagnostics import (
+    BatchScopedGroundingProvider,
+    _raw_grounding_check,
+)
 from tests.test_verified_facts_validation_authority import (
     SOURCE_IDENTITY,
     _fact,
@@ -37,25 +40,9 @@ def test_grounding_recovery_supplies_vocabulary_and_preserves_aliases(tmp_path):
         )
         for entry in entries
     ]
-    invalid = [dict(check) for check in checks]
-    invalid[0]["violation_type"] = "unsupported_unknown_type"
-    repaired = [dict(check) for check in checks]
-    repaired[0]["violation_type"] = "no_violation"
-
-    class RecordingProvider(FakeOpenAI):
-        def __init__(self):
-            super().__init__(
-                {"checks": invalid},
-                {"checks": repaired},
-                complete_grounding_contract=False,
-            )
-            self.schemas = []
-
-        def openai_chat_json(self, req, ctx):
-            self.schemas.append(req.structured_output_schema)
-            return super().openai_chat_json(req, ctx)
-
-    provider = RecordingProvider()
+    provider = BatchScopedGroundingProvider(
+        checks, invalid_violation_id=checks[0]["item_id"]
+    )
     issues = run_grounding_check(
         request=request,
         settings=_settings(tmp_path),
@@ -72,7 +59,7 @@ def test_grounding_recovery_supplies_vocabulary_and_preserves_aliases(tmp_path):
     )
 
     assert issues == []
-    assert len(provider.schemas) == 2
+    assert len(provider.schemas) == 3
     for schema in provider.schemas:
         field = schema["properties"]["checks"]["items"]["properties"]["violation_type"]
         description = field["description"]

@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import os
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 
 from src.contracts.config import ConfigLoadRequest
 from src.contracts.run_context import RunContext
@@ -64,7 +64,7 @@ def test_committed_configuration_has_no_pdf_count_budget() -> None:
     settings = load_settings(request, ctx)
 
     assert settings.run_budget_max_pdfs is None
-    assert settings.run_budget_max_spend_usd == 6.0
+    assert settings.run_budget_max_spend_usd == 20.0
 
 
 def test_committed_configuration_loads_without_live_credentials(tmp_path: Path) -> None:

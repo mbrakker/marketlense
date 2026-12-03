@@ -56,8 +56,10 @@ from src.services.workflow_queue_service import (
 
 
 def _long_test_output_root(tmp_path: Path) -> Path:
-    """Keep path-compaction coverage deterministic on short Linux temp roots."""
-    return tmp_path / ("isolated-run-" + "r" * 20) / "output"
+    """Keep path-compaction coverage deterministic with short temp roots."""
+    root = tmp_path / ("isolated-run-" + "r" * 20) / "output"
+    padding = max(0, 115 - len(str(root.resolve())))
+    return tmp_path / ("isolated-run-" + "r" * (20 + padding)) / "output"
 
 
 def test_prepare_isolated_canary_run_creates_fresh_root_with_only_rooted_mutable_paths(

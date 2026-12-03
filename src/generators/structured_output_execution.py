@@ -108,6 +108,7 @@ def recovery_prompt_bundle(
     vector_store_id: str | None,
     grounding_authority_instructions: str = "",
     public_editorial_authority_instructions: str = "",
+    policy_namespace: str | None = None,
 ):
     namespace = (
         "report_vs/structured_output/repair"
@@ -127,6 +128,7 @@ def recovery_prompt_bundle(
     }
     return prepare_prompt_bundle(
         namespace=namespace,
+        policy_namespace=policy_namespace,
         settings=settings,
         ctx=ctx,
         prompt_client=prompt_client,
@@ -224,8 +226,18 @@ def invoke_structured_output_model(
             ctx,
         )
     else:
+        configured_spend_limit = getattr(settings, "run_budget_max_spend_usd", None)
         response = openai_client.openai_chat_json(
-            OpenAIJSONPromptRequest(run_budget=run_budget, **common), ctx
+            OpenAIJSONPromptRequest(
+                run_budget=run_budget,
+                daily_spend_stop_usd=(
+                    configured_spend_limit
+                    if configured_spend_limit is not None
+                    else 6.0
+                ),
+                **common,
+            ),
+            ctx,
         )
     if response_observer is not None:
         response_observer(
