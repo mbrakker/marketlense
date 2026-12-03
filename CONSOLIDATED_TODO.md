@@ -135,7 +135,9 @@ Activate news-segmentation assertion; a later Capgemini run failed before
 readiness after provider rate-limit errors, with credit exhaustion confirmed by
 a subsequent probe. Source review also found that one Capgemini verified fact
 broadened `over age 18` to `18+`; a targeted prompt change passed limited
-retained-input controls, but integrated source-comparison reliability remains open. See
+retained-input controls and a later run's eight facts retained the boundary,
+but that run failed closed when provider quota was exhausted during grounding
+and editorial review. Integrated publication readiness remains unproven. See
 the [E18 owning outcome](docs/backlog/E-evidence.md#e18-stabilize-llm-report-analysis-and-first-pass-validation)
 for measured scope and remaining work.
 

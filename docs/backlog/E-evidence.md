@@ -1259,6 +1259,30 @@ admission policy v7 invalidates older processing checkpoints, without changing
 existing approval identities. Fresh integrated verification and the unresolved
 quarantined candidate's source-level review remain necessary.
 
+Fresh isolated Capgemini execution on `4634d1d3` admitted 8/8 visual facts and
+each retained fact included `over age 18` rather than `18+`. The original PDF
+spot-check also matched the assistant-use and social-commerce figures, promotion
+ranking, and separate personalization/privacy/consent percentages; it was not a
+complete claim-by-claim audit. Grounding batch 45 received HTTP 429 classified
+as non-retryable `provider_quota_exhausted`; the subsequent independent editorial
+review call received the same error. Grounding failed closed, the aggregated
+result records 33 unresolved retained claims, and no HTML or publication was
+produced. The isolated run (`C:\v62\fr-nayyz5is\cohort_result.json`) took
+2,101.390 seconds, recorded 196 calls, 1,900,997 input and 309,810 output
+tokens, eight file-search calls, $8.327953 estimated cost, and one structured
+output recovery call. There was no automatic editorial repair. These outcomes
+do not establish publication readiness or prove all 33 claims factually wrong.
+Provider account credit or quota must be restored before further live work;
+inspect spend limits as well as balance. The user ZIP was restored and its
+original SHA-256 verified. Hosted CI run 47197990537 passed all jobs.
+
+Source review of the earlier quarantined candidate's retained inputs confirms
+that pages 21 and 25 contain its 54%/71% and 75% figures, respectively, but
+both proposed rewrites broadened the page-64 `over age 18` population to `18+`.
+Quarantine therefore avoided promotion of the actual unsupported wording; this
+does not establish why its comparator returned unresolved or imply that the
+underlying figures were unsupported.
+
 The hybrid-discovery implementation routes source-bound provisional findings
 through model selection to the existing visual correction and independent
 verification boundary, without treating flattened-text verdicts as factual
