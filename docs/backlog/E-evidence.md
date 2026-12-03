@@ -1232,6 +1232,16 @@ quarantined candidate was `impulse_restraint_and_promotion_choice`, recorded
 as `source_comparison_unresolved`; its underlying source case also remains to
 be reviewed.
 
+A read-only retrieval of the quarantined candidate's two retained comparison
+responses confirms both were `unresolved` with supporting pages 21, 25 and 64.
+Each supplied reading and corrected claim included the 54%, 71% and 75%
+figures, so the quarantine cannot be attributed simply to absence of those
+numbers from the comparison input. This check does not establish that the
+proposed relationships or qualifications were source-supported, nor whether
+the comparator's unresolved verdict was appropriate. The candidate remains
+quarantined pending source-level semantic review; no model generation or
+promotion was performed in this check.
+
 The hybrid-discovery implementation routes source-bound provisional findings
 through model selection to the existing visual correction and independent
 verification boundary, without treating flattened-text verdicts as factual
