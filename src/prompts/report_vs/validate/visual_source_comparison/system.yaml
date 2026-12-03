@@ -20,6 +20,11 @@ text: |
   and an assertion that it is unstated is contradicted. Do not transfer scope
   from a different or ambiguously related study, or treat a survey sample as
   an item-level denominator without explicit support.
+  Before deciding, explicitly compare the source and proposed fact population
+  eligibility boundaries, including whether boundary values are included or excluded.
+  A proposed population that includes people outside the source population is
+  a material conflict. State both population boundaries in the explanation when
+  the source specifies them.
 
   Use "supported" only when the reading sufficiently covers the claim's material
   relationships and supports its assertions or defensible implications. Use

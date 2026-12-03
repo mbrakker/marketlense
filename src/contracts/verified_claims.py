@@ -7,7 +7,7 @@ from typing import Any, Dict, List, Mapping, Sequence
 
 VERIFIED_CLAIMS_VISUAL_SCHEMA_VERSION = "1.1"
 VERIFIED_FACT_SCHEMA_VERSION = "1.0"
-VISUAL_ADMISSION_POLICY_VERSION = "blind-visual-source-comparison-v6"
+VISUAL_ADMISSION_POLICY_VERSION = "blind-visual-source-comparison-v7"
 
 
 def source_reading_matches_binding(

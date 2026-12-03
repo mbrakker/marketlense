@@ -376,6 +376,14 @@ def test_source_readings_isolate_pages_and_retain_cross_page_context(tmp_path):
     _assert_not_verified(result)
 
 
+def test_source_comparison_prompt_requires_explicit_population_boundaries(tmp_path):
+    _, calls, _ = _run(tmp_path, INTERPRETATION, _verdict("contradicted"))
+    comparison = next(request for kind, request in calls if kind == "text")
+    prompt = " ".join(comparison.system_prompt.split())
+    assert "whether boundary values are included or excluded" in prompt
+    assert "State both population boundaries" in prompt
+
+
 def test_source_reading_with_wrong_page_fails_before_candidate_correction(tmp_path):
     result, calls, _ = _run(
         tmp_path, INTERPRETATION, _verdict("supported"), pages=[5, 6], invalid_page=True

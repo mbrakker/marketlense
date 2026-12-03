@@ -144,6 +144,7 @@ def test_verified_analysis_reentry_accepts_current_admission_policy(
         "source-comparison-v1",
         "blind-visual-source-comparison-v3",
         "blind-visual-source-comparison-v4",
+        "blind-visual-source-comparison-v6",
     ],
 )
 def test_verified_analysis_reentry_rejects_missing_or_outdated_admission_policy(
@@ -172,6 +173,7 @@ def test_verified_analysis_reentry_rejects_missing_or_outdated_admission_policy(
         "source-reading-v2",
         "source-comparison-v1",
         "blind-visual-source-comparison-v4",
+        "blind-visual-source-comparison-v6",
     ],
 )
 def test_verified_render_reentry_rejects_missing_or_outdated_admission_policy(

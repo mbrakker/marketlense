@@ -1226,8 +1226,7 @@ check matched the reported 54/74 and 40/66 loyalty
 chart values and periods on physical page 45, and several other numerical
 claims against their displayed source pages. This is not a full claim-by-claim
 or HTML audit. Correcting and independently evaluating the semantic source
-comparison on the retained reading/fact pair remains open; model-backed
-verification cannot be completed until provider credit is restored. The
+comparison on the retained reading/fact pair remained open at that point. The
 quarantined candidate was `impulse_restraint_and_promotion_choice`, recorded
 as `source_comparison_unresolved`; its underlying source case also remains to
 be reviewed.
@@ -1241,6 +1240,24 @@ proposed relationships or qualifications were source-supported, nor whether
 the comparator's unresolved verdict was appropriate. The candidate remains
 quarantined pending source-level semantic review; no model generation or
 promotion was performed in this check.
+
+After provider credits were restored, a controlled replay compared the exact
+retained reading and proposed fact with a source-faithful age-boundary control.
+With the existing prompt, both Luna High and Astra High marked the broadened
+population supported in 2/2 trials each; both accepted the faithful control in
+2/2 trials. A focused instruction to explicitly compare inclusion and exclusion
+of population boundaries produced 2/2 contradicted verdicts for the broadened
+fact and 2/2 supported verdicts for the faithful control for each model. The
+16 calls cost $0.338489 estimated; retained summaries are under
+`C:\vd868c\capgemini-age-controlled-iivifyw6` and
+`C:\vd868c\capgemini-age-controlled-2w_ox8kt`. A two-case retained Activate
+cross-check ($0.003139, four calls) preserved one unresolved denominator verdict
+and one supported U.S. adults 18+ verdict. This is limited component evidence,
+not an independently audited full report or evidence of a general success rate.
+The source-comparison prompt now requests this explicit boundary comparison;
+admission policy v7 invalidates older processing checkpoints, without changing
+existing approval identities. Fresh integrated verification and the unresolved
+quarantined candidate's source-level review remain necessary.
 
 The hybrid-discovery implementation routes source-bound provisional findings
 through model selection to the existing visual correction and independent
