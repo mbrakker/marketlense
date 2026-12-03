@@ -131,7 +131,9 @@ The register's five workstreams remain the prioritisation lanes, **not** a newly
 
 E18 remains **Active/PARTIAL**: the `3a5bde16` two-report run produced one
 automated readiness pass, but independent PDF review identified an unsupported
-Activate news-segmentation assertion; Capgemini failed editorial review. See
+Activate news-segmentation assertion; a later Capgemini run failed before
+readiness after provider rate-limit errors, with credit exhaustion confirmed by
+a subsequent probe. See
 the [E18 owning outcome](docs/backlog/E-evidence.md#e18-stabilize-llm-report-analysis-and-first-pass-validation)
 for measured scope and remaining work.
 

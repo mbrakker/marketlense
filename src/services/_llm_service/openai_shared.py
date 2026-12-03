@@ -746,9 +746,12 @@ def _openai_error_status_code(exc: Exception) -> int | None:
 
 
 def _openai_error_body_code(exc: Exception) -> str:
+    code = getattr(exc, "code", None)
+    if isinstance(code, str) and code.strip():
+        return code.strip().lower()
     body = getattr(exc, "body", None)
     if isinstance(body, dict):
-        error_obj = body.get("error")
+        error_obj = body.get("error", body)
         if isinstance(error_obj, dict):
             for key in ("code", "type"):
                 value = error_obj.get(key)
@@ -766,6 +769,12 @@ def _classify_openai_request_error(
     error_type = type(exc).__name__.lower()
     message = str(exc).lower()
     body_code = _openai_error_body_code(exc)
+    if body_code in {"credit_balance_exhausted", "insufficient_quota"}:
+        return (
+            "provider_quota_exhausted",
+            "OpenAI account credit or quota is exhausted",
+            False,
+        )
     combined = " ".join(part for part in (error_type, message, body_code) if part)
     if any(
         token in combined

@@ -1184,6 +1184,28 @@ compaction. The test helper now pads short roots; both cases pass with short and
 normal temp roots, and 86 related tests pass. This is not a claim that the
 post-correction full suite or hosted CI has passed.
 
+Hosted CI [47124452220](https://github.com/mbrakker/marketlense/actions/runs/47124452220)
+passed on `a4afad2c`. A fresh isolated Capgemini run on that SHA admitted seven
+of eight visual candidates but failed closed before readiness after 2,100.391
+seconds, 168 provider calls, and an estimated $4.260045; no WordPress write
+occurred. The terminal `openai_response_failed` affected evidence-pack and
+taxonomy calls after the workflow exhausted its attempts. A subsequent single
+bounded provider probe identified HTTP 429 `credit_balance_exhausted`; the
+retained failure log itself recorded only `RateLimitError`, so the probe is not
+proof of the exact body of every earlier response. The run did not produce an
+accepted HTML report, and the admitted-candidate change from 8/8 to 7/8 requires
+source review. Artifacts are under `C:/v61/fr-cevy_46e/`. The isolated ZIP
+backup was restored and hash verified; two preceding wrapper launches failed
+before processing because of local PowerShell stderr and interpreter-path
+handling.
+
+The provider error adapter treated all 429 responses as retryable. It now
+recognizes the provider's `credit_balance_exhausted` and `insufficient_quota`
+codes as non-retryable `provider_quota_exhausted`, preserving bounded retry for
+ordinary rate throttling. Focused provider-boundary and orchestrator tests cover
+both chat and vector requests. This prevents needless retries; it does not
+restore credits or prove that the report's editorial and factual gates pass.
+
 The hybrid-discovery implementation routes source-bound provisional findings
 through model selection to the existing visual correction and independent
 verification boundary, without treating flattened-text verdicts as factual
