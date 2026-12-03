@@ -2600,6 +2600,39 @@ to reproduce the source verbatim or bypass independent factual review. The
 artifact cache identity was advanced. Local regressions demonstrate both
 recovery and exhaustion; a fresh production replay remains necessary to
 establish whether the report succeeds.
+
+A fresh Capgemini run at `41e764fc` (`C:\v55\fr-xheuwvgp`) passed the
+automated validation and readiness gates on its first workflow attempt: seven
+of eight candidates were admitted, one was quarantined, with 147 provider
+calls, 1,530,626 input and 239,850 output tokens, $0.284 and 1,295.241 seconds.
+No publication write occurred. Independent review does **not** accept this as
+a factual-quality pass: the Figure 3 finding says its measurement period was
+not stated, although its source line and the methodology page establish the
+October 2025 survey. The independent visual verifier introduced that qualifier
+and the downstream comparator lacked the methodology page. The quarantined
+digital-assistant finding also encountered incomplete date and item-base
+context. Retained-input comparisons with a visually read methodology page
+identified the contradictory date qualifiers; these are component findings,
+not evidence of an end-to-end correction or a license to transfer survey bases.
+The article also repeats its lead and has no verified quotes; the latter is an
+explicit fail-closed verified-mode abstention.
+
+A fresh Activate run at `c7f09a8b` (`C:\v57\fr-97f8nz4l`) failed with
+`soft_copy_claim_provenance_coverage_invalid` after 656 provider calls,
+4,683,987 input and 810,178 output tokens, $0.865105 and 5,075.784 seconds.
+Seven of eight visual candidates were admitted. The first automatic repair
+changed an evidence-map claim but left its matching public card unchanged;
+validation rejected the candidate and the next repair failed the exact
+public-copy/provenance contract. No publication write occurred. This is a
+repair handoff failure, not a reason to relax factual or provenance checks.
+The report remains unaccepted and the two-report goal remains open.
+
+Separately, a retained-input comparator experiment hit a provider `length`
+finish at 2,048 output tokens; the visual source-reading and comparison
+boundaries previously recognized only `max_output_tokens`. They now preserve
+the existing retryable output-incomplete error for both forms. This may invoke
+the configured report-level retry rather than a claim-local retry; it is not
+evidence of a cheaper or successful end-to-end recovery.
 Combined: 633 calls, 2,944,957 input and 571,586 output tokens, $0.614172,
 4,241.349 seconds and one of two reports readiness-pass. Hosted CI run
 `47012658136` passed tests, both mutation partitions and release evidence.

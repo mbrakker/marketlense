@@ -931,12 +931,12 @@ def _source_reading_attempt(
             if isinstance(response, Mapping)
             else getattr(response, "incomplete_reason", "")
         )
-        if incomplete_reason == "max_output_tokens":
+        if incomplete_reason in {"length", "max_output_tokens"}:
             raise AppError(
                 code="source_reading_output_incomplete",
                 message="Source reading exceeded its output limit",
                 retryable=True,
-                context={"incomplete_reason": "max_output_tokens"},
+                context={"incomplete_reason": incomplete_reason},
             )
         payload = _response_json(response)
         request_id, model = _response_metadata(response, model_request)
@@ -1375,7 +1375,7 @@ def _source_comparison_attempt(
         if isinstance(response, Mapping)
         else getattr(response, "incomplete_reason", "")
     )
-    if incomplete_reason == "max_output_tokens":
+    if incomplete_reason in {"length", "max_output_tokens"}:
         raise AppError(
             code="source_comparison_output_incomplete",
             message="Independent source comparison exceeded its output limit",
