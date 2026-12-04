@@ -1214,6 +1214,19 @@ requires source review. The separate validation used 45 Luna calls, 1,246,087
 input and 142,306 output tokens, estimated $0.188386, and made no publication
 writes. These unresolved results are not a report acceptance.
 
+Source inspection further narrows the upstream issue. In the SHA-256-matched
+Capgemini PDF, physical page 21's prose says 49% are buying smaller quantities,
+whereas the associated Figure 7 on physical page 22 asks about shopping behavior
+and labels the 49% response as looking to buy smaller quantities. The figure's
+2025 source line states N = 6,000, while physical page 64 gives the overall study
+sample of 12,000. The retained composite fact inspected pages 21 and 64 but not
+22, says the item-specific bases are unstated, and omits the prose/chart wording
+difference. This is a material source-evidence completeness and reconciliation
+gap, not evidence that the full survey sample is the chart's denominator. The
+66% prose on physical page 14 does not itself specify an item-level base; the
+grounding rejection's treatment of an unstated base remains to be investigated.
+No canonical fact was manually changed based on this inspection.
+
 On `3a5bde16`, fresh isolated Capgemini and Activate runs produced one
 automated readiness pass in two reports. Capgemini admitted 8/8 visually
 verified facts but failed independent editorial review after one repair;
