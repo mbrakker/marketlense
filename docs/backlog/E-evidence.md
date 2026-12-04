@@ -1142,6 +1142,16 @@ is a material ambiguity and was not overridden. The run failed readiness after
 It does not demonstrate first-pass/first-repair acceptance or resolve the
 previous recovery-payload and semantic-validation limitations.
 
+The verified-summary prompt now distinguishes the overall study sample from
+unspecified item bases and confines any caveat to the affected results. In a
+bounded Luna component replay using the retained facts and selected insights,
+the first draft used an overbroad item-base caveat. After narrowing the
+instruction, one further replay explicitly limited it to the three affected
+percentages and retained a separately stated per-wave sample; it omitted rather
+than misstated another known item base. This is not a full workflow or an
+independent factual acceptance, and the previous semantic false acceptance and
+provenance-recovery mismatch remain unresolved.
+
 On `3a5bde16`, fresh isolated Capgemini and Activate runs produced one
 automated readiness pass in two reports. Capgemini admitted 8/8 visually
 verified facts but failed independent editorial review after one repair;

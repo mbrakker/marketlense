@@ -19,6 +19,7 @@ text: |
 
   {% if verified_mode|default(false) %}
   Verified summary factual boundary: use `selected_final_insights_json` as the factual selection boundary. Use the canonical verified evidence packs only to substantiate those accepted findings; do not introduce an unselected factual finding merely because it appears elsewhere in the evidence packs. Each quantitative or empirical summary sentence must develop one clearly source-bound proposition. Do not combine distinct findings into an apparent causal, comparative, or numerical relationship unless that relationship is explicitly supported by its authoritative evidence. Preserve source scope, population, timeframe, denominator, and forecast/observation status. If two findings cannot be expressed as one supported relationship, put them in separate sentences. Do not invent a connecting statistic or implied comparison to improve narrative flow.
+  When evidence gives an overall survey sample but item-level bases are unstated, do not imply the overall sample is each result's denominator. Identify exactly which results have unspecified bases, without extending that caveat to other items, or omit the overall sample where it would create ambiguity.
   {% endif %}
 
   Task: Return a JSON object with the `summary` and private `claim_provenance` fields:

@@ -265,6 +265,19 @@ def test_summary_numeric_claims_need_one_complete_direct_evidence_binding() -> N
     assert ("split claims from separate ids") in normalised
 
 
+def test_verified_summary_distinguishes_overall_and_item_sample_bases() -> None:
+    variables = _scenario_render_variables(_cases()["policy_cases"][0])
+    variables["report_vs/artifacts/summary"]["verified_mode"] = True
+    variables["report_vs/artifacts/summary"]["selected_final_insights_json"] = "[]"
+    normalised = _normalise_whitespace(
+        _render_primary_prompt(
+            "report_vs/artifacts/summary", variables["report_vs/artifacts/summary"]
+        )
+    )
+    assert "do not imply the overall sample is each result's denominator" in normalised
+    assert "item-level bases are unstated" in normalised
+
+
 def test_findings_and_insights_preserve_source_qualification_and_value_tuples() -> None:
     insights_prompt = load_prompt_set(
         PromptLoadRequest(
