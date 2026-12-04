@@ -3741,9 +3741,8 @@ def _validated_repair_decision(
     if not _repair_decision_protected_fields_are_complete(decision, required_protected):
         raise _repair_decision_error(execution, "protected_fields_incomplete")
     candidate = deepcopy(current_artifacts)
-    for operation in decision.minimal_patch:
-        if not _write_repair_path(candidate, operation.path, operation.value):
-            raise _repair_decision_error(execution, "patch_application_failed")
+    if not _write_repair_operations(candidate, decision.minimal_patch):
+        raise _repair_decision_error(execution, "patch_application_failed")
     if not _repair_protected_fields_preserved(
         before=current_artifacts, after=candidate, paths=required_protected
     ):
@@ -3858,14 +3857,13 @@ def _apply_repair_decision_patch(
     """Apply only operations already proven legal against this promoted state."""
 
     patched = deepcopy(current_artifacts)
-    for operation in decision.minimal_patch:
-        if not _write_repair_path(patched, operation.path, operation.value):
-            raise AppError(
-                code="regeneration_repair_decision_invalid",
-                message="Validated repair patch could not be applied to its target.",
-                retryable=False,
-                context={"reason": "patch_application_failed"},
-            )
+    if not _write_repair_operations(patched, decision.minimal_patch):
+        raise AppError(
+            code="regeneration_repair_decision_invalid",
+            message="Validated repair patch could not be applied to its target.",
+            retryable=False,
+            context={"reason": "patch_application_failed"},
+        )
     return patched
 
 
@@ -4025,6 +4023,58 @@ def _read_repair_path(value: Any, path: str) -> tuple[bool, Any]:
             index = matches[0]
         current = current[index]
     return True, current
+
+
+def _write_repair_operations(
+    value: Dict[str, Any], operations: Sequence[RepairPatchOperation]
+) -> bool:
+    """Resolve all claim offsets against the same unmodified family state."""
+    claim_edits: Dict[str, List[tuple[int, int, str]]] = {}
+    original_texts: Dict[str, str] = {}
+    original_spans: Dict[str, Any] = {}
+    direct_paths = {operation.path for operation in operations}
+    for operation in operations:
+        match = re.fullmatch(r"(.+)\[claim_index=(\d+)\]", operation.path)
+        if not match:
+            continue
+        base_path, raw_index = match.groups()
+        if base_path in direct_paths or not isinstance(operation.value, str):
+            return False
+        found, text = _read_repair_path(value, base_path)
+        if not found or not isinstance(text, str):
+            return False
+        if base_path not in original_spans:
+            original_spans[base_path] = _repair_text_spans(value, base_path, text)
+        spans = original_spans[base_path]
+        index = int(raw_index)
+        if index >= len(spans):
+            return False
+        start, end = spans[index][:2]
+        replacement = (
+            operation.value.strip()
+            if base_path in _REPAIR_SOFT_COPY_PATHS
+            and value.get("soft_copy_claim_provenance")
+            else _preserve_soft_copy_claim_boundary(text, index, operation.value)
+        )
+        original_texts[base_path] = text
+        edits = claim_edits.setdefault(base_path, [])
+        if any(
+            start < other_end and other_start < end
+            for other_start, other_end, _ in edits
+        ):
+            return False
+        edits.append((start, end, replacement))
+    for base_path, edits in claim_edits.items():
+        text = original_texts[base_path]
+        for start, end, replacement in sorted(edits, reverse=True):
+            text = text[:start] + replacement + text[end:]
+        _write_mutation_path(value, base_path, text)
+    for operation in operations:
+        if re.fullmatch(r"(.+)\[claim_index=(\d+)\]", operation.path):
+            continue
+        if not _write_repair_path(value, operation.path, operation.value):
+            return False
+    return True
 
 
 def _write_repair_path(value: Dict[str, Any], path: str, replacement: Any) -> bool:
@@ -5848,6 +5898,17 @@ def _record_atomic_summary_claim_bindings(
     replaced_claim_ids.extend(
         claim_id for claim_id in stale_claim_ids if claim_id not in replaced_claim_ids
     )
+    stale_hashes = {
+        claim.text_hash
+        for claim in retained_claims
+        if claim.claim_id in stale_claim_ids
+    }
+    if stale_hashes:
+        execution.state.soft_copy_claim_bindings["summary"] = [
+            binding
+            for binding in execution.state.soft_copy_claim_bindings.get("summary", [])
+            if soft_copy_sentence_hash(binding.get("claim")) not in stale_hashes
+        ]
     execution.state.soft_copy_claim_bindings.setdefault("summary", []).extend(
         repaired_bindings
     )
@@ -5975,7 +6036,9 @@ def _retire_removed_summary_claim_map_rows(
                 or claim.text_hash == map_claim_hash
                 for claim in public_claims
             )
-            or tuple(sorted(evidence_ids)) in active_evidence_bindings
+            or any(
+                evidence_ids.issubset(binding) for binding in active_evidence_bindings
+            )
         ):
             continue
         remove_indexes.add(map_index)

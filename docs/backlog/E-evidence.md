@@ -1177,6 +1177,23 @@ retain their respective evidence bindings in the regression. This simulation
 does not establish the unretained live model response or prove end-to-end
 acceptance; explicit claim removal and independent validation remain in force.
 
+Direct provider completion retrieval later recovered the three real repair
+responses from the `1a49e03a` failure. A production-boundary replay of those
+responses reproduced the failure without new model calls: the third response
+patched three claim indices in one paragraph, but the second write attempted
+to partition already-modified text against the old provenance. Repair
+validation and application now resolve all such offsets on the same original
+text and apply non-overlapping edits together. Continuing that exact replay
+exposed a superseded earlier binding and an evidence-map row removed despite
+its evidence remaining in a multi-fact binding; both handovers are now
+covered by focused regressions. With the three recorded responses and one new
+bounded Luna continuation, the retained candidate passed scope and structural
+integrity checks. It is not independently factually or editorially accepted:
+the 49% observation was weakened in the executive summary and other claims
+still require review. The live continuation used 18,617 input and 739 output
+tokens at an estimated $0.002231; a separate earlier continuation was used to
+diagnose the evidence-map failure. No publication occurred.
+
 On `3a5bde16`, fresh isolated Capgemini and Activate runs produced one
 automated readiness pass in two reports. Capgemini admitted 8/8 visually
 verified facts but failed independent editorial review after one repair;

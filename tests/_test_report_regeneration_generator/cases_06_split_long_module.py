@@ -11,10 +11,17 @@ __file__ = str(
 from ._split_support_test_report_regeneration_generator import *  # noqa: F401,F403
 
 
-def test_two_summary_targets_keep_first_repair_and_its_evidence(tmp_path) -> None:
+@pytest.mark.parametrize("later_combined_repair", [False, True])
+def test_two_summary_targets_keep_first_repair_and_its_evidence(
+    tmp_path, later_combined_repair: bool
+) -> None:
     current = _current_artifacts()
     originals = ["First unsupported finding.", "Second unsupported finding."]
     current["summary"]["executive_summary"] = " ".join(originals)
+    current["summary"]["claim_evidence_map"] = [
+        {"claim": text, "evidence_id": f"f{index}", "evidence": f"Evidence {index}."}
+        for index, text in enumerate(originals, start=1)
+    ]
     original_claims = [
         SoftCopyClaimProvenance(
             schema_version="1.0",
@@ -38,6 +45,42 @@ def test_two_summary_targets_keep_first_repair_and_its_evidence(tmp_path) -> Non
     ] + soft_copy_claim_provenance_to_payload(original_claims)["claims"]
 
     class TwoSummaryRepairs(_FakeOpenAIClient):
+        def openai_chat_json(self, req, ctx):
+            if later_combined_repair and len(self.calls) == 1:
+                self.calls.append(req)
+                paths = [
+                    "summary.executive_summary[claim_index=0]",
+                    "summary.executive_summary[claim_index=1]",
+                ]
+                value = {
+                    "repair_decision": {
+                        "schema_version": "regeneration_repair_decision_v5",
+                        "repair_action": "REGENERATE_ITEM",
+                        "repair_strategy": "current_evidence",
+                        "evidence_ids_used": ["f1", "f2"],
+                        "changed_paths": paths,
+                        "minimal_patch": [
+                            {
+                                "op": "replace",
+                                "path": paths[0],
+                                "value": "First revised finding.",
+                            },
+                            {
+                                "op": "replace",
+                                "path": paths[1],
+                                "value": "Second revised finding.",
+                            },
+                        ],
+                    }
+                }
+                return OpenAIResponseResult(
+                    schema_version="1.0",
+                    text=json.dumps(value),
+                    parsed_json=value,
+                    request_id="repair-3",
+                )
+            return super().openai_chat_json(req, ctx)
+
         def _legacy_chat_json(self, req, ctx):
             if "system::report_vs/artifacts/regenerate/summary" in req.system_prompt:
                 self.calls.append(req)
@@ -86,6 +129,30 @@ def test_two_summary_targets_keep_first_repair_and_its_evidence(tmp_path) -> Non
         )
         for index, issue in enumerate(issues)
     ]
+    if later_combined_repair:
+        targets = targets[:1]
+        targets.append(
+            RegenerationTarget(
+                target_section="summary",
+                regenerate_steps=["summary"],
+                repair_action="REGENERATE_ITEM",
+                repair_strategy="current_evidence",
+                allowed_paths=[
+                    "summary.executive_summary[claim_index=0]",
+                    "summary.executive_summary[claim_index=1]",
+                ],
+                selected_evidence_ids=["f1", "f2"],
+                issues=[
+                    RegenerationIssue(
+                        rule_id="grounding",
+                        affected_section="summary.executive_summary",
+                        message="Repair both findings.",
+                        severity="error",
+                        evidence_ids=["f1", "f2"],
+                    )
+                ],
+            )
+        )
     evidence = _evidence_packs()
     response = regenerate_artifacts(
         ArtifactRegenerationRequest(
@@ -104,18 +171,33 @@ def test_two_summary_targets_keep_first_repair_and_its_evidence(tmp_path) -> Non
         openai_client=TwoSummaryRepairs(),
         prompt_client=_FakePromptClient(),
     )
-    assert (
-        response.updated_artifacts["summary"]["executive_summary"]
-        == "First corrected finding. Second corrected finding."
+    expected = (
+        "First revised finding. Second revised finding."
+        if later_combined_repair
+        else "First corrected finding. Second corrected finding."
     )
+    assert response.updated_artifacts["summary"]["executive_summary"] == expected
     claims = response.updated_artifacts["soft_copy_claim_provenance"]["claims"]
     by_hash = {claim["text_hash"]: claim for claim in claims}
-    assert by_hash[hashlib.sha256(b"First corrected finding.").hexdigest()][
-        "evidence_ids"
-    ] == ["f1"]
-    assert by_hash[hashlib.sha256(b"Second corrected finding.").hexdigest()][
-        "evidence_ids"
-    ] == ["f2"]
+    if later_combined_repair:
+        assert [
+            entry["evidence_id"]
+            for entry in response.updated_artifacts["summary"]["claim_evidence_map"]
+        ] == ["f1", "f2"]
+        assert hashlib.sha256(b"First corrected finding.").hexdigest() not in by_hash
+        assert hashlib.sha256(b"Second corrected finding.").hexdigest() not in by_hash
+        for text in (b"First revised finding.", b"Second revised finding."):
+            assert by_hash[hashlib.sha256(text).hexdigest()]["evidence_ids"] == [
+                "f1",
+                "f2",
+            ]
+    else:
+        assert by_hash[hashlib.sha256(b"First corrected finding.").hexdigest()][
+            "evidence_ids"
+        ] == ["f1"]
+        assert by_hash[hashlib.sha256(b"Second corrected finding.").hexdigest()][
+            "evidence_ids"
+        ] == ["f2"]
 
 
 def test_regeneration_repairs_multiple_exact_claim_ids_without_churning_siblings(

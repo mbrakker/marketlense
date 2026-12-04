@@ -1,5 +1,6 @@
 # ruff: noqa: F401,F403,F405
 from __future__ import annotations
+
 from pathlib import Path as _SplitPath
 
 __file__ = str(
@@ -314,6 +315,67 @@ def test_ambiguous_writable_path_abstains_before_provider_is_required() -> None:
 
     assert (
         error.value.context["reason"] == "model_writable_path_unresolved_or_ambiguous"
+    )
+
+
+def test_multiple_summary_claim_patches_use_the_same_original_partition() -> None:
+    sentences = [
+        "First original claim.",
+        "Second original claim.",
+        "Third original claim.",
+    ]
+    artifacts = {
+        "summary": {"executive_summary": " ".join(sentences)},
+        "soft_copy_claim_provenance": soft_copy_claim_provenance_to_payload(
+            [
+                _soft_copy_claim("summary", f"claim-{index}", text)
+                for index, text in enumerate(sentences)
+            ]
+        ),
+    }
+    paths = [
+        "summary.executive_summary[claim_index=0]",
+        "summary.executive_summary[claim_index=2]",
+    ]
+    target = RegenerationTarget(
+        target_section="summary",
+        repair_action="REGENERATE_ITEM",
+        repair_strategy="current_evidence",
+        allowed_paths=paths,
+        issues=[
+            RegenerationIssue(
+                rule_id="grounding",
+                affected_section="summary.executive_summary",
+                message="Repair both findings.",
+                severity="error",
+                evidence_ids=["retained-evidence"],
+            )
+        ],
+    )
+    payload = _decision_payload(
+        target=target,
+        artifacts=artifacts,
+        patches=[
+            (paths[0], "First revised claim."),
+            (paths[1], "Third revised claim."),
+        ],
+        evidence_ids=["retained-evidence"],
+    )
+    decision = _validated_repair_decision(
+        payload,
+        execution=_execution(target),
+        current_artifacts=artifacts,
+        grounding_package={"evidence_ids": ["retained-evidence"]},
+    )
+    patched = _apply_repair_decision_patch(
+        current_artifacts=artifacts, decision=decision
+    )
+    assert (
+        patched["summary"]["executive_summary"]
+        == "First revised claim. Second original claim. Third revised claim."
+    )
+    assert (
+        patched["soft_copy_claim_provenance"] == artifacts["soft_copy_claim_provenance"]
     )
 
 
