@@ -119,10 +119,13 @@ def run_frozen_reliability_cohort(
     allow_insecure_staging_http: bool = False,
     enable_cross_report_analysis: bool = False,
     verified_facts_architecture: bool = False,
+    luna_only: bool = False,
     run_cohort_once: Callable[..., dict[str, Any]] = run_frozen_cohort_once,
 ) -> dict[str, Any]:
     """Run each selected frozen member with an independent isolated deadline."""
 
+    if luna_only and publish_to_wordpress_staging:
+        raise ValueError("Luna-only experiments cannot publish to WordPress")
     if (
         publish_to_wordpress_staging or enable_cross_report_analysis
     ) and not shared_batch:
@@ -194,6 +197,8 @@ def run_frozen_reliability_cohort(
             run_kwargs["enable_cross_report_analysis"] = True
         if verified_facts_architecture:
             run_kwargs["verified_facts_architecture"] = True
+        if luna_only:
+            run_kwargs["luna_only"] = True
         execution = run_cohort_once(**run_kwargs)
         report_results = list(execution.get("reports") or [])
         if len(report_results) != len(selected_members):
@@ -239,6 +244,7 @@ def run_frozen_reliability_cohort(
                 if verified_facts_architecture
                 else {}
             ),
+            **({"luna_only": True} if luna_only else {}),
         )
         report_results = list(execution["reports"])
         if len(report_results) != 1:
@@ -665,6 +671,11 @@ def main() -> int:
     )
     parser.add_argument("--enable-cross-report-analysis", action="store_true")
     parser.add_argument(
+        "--luna-only",
+        action="store_true",
+        help="Use a non-publishing isolated configuration without Astra or Sol models",
+    )
+    parser.add_argument(
         "--verified-facts-architecture",
         action="store_true",
         help="Opt into the isolated visual-authority verified-facts benchmark path",
@@ -707,6 +718,7 @@ def main() -> int:
                 allow_insecure_staging_http=args.allow_insecure_staging_http,
                 enable_cross_report_analysis=args.enable_cross_report_analysis,
                 verified_facts_architecture=args.verified_facts_architecture,
+                luna_only=args.luna_only,
             )
         )
     except (OSError, ValueError, json.JSONDecodeError) as exc:

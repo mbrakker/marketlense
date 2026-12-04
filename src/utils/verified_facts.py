@@ -15,6 +15,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from src.contracts.report_generation import VerifiedAuthorityContext
+from src.contracts.verified_claims import source_reading_matches_binding
 from src.utils.cache_utils import sha256_json
 from src.utils.errors import AppError
 from src.utils.text_normalization import normalize_for_lookup
@@ -215,6 +216,13 @@ def validated_verified_facts(
         )
         if not set(supporting).issubset(inspected):
             raise _invalid("supporting pages must be inspected physical pages", fact_id)
+        source_reading = provenance.get("source_reading")
+        if "source_reading" in provenance and (
+            not isinstance(source_reading, Mapping)
+            or not source_reading_matches_binding(source_reading, identity, inspected)
+            or sha256_json(source_reading) != provenance.get("source_reading_digest")
+        ):
+            raise _invalid("verified fact source reading binding is invalid", fact_id)
         notes = provenance.get("source_truth_notes_by_page")
         if not isinstance(notes, Mapping):
             raise _invalid("verified fact source-truth notes are missing", fact_id)

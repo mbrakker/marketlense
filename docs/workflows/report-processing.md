@@ -675,6 +675,14 @@ verified-fact snapshot. Missing or conflicting source bindings and failed visual
 verification fail closed. Provisional discovery is not materialized into the
 ordinary findings or quote-family reuse cache.
 
+New visual-authority facts retain their complete independent page reading in
+provenance, together with its digest, source identity and inspected-page binding.
+When present, the reading is validated against that binding before reuse and is
+available to semantic grounding alongside the fact. It is a fallible transcription,
+not an independent authority to override the original PDF or silently resolve a
+conflict. Earlier facts without the additive reading field remain readable; new
+processing checkpoints use the current admission-policy version.
+
 In normal mode, after evidence-pack generation and before category or editorial artifact generation,
 the evidence-fidelity gate compares generated findings and quote candidates with
 retained PDF-derived source text. It records hashes, source provenance,

@@ -9,6 +9,7 @@ import pytest
 from src.generators._artifact_generator.generation import generate_artifacts
 from src.generators.verified_claims_canary import admit_visual_authority_candidates
 from src.utils.cache_utils import sha256_json
+from src.utils.errors import AppError
 from src.utils.verified_facts import validated_verified_facts
 from tests._test_artifact_generator._shared import (
     CapturingPromptClient,
@@ -332,6 +333,73 @@ def test_multi_page_verified_fact_pack_matches_canonical_snapshot_order():
         admission.verified_evidence_packs,
     )
     assert validated[candidate["id"]]["supporting_physical_pages"] == [2, 4]
+
+
+def test_admission_preserves_bound_complete_visual_reading():
+    candidate = _candidate()
+    result = _result(candidate)
+    admission = admit_visual_authority_candidates(
+        candidates=[candidate],
+        evaluation=_response(result),
+        source_identity=SOURCE_IDENTITY,
+        doc_map={},
+        evidence_packs=_evidence_packs(candidate),
+    )
+    fact = admission.verified_facts[0]
+    assert fact["provenance"]["source_reading"] == result.source_reading
+    assert fact["provenance"]["source_reading_digest"] == sha256_json(
+        result.source_reading
+    )
+    validated = validated_verified_facts({"verified_facts": [fact]}, {})
+    assert validated[candidate["id"]]["provenance"]["source_reading"] == (
+        result.source_reading
+    )
+
+
+def test_canonical_fact_rejects_tampered_visual_reading():
+    candidate = _candidate()
+    result = _result(candidate)
+    admission = admit_visual_authority_candidates(
+        candidates=[candidate],
+        evaluation=_response(result),
+        source_identity=SOURCE_IDENTITY,
+        doc_map={},
+        evidence_packs=_evidence_packs(candidate),
+    )
+    fact = deepcopy(admission.verified_facts[0])
+    fact["provenance"]["source_reading"] = deepcopy(result.source_reading)
+    fact["provenance"]["source_reading"]["pages"][0]["observations"].append(
+        "A tampered observation."
+    )
+    with pytest.raises(AppError):
+        validated_verified_facts({"verified_facts": [fact]}, {})
+
+
+@pytest.mark.parametrize("mutation", ["source", "page", "missing_digest", "null"])
+def test_canonical_fact_rejects_invalid_visual_reading_binding(mutation):
+    candidate = _candidate()
+    result = _result(candidate)
+    admission = admit_visual_authority_candidates(
+        candidates=[candidate],
+        evaluation=_response(result),
+        source_identity=SOURCE_IDENTITY,
+        doc_map={},
+        evidence_packs=_evidence_packs(candidate),
+    )
+    fact = deepcopy(admission.verified_facts[0])
+    provenance = fact["provenance"]
+    if mutation == "source":
+        provenance["source_reading"]["source_identity"] = "wrong-source"
+        provenance["source_reading_digest"] = sha256_json(provenance["source_reading"])
+    elif mutation == "page":
+        provenance["source_reading"]["pages"][0]["physical_page"] = 999
+        provenance["source_reading_digest"] = sha256_json(provenance["source_reading"])
+    elif mutation == "missing_digest":
+        provenance.pop("source_reading_digest")
+    else:
+        provenance["source_reading"] = None
+    with pytest.raises(AppError):
+        validated_verified_facts({"verified_facts": [fact]}, {})
 
 
 def test_multi_page_admission_digest_matches_canonical_snapshot():

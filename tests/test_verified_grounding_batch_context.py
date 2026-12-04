@@ -16,6 +16,7 @@ from src.generators.validation.grounding import (
     _split_grounding_batch,
     grounding_payload,
 )
+from src.utils.cache_utils import sha256_json
 from src.utils.errors import AppError
 from src.utils.verified_facts import canonical_evidence_map
 from tests.test_verified_facts_validation_authority import (
@@ -141,6 +142,45 @@ def test_verified_batch_keeps_insight_copy_context_without_changing_authority():
         for item in json.loads(variable_set["report_json"])["public_factual_items"]
     ]
     assert recommendation in rendered_items
+
+
+def test_verified_grounding_receives_digest_bound_visual_reading():
+    fact = _fact()
+    reading = {
+        "schema_version": "1.0",
+        "source_identity": SOURCE_IDENTITY,
+        "pages": [
+            {
+                "physical_page": 4,
+                "observations": ["Full source context."],
+                "uncertainties": [],
+            }
+        ],
+    }
+    fact["provenance"]["source_reading"] = reading
+    fact["provenance"]["source_reading_digest"] = sha256_json(reading)
+    artifacts = _verified_artifacts(insight=_insight(metric=fact["metric"]), fact=fact)
+    request = ValidationRequest(
+        schema_version="1.0",
+        report_id="verified-authority",
+        report=_report(),
+        artifacts=artifacts,
+        evidence_packs=_packs_for_facts([fact]),
+        source_id=SOURCE_IDENTITY,
+        validation_mode="verified_facts",
+    )
+    payload = grounding_payload(request, artifacts, retained_claim_inputs=[])
+    split = _grounding_batches(payload, [], verified_mode=True)
+    variables = _grounding_batch_prompt_variables(
+        split, evidence_texts=[], authority_policy="verified_facts", verified_mode=True
+    )
+    facts = [
+        json.loads(v["report_json"])["canonical_verified_facts"] for v in variables
+    ]
+    assert any(
+        f.get("fact-1", {}).get("provenance", {}).get("source_reading") == reading
+        for f in facts
+    )
 
 
 def test_verified_grounding_batches_preserve_referenced_multi_fact_qualifiers():

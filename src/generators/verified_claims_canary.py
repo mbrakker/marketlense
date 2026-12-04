@@ -735,6 +735,7 @@ def _verified_fact_from_result(
             "discovery_candidate_id": _candidate_id(candidate),
             "discovery_evidence_ids": _candidate_evidence_ids(candidate),
             "source_reading_digest": sha256_json(source_reading),
+            "source_reading": deepcopy(source_reading),
             "source_reading_request_id": _field_text(source_reading, "request_id"),
             "source_reading_model": _field_text(source_reading, "model"),
             "source_reading_assessment": deepcopy(source_assessment),

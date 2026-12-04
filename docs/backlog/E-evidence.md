@@ -1283,6 +1283,37 @@ Quarantine therefore avoided promotion of the actual unsupported wording; this
 does not establish why its comparator returned unresolved or imply that the
 underlying figures were unsupported.
 
+With credits restored, the user excluded Astra and Sol from testing. Bounded
+Luna High replays of the retained Activate failure found that the existing
+grounding prompt accepted the unsupported segment relationship in 3/3 trials
+even with an additional atomic-review instruction. A compact proposition-first
+comparison rejected that relationship 3/3 and accepted a control 3/3, but missed
+the distinct overstatement about observed subscriptions when given only the
+canonical fact. The independent visual reading had retained the relevant
+segment characteristics; those were omitted from the admitted fact's summary.
+With that reading, a compact check identified the blanket-status problem in
+3/3 trials and accepted a source-faithful wording 3/3. These are isolated,
+fixed-input observations, not publication validation.
+
+Consequently, new admissions now retain the complete digest-bound visual reading
+in fact provenance; optional retained readings are checked against the source,
+inspected pages and digest before reuse. Existing snapshots without the field
+remain readable and the admission policy advances to v8. The grounding prompt
+identifies that reading as fallible source context. A replay of the actual
+grounding prompt with this additional reading nevertheless accepted the bad
+Activate wording in 3/3 Luna trials, so provenance preservation alone does not
+solve semantic fidelity. No weaker grounding route is being presented as ready.
+
+The proposition-first source-comparison alternative withheld an unsupported
+Activate composite, but also left a nominal control unresolved in two of three
+trials because its structured baseline denominator remained ambiguous. A compact
+variant falsely supported the incorrect Capgemini age boundary in one of two
+trials and failed to identify it in the other. Neither prompt was promoted.
+An opt-in `--luna-only` isolated cohort mode replaces excluded model routes in
+its sandbox configuration and prohibits WordPress staging; it does not change
+production model policy or imply the Luna-only configuration is ready. A fresh
+independent end-to-end report and original-PDF audit remain required.
+
 The hybrid-discovery implementation routes source-bound provisional findings
 through model selection to the existing visual correction and independent
 verification boundary, without treating flattened-text verdicts as factual

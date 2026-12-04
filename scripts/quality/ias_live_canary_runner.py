@@ -331,9 +331,12 @@ def prepare_isolated_canary_run(
     staging_hostname: str = "",
     allow_insecure_staging_http: bool = False,
     enable_cross_report_analysis: bool = False,
+    luna_only: bool = False,
 ) -> IsolatedCanaryRun:
     """Create a unique run root and config whose mutable paths stay within it."""
 
+    if luna_only and publish_to_wordpress_staging:
+        raise ValueError("Luna-only experiments cannot publish to WordPress")
     _validate_staging_mode(
         publish_to_wordpress_staging=publish_to_wordpress_staging,
         staging_hostname=staging_hostname,
@@ -385,6 +388,22 @@ def prepare_isolated_canary_run(
         publish_to_wordpress_staging=publish_to_wordpress_staging,
         enable_cross_report_analysis=enable_cross_report_analysis,
     )
+    if luna_only:
+        excluded_models = {"gpt-6-astra", "gpt-6-sol"}
+        for namespace, model in config.get("openai_models", {}).items():
+            if model in excluded_models:
+                config["openai_models"][namespace] = "gpt-6-luna"
+        for section in ("llm_routing", "llm_execution_policies"):
+            for policy in config.get(section, {}).values():
+                if isinstance(policy, dict):
+                    for field in ("model", "pricing_key"):
+                        if policy.get(field) in excluded_models:
+                            policy[field] = "gpt-6-luna"
+        config_text = yaml.safe_dump(config, sort_keys=False).lower()
+        if any(model in config_text for model in excluded_models):
+            raise ValueError(
+                "Luna-only canary configuration contains an excluded model"
+            )
     config_path.parent.mkdir(parents=True, exist_ok=True)
     config_path.write_text(yaml.safe_dump(config, sort_keys=False), encoding="utf-8")
     return IsolatedCanaryRun(
@@ -1061,6 +1080,7 @@ def run_frozen_cohort_once(
     allow_insecure_staging_http: bool = False,
     enable_cross_report_analysis: bool = False,
     verified_facts_architecture: bool = False,
+    luna_only: bool = False,
 ) -> dict[str, Any]:
     """Submit one immutable retained cohort through the production queue once."""
 
@@ -1082,6 +1102,7 @@ def run_frozen_cohort_once(
         staging_hostname=staging_hostname,
         allow_insecure_staging_http=allow_insecure_staging_http,
         enable_cross_report_analysis=enable_cross_report_analysis,
+        luna_only=luna_only,
     )
     reuse_events_path = run.root / "validation_claim_reuse_decisions.jsonl"
     reuse_event_handler: _ValidationReuseDecisionHandler | None = None
@@ -1094,6 +1115,7 @@ def run_frozen_cohort_once(
         "wordpress_replay": None,
         "duration_measurement": "runner entry to all report workflows terminal",
         "verified_facts_architecture": verified_facts_architecture,
+        "luna_only": luna_only,
     }
     terminal_observed_at_utc = ""
     terminal_observed_monotonic: float | None = None
