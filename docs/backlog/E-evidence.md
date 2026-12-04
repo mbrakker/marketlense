@@ -1130,6 +1130,18 @@ the reason for their provenance mismatch and live reliability with the larger
 allowance remain unverified. The known semantic-grounding issues above also
 remain open.
 
+**Luna-only retest at `2949fc87`:** isolated run `C:\v65\fr-ap8x_fqy`
+completed visual verification and summary generation without either preceding
+output-limit failure or report-level retry. It evaluated eight candidates,
+admitted six and quarantined two. Initial validation flagged two generic
+insight implications and a hedged LinkedIn interpretation. One automatic
+repair was rolled back because revalidation of an unchanged summary found the
+overall survey sample could be mistaken for an unstated item-level base. This
+is a material ambiguity and was not overridden. The run failed readiness after
+244 Luna calls, $0.598620 and 2,431.563 seconds; no WordPress write occurred.
+It does not demonstrate first-pass/first-repair acceptance or resolve the
+previous recovery-payload and semantic-validation limitations.
+
 On `3a5bde16`, fresh isolated Capgemini and Activate runs produced one
 automated readiness pass in two reports. Capgemini admitted 8/8 visually
 verified facts but failed independent editorial review after one repair;
