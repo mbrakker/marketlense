@@ -200,6 +200,109 @@ def test_two_summary_targets_keep_first_repair_and_its_evidence(
         ] == ["f2"]
 
 
+def test_summary_public_repair_updates_only_matching_bound_map_row(tmp_path) -> None:
+    current = _current_artifacts()
+    original = "Old TLDR."
+    for claim in current["soft_copy_claim_provenance"]["claims"]:
+        if (
+            claim["artifact_family"] == "summary"
+            and claim["text_hash"] == hashlib.sha256(original.encode()).hexdigest()
+        ):
+            claim["evidence_ids"] = ["f1"]
+            claim_id = claim["claim_id"]
+    current["summary"]["claim_evidence_map"] = [
+        {"claim": original, "evidence_id": "f1", "evidence": "Evidence text"},
+        {
+            "claim": "Unrelated claim.",
+            "evidence_id": "f2",
+            "evidence": "Evidence text 2",
+        },
+    ]
+    issue = RegenerationIssue(
+        message="The TLDR is too broad.",
+        severity="error",
+        affected_section="summary.tldr",
+        rule_id="grounding",
+        entity_id=claim_id,
+        evidence_ids=["f1"],
+    )
+    plan = RegenerationPlan(
+        mode="targeted",
+        targets=[
+            RegenerationTarget(
+                target_section="summary",
+                regenerate_steps=["summary"],
+                repair_action="REGENERATE_ITEM",
+                repair_strategy="current_evidence",
+                issues=[issue],
+                selected_evidence_ids=["f1"],
+                allowed_paths=[
+                    "summary.card_tldr_compact[claim_index=0]",
+                    "summary.claim_evidence_map[0].claim",
+                    "summary.tldr[claim_index=0]",
+                ],
+            )
+        ],
+    )
+
+    class TldrRepair(_FakeOpenAIClient):
+        def _legacy_chat_json(self, req, ctx):
+            if "system::report_vs/artifacts/regenerate/summary" in req.system_prompt:
+                self.calls.append(req)
+                value = {
+                    "summary": {
+                        "tldr": "Narrowed TLDR.",
+                        "card_tldr_compact": "Narrowed TLDR.",
+                    },
+                    "claim_provenance": [
+                        {
+                            "claim": "Narrowed TLDR.",
+                            "classification": "interpretive",
+                            "evidence_ids": ["f1"],
+                        }
+                    ],
+                }
+                return OpenAIResponseResult(
+                    schema_version="1.0",
+                    text=json.dumps(value),
+                    parsed_json=value,
+                    request_id="repair",
+                )
+            return super()._legacy_chat_json(req, ctx)
+
+    evidence = _evidence_packs()
+    evidence["findings"]["findings"][0]["page"] = 1
+    result = regenerate_artifacts(
+        ArtifactRegenerationRequest(
+            report_id="report-1",
+            report_name="report-1",
+            attempt_index=1,
+            plan=plan,
+            current_artifacts=current,
+            doc_map=evidence["doc_map"],
+            evidence_packs=evidence,
+            settings=_settings(tmp_path),
+            ctx=_ctx(),
+            source_status=current["source_status"],
+            categories=["Category"],
+        ),
+        openai_client=TldrRepair(),
+        prompt_client=_FakePromptClient(),
+    )
+    summary = result.updated_artifacts["summary"]
+    assert summary["tldr"] == "Narrowed TLDR."
+    assert summary["claim_evidence_map"][0]["claim"] == "Narrowed TLDR."
+    assert (
+        summary["claim_evidence_map"][1] == current["summary"]["claim_evidence_map"][1]
+    )
+    scope = _scope_validation_report(
+        before=current, after=result.updated_artifacts, plan=plan
+    )
+    assert not any(
+        issue.affected_section.startswith("summary.") for issue in scope.issues
+    )
+
+
 def test_regeneration_repairs_multiple_exact_claim_ids_without_churning_siblings(
     tmp_path,
 ) -> None:

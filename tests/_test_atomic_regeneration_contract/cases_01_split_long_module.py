@@ -540,6 +540,39 @@ def test_summary_claim_map_and_public_copy_failures_plan_as_separate_targets() -
     ]
 
 
+def test_summary_public_claim_repair_includes_exact_bound_map_row() -> None:
+    text = "Consumers reported a change."
+    claim = _soft_copy_claim("summary", "soft_copy:summary:one", text)
+    artifacts = {
+        "summary": {
+            "tldr": text,
+            "claim_evidence_map": [
+                {"claim": text, "evidence_id": "retained-evidence"},
+                {"claim": "Unrelated claim.", "evidence_id": "other"},
+            ],
+        },
+        "soft_copy_claim_provenance": soft_copy_claim_provenance_to_payload([claim]),
+    }
+    issue = RegenerationIssue(
+        rule_id="grounding",
+        affected_section="summary.tldr",
+        message="The public claim is too broad.",
+        severity="error",
+        entity_id=claim.claim_id,
+        evidence_ids=["retained-evidence"],
+    )
+    assert _allowed_paths("summary", [issue], artifacts, "REGENERATE_ITEM") == [
+        "summary.claim_evidence_map[0].claim",
+        "summary.tldr[claim_index=0]",
+    ]
+    artifacts["summary"]["claim_evidence_map"].append(
+        {"claim": text, "evidence_id": "other"}
+    )
+    assert _allowed_paths("summary", [issue], artifacts, "REGENERATE_ITEM") == [
+        "summary.tldr[claim_index=0]"
+    ]
+
+
 def test_summary_safe_removal_declares_the_claim_map_item_root() -> None:
     artifacts = {
         "summary": {

@@ -797,6 +797,22 @@ def _allowed_paths(
             else _issue_allowed_paths(target_key, issue, artifacts)
         )
     ]
+    if (
+        target_key == "summary"
+        and repair_action in {"REMOVE_CLAIM", "ABSTAIN"}
+        and all(
+            not re.match(
+                r"^summary\.claim_evidence_map(?:[:\[])",
+                str(issue.affected_section or "").strip(),
+            )
+            for issue in path_issues
+        )
+    ):
+        resolved = [
+            path
+            for path in resolved
+            if not path.startswith("summary.claim_evidence_map[")
+        ]
     if target_key == "insights_bundle" and any(
         not _issue_insight_allowed_paths(issue, artifacts) for issue in path_issues
     ):
@@ -1076,6 +1092,43 @@ def _issue_allowed_paths(
             artifacts=artifacts,
         )
         if paths:
+            try:
+                retained = soft_copy_claim_provenance_from_payload(
+                    artifacts.get("soft_copy_claim_provenance")
+                )
+            except AppError:
+                retained = []
+            matching_claims = [
+                claim
+                for claim in retained
+                if claim.artifact_family == "summary"
+                and claim.claim_id == str(issue.entity_id or "").strip()
+            ]
+            summary = artifacts.get("summary")
+            rows = (
+                summary.get("claim_evidence_map") if isinstance(summary, dict) else []
+            )
+            if len(matching_claims) == 1 and isinstance(rows, list):
+                claim = matching_claims[0]
+                map_matches = [
+                    (index, row)
+                    for index, row in enumerate(rows)
+                    if isinstance(row, dict)
+                    and hashlib.sha256(
+                        " ".join(str(row.get("claim") or "").split()).encode("utf-8")
+                    ).hexdigest()
+                    == claim.text_hash
+                ]
+                if (
+                    len(map_matches) == 1
+                    and claim.evidence_ids
+                    and set(_evidence_ids_for_item(map_matches[0][1]))
+                    == set(claim.evidence_ids)
+                ):
+                    index, row = map_matches[0]
+                    stable_id = str(row.get("id") or row.get("claim_id") or "").strip()
+                    selector = f"item={stable_id}" if stable_id else str(index)
+                    paths = [*paths, f"summary.claim_evidence_map[{selector}].claim"]
             return paths
     path = _issue_allowed_path(target_key, issue, artifacts)
     return [path] if path else []

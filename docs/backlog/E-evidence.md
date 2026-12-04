@@ -1194,6 +1194,26 @@ still require review. The live continuation used 18,617 input and 739 output
 tokens at an estimated $0.002231; a separate earlier continuation was used to
 diagnose the evidence-map failure. No publication occurred.
 
+A subsequent independent validation of that retained candidate rejected the
+unchanged claim-map copy of the corrected TLDR as overbroad. Summary repair
+planning now includes a corresponding map row only when exact public text,
+canonical evidence identity and unique row identity agree; the repair updates
+that row only when the replacement retains the same evidence binding.
+Ambiguous rows remain untouched and must pass normal validation. A retained
+Capgemini-input replay with five new Luna calls produced matching TLDR and map
+wording and passed scope and structural integrity; it used 115,371 input and
+2,254 output tokens at an estimated $0.012664. This is not an end-to-end pass:
+the 49% finding was weakened in the executive summary and the candidate still
+requires independent factual and editorial review. No publication occurred.
+
+Production validation of this replay failed: independent review identified an
+unqualified 49% map claim and possible conflation of survey-wide and item-level
+bases in two summary claims. Grounding also rejected a 66% claim solely because
+its item-level denominator was unstated; whether that is an over-strict verdict
+requires source review. The separate validation used 45 Luna calls, 1,246,087
+input and 142,306 output tokens, estimated $0.188386, and made no publication
+writes. These unresolved results are not a report acceptance.
+
 On `3a5bde16`, fresh isolated Capgemini and Activate runs produced one
 automated readiness pass in two reports. Capgemini admitted 8/8 visually
 verified facts but failed independent editorial review after one repair;

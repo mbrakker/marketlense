@@ -5630,6 +5630,49 @@ def _handle_summary_regeneration(execution: _RegenerationHandlerExecution) -> No
                 mutation_path = f"summary.{field}"
                 if mutation_path not in execution.state.deterministic_mutation_paths:
                     execution.state.deterministic_mutation_paths.append(mutation_path)
+        summary_map = execution.state.summary.get("claim_evidence_map")
+        if isinstance(summary_map, list):
+            for path in execution.target.allowed_paths:
+                match = re.fullmatch(
+                    r"(summary\.claim_evidence_map\[[^\]]+\])\.claim", path
+                )
+                if not match:
+                    continue
+                index = _summary_claim_map_item_index(
+                    original_family=execution.state.summary, full_path=match.group(1)
+                )
+                if index is None or index >= len(summary_map):
+                    continue
+                row = summary_map[index]
+                if not isinstance(row, dict):
+                    continue
+                row_hash = soft_copy_sentence_hash(row.get("claim"))
+                matching = [
+                    repair
+                    for repairs in scoped_repairs.values()
+                    for repair in repairs
+                    if repair.claim.text_hash == row_hash
+                    and set(repair.claim.evidence_ids)
+                    == _summary_claim_map_evidence_ids(row)
+                ]
+                claim_ids = {repair.claim.claim_id for repair in matching}
+                if len(claim_ids) != 1:
+                    continue
+                map_replacement = shared_claim_replacements.get(next(iter(claim_ids)))
+                if not map_replacement:
+                    continue
+                binding_ids = [
+                    set(_unique_strings(binding.get("evidence_ids", [])))
+                    for binding in execution.state.soft_copy_claim_bindings.get(
+                        "summary", []
+                    )
+                    if soft_copy_sentence_hash(binding.get("claim"))
+                    == soft_copy_sentence_hash(map_replacement)
+                ]
+                if binding_ids and all(
+                    ids == set(matching[0].claim.evidence_ids) for ids in binding_ids
+                ):
+                    row["claim"] = map_replacement
         _retire_removed_summary_claim_map_rows(
             execution=execution,
             repaired_summary=execution.state.summary,
