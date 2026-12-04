@@ -61,6 +61,11 @@ text: |
   do not substitute the subject or cohort for a denominator. Supply a
   denominator only when its specific base is established by the source;
   otherwise leave it empty rather than inventing or generalizing a base.
+  When a figure and report-wide methodology provide different sample sizes
+  without explaining their relationship, describe scope or sample details as
+  not separately stated on that figure, rather than asserting they are absent
+  from the entire study. Preserve the uncertainty about whether the figure's
+  sample shares the wider methodology; do not infer a cohort or denominator.
   For a chart with a nested cohort, distinguish a
   component split within the named cohort from the cohort's total coverage;
   accept the split only when its base is source-established and the final

@@ -1250,6 +1250,31 @@ improved coverage. A retrieval-only check over six retained Capgemini facts
 suggested five additional pages; the live cost and quality effect across a fresh
 report remains unmeasured. No publication occurred.
 
+A controlled comparison experiment kept the same retained page readings and
+corrected claim while changing only the proposed fact's scope qualifiers to say
+what Figure 7 does not separately state, rather than what the whole study does
+not establish. Three Luna comparisons supported that version; a fourth rejected
+an otherwise identical claim with 99% substituted for 49%. The four calls used
+15,856 input and 6,536 output tokens, estimated $0.004140. This is diagnostic
+evidence, not a production fact or an assurance of repeatability.
+
+The visual verifier's prompt now directs source-local qualification where a
+figure and wider methodology provide different samples without explaining their
+relationship. In one retained-input, full-page visual replay the first proposal
+was rejected for calling 6,000 an item base; the second was independently
+verified, preserving the 49% looking-to-buy wording, the distinct wave and
+report-wide samples, unspecified item base and non-causal interpretation.
+It used 10 Luna calls, 86,139 input and 26,583 output tokens, estimated
+$0.021905. The result used a diagnostic candidate derived from a retained fact,
+not the original production candidate; this is neither end-to-end acceptance
+nor evidence that all source ambiguities are resolved. No publication occurred.
+An Activate physical-page-53 cross-report canary with the same prompt verified
+its retained creator-share finding on the first attempt. Visual inspection of
+the original page confirmed all eight platform/category/value associations,
+the over-10M creator boundary, global Q2 2017 frame and unspecified precise
+base. It used five Luna calls, 43,491 input and 13,069 output tokens, estimated
+$0.010884. This covers one chart, not Activate report readiness.
+
 On `3a5bde16`, fresh isolated Capgemini and Activate runs produced one
 automated readiness pass in two reports. Capgemini admitted 8/8 visually
 verified facts but failed independent editorial review after one repair;
