@@ -5770,7 +5770,9 @@ def _record_atomic_summary_claim_bindings(
         soft_copy_material_sentences(soft_copy_public_text("summary", repaired_summary))
     )
     retained_claims = soft_copy_claim_provenance_from_payload(
-        execution.state.existing_soft_copy_claim_provenance
+        execution.state.working_soft_copy_claim_provenance
+        if execution.state.working_soft_copy_claim_provenance is not None
+        else execution.state.existing_soft_copy_claim_provenance
     )
     # Hashes in the retained contract are over normalized sentence text. Derive
     # the live hashes and retire only prior claims no longer present anywhere in

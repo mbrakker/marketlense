@@ -1,5 +1,6 @@
 # ruff: noqa: F401,F403,F405
 from __future__ import annotations
+
 from pathlib import Path as _SplitPath
 
 __file__ = str(
@@ -8,6 +9,113 @@ __file__ = str(
 )
 
 from ._split_support_test_report_regeneration_generator import *  # noqa: F401,F403
+
+
+def test_two_summary_targets_keep_first_repair_and_its_evidence(tmp_path) -> None:
+    current = _current_artifacts()
+    originals = ["First unsupported finding.", "Second unsupported finding."]
+    current["summary"]["executive_summary"] = " ".join(originals)
+    original_claims = [
+        SoftCopyClaimProvenance(
+            schema_version="1.0",
+            artifact_family="summary",
+            claim_id=f"soft_copy:summary:sequential:{index}",
+            text_hash=hashlib.sha256(text.encode()).hexdigest(),
+            classification="factual",
+            evidence_ids=(f"f{index}",),
+            source_spans=(),
+            producing_prompt_identity={"namespace": "report_vs/artifacts/summary"},
+            generation_attempt=1,
+            regeneration_attempt=0,
+        )
+        for index, text in enumerate(originals, start=1)
+    ]
+    current["soft_copy_claim_provenance"]["claims"] = [
+        item
+        for item in current["soft_copy_claim_provenance"]["claims"]
+        if item["artifact_family"] != "summary"
+        or item["text_hash"] == hashlib.sha256(b"Old TLDR.").hexdigest()
+    ] + soft_copy_claim_provenance_to_payload(original_claims)["claims"]
+
+    class TwoSummaryRepairs(_FakeOpenAIClient):
+        def _legacy_chat_json(self, req, ctx):
+            if "system::report_vs/artifacts/regenerate/summary" in req.system_prompt:
+                self.calls.append(req)
+                index = len(self.calls)
+                text = ("First corrected finding.", "Second corrected finding.")[
+                    index - 1
+                ]
+                value = {
+                    "summary": {"executive_summary": text},
+                    "claim_provenance": [
+                        {
+                            "claim": text,
+                            "classification": "factual",
+                            "evidence_ids": [f"f{index}"],
+                        }
+                    ],
+                }
+                return OpenAIResponseResult(
+                    schema_version="1.0",
+                    text=json.dumps(value),
+                    parsed_json=value,
+                    request_id=f"repair-{index}",
+                )
+            return super()._legacy_chat_json(req, ctx)
+
+    issues = [
+        RegenerationIssue(
+            rule_id="grounding",
+            affected_section="summary.executive_summary",
+            message="Unsupported claim.",
+            severity="error",
+            entity_id=claim.claim_id,
+            evidence_ids=list(claim.evidence_ids),
+        )
+        for claim in original_claims
+    ]
+    targets = [
+        RegenerationTarget(
+            target_section="summary",
+            regenerate_steps=["summary"],
+            repair_action="REGENERATE_ITEM",
+            repair_strategy="current_evidence",
+            allowed_paths=[f"summary.executive_summary[claim_index={index}]"],
+            selected_evidence_ids=[f"f{index + 1}"],
+            issues=[issue],
+        )
+        for index, issue in enumerate(issues)
+    ]
+    evidence = _evidence_packs()
+    response = regenerate_artifacts(
+        ArtifactRegenerationRequest(
+            report_id="report-1",
+            report_name="report-1",
+            attempt_index=1,
+            plan=RegenerationPlan(mode="targeted", targets=targets),
+            current_artifacts=current,
+            doc_map=evidence["doc_map"],
+            evidence_packs=evidence,
+            settings=_settings(tmp_path),
+            ctx=_ctx(),
+            source_status=current["source_status"],
+            categories=["Category"],
+        ),
+        openai_client=TwoSummaryRepairs(),
+        prompt_client=_FakePromptClient(),
+    )
+    assert (
+        response.updated_artifacts["summary"]["executive_summary"]
+        == "First corrected finding. Second corrected finding."
+    )
+    claims = response.updated_artifacts["soft_copy_claim_provenance"]["claims"]
+    by_hash = {claim["text_hash"]: claim for claim in claims}
+    assert by_hash[hashlib.sha256(b"First corrected finding.").hexdigest()][
+        "evidence_ids"
+    ] == ["f1"]
+    assert by_hash[hashlib.sha256(b"Second corrected finding.").hexdigest()][
+        "evidence_ids"
+    ] == ["f2"]
 
 
 def test_regeneration_repairs_multiple_exact_claim_ids_without_churning_siblings(

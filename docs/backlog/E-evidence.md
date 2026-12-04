@@ -1167,6 +1167,16 @@ is not proof of that run's exact root cause.
 First-pass/first-repair readiness and the semantic false acceptance remain
 unresolved.
 
+A provider-free production-boundary regression subsequently reproduced a
+distinct sequential-summary handover defect: a second targeted repair checked
+the original rather than the current working provenance and could incorrectly
+rebind the first repaired sentence to the second target's evidence. The atomic
+binding projection now uses the current working provenance when present; its
+baseline remains the fallback before any repair. Two separate target repairs
+retain their respective evidence bindings in the regression. This simulation
+does not establish the unretained live model response or prove end-to-end
+acceptance; explicit claim removal and independent validation remain in force.
+
 On `3a5bde16`, fresh isolated Capgemini and Activate runs produced one
 automated readiness pass in two reports. Capgemini admitted 8/8 visually
 verified facts but failed independent editorial review after one repair;
