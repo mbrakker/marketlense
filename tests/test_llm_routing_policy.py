@@ -294,6 +294,19 @@ def test_visual_claim_correction_has_budget_for_complete_structured_json() -> No
     assert verification.policy.reasoning_effort == "high"
     assert verification.policy.max_output_tokens == 16_384
 
+    comparison = resolve_execution_policy(
+        "report_vs/validate/visual_source_comparison",
+        policies,
+        default_model=ingest["openai_model"],
+        default_temperature=ingest["temperature"],
+        default_seed=ingest["seed"],
+        default_timeout_seconds=ingest["timeout_seconds"],
+        require_registered_namespace=False,
+    )
+    assert comparison.policy_source == "report_vs/validate/visual_source_comparison"
+    assert comparison.policy.model == "gpt-6-luna"
+    assert comparison.policy.max_output_tokens == 8192
+
     preserved_namespaces = {
         "report_vs/taxonomy": "low",
         "report_vs/figure_caption": "low",

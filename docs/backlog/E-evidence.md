@@ -1097,6 +1097,27 @@ Commit and push the smallest verified slice.
 
 ## E18. Stabilize LLM report analysis and first-pass validation
 
+**Luna-only Capgemini diagnostic (2026-12-04):** fresh isolated run
+`C:\v63\fr-0r6qhv87` at `7c85e53b` failed publication readiness after
+325 Luna calls, $0.892542 estimated provider cost and 3,198.047 seconds; it
+made no WordPress write. Eight candidates were evaluated, seven admitted and
+one quarantined. Two report-level retries followed truncated visual source
+comparisons at the inherited 2,048-token limit. The final attempt reached
+editorial validation and a transactional repair, which rolled back. Initial
+grounding identified unsupported summary additions and a willingness-to-pay
+claim overstated as certain payment. Post-repair grounding rejected a key
+figure for a universal-expectations assertion that appears in the source
+reading but not in the actual retained claim: a false rejection, not proof
+that the repaired report passed. The separate retained Activate negative
+control also showed Luna falsely accepting an unsupported segment relationship.
+
+The source-comparison policy now explicitly allows 8,192 output tokens, as
+already configured for visual correction; incomplete output remains a typed,
+retryable failure. This targets the observed limit only: the exact truncated
+provider request was unavailable for replay, and real-report success at the
+new budget and reliable semantic grounding remain unproven. No Astra or Sol
+calls were made. E18 remains active; do not promote on these results.
+
 On `3a5bde16`, fresh isolated Capgemini and Activate runs produced one
 automated readiness pass in two reports. Capgemini admitted 8/8 visually
 verified facts but failed independent editorial review after one repair;

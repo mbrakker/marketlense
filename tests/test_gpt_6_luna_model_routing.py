@@ -86,3 +86,15 @@ def test_example_configuration_does_not_reintroduce_a_non_luna_llm_route() -> No
         for model_path, model in configured_models.items()
         if model_path != "workflow_control.concurrency.model"
     )
+
+
+def test_visual_source_comparison_has_sufficient_output_budget() -> None:
+    config = yaml.safe_load(
+        (REPO_ROOT / "src" / "config" / "app.yaml").read_text(encoding="utf-8")
+    )
+    policy = config["llm_execution_policies"][
+        "report_vs/validate/visual_source_comparison"
+    ]
+    assert policy["model"] == LUNA_MODEL
+    assert policy["max_output_tokens"] == 8192
+    assert policy["structured_output_mode"] == "json_object"
