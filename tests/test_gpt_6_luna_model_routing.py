@@ -98,3 +98,13 @@ def test_visual_source_comparison_has_sufficient_output_budget() -> None:
     assert policy["model"] == LUNA_MODEL
     assert policy["max_output_tokens"] == 8192
     assert policy["structured_output_mode"] == "json_object"
+
+
+def test_summary_has_output_budget_for_complete_provenance() -> None:
+    config = yaml.safe_load(
+        (REPO_ROOT / "src" / "config" / "app.yaml").read_text(encoding="utf-8")
+    )
+    policy = config["llm_execution_policies"]["report_vs/artifacts/summary"]
+    assert policy["model"] == LUNA_MODEL
+    assert policy["max_output_tokens"] == 16384
+    assert policy["structured_output_mode"] == "json_object"

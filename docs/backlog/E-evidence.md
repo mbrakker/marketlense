@@ -1118,6 +1118,18 @@ provider request was unavailable for replay, and real-report success at the
 new budget and reliable semantic grounding remain unproven. No Astra or Sol
 calls were made. E18 remains active; do not promote on these results.
 
+**Next Luna-only Capgemini run:** fresh run `C:\v64\fr-38luisry` at
+`bb2c35da` passed visual source comparison without the previous report-level
+truncation retries, then failed before validation when summary output hit its
+8,192-token limit and two model recovery attempts failed exact soft-copy
+provenance coverage. It used 151 provider calls, $0.309315 and 1,785.390
+seconds; no report or WordPress publication resulted. The summary output
+allowance is increased to 16,384 while keeping provenance validation and
+bounded recovery intact. The failed recovery payloads were not retained, so
+the reason for their provenance mismatch and live reliability with the larger
+allowance remain unverified. The known semantic-grounding issues above also
+remain open.
+
 On `3a5bde16`, fresh isolated Capgemini and Activate runs produced one
 automated readiness pass in two reports. Capgemini admitted 8/8 visually
 verified facts but failed independent editorial review after one repair;
