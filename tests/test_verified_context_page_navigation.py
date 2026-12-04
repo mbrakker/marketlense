@@ -173,3 +173,25 @@ def test_related_adjacent_chart_is_provisional_even_when_source_page_is_relevant
     assert request.claims == [claim]
     assert [row["physical_page"] for row in request.recovery_candidates["c"]] == [2]
     assert request.recovery_candidates["c"][0]["kind"] == "context"
+
+    for field in ("evidence", "metric_public_copy"):
+        discovery_claim = {
+            **claim,
+            "text": "Consumers are trading down and changing shopping behavior.",
+            field: "Consumers buy smaller quantities (49%) "
+            "and cheaper alternatives (48%).",
+        }
+        discovery_request, _ = build_verified_claims_shadow_request(
+            source_identity=f"source:report|pdf-sha256:{digest}",
+            pdf_path=str(pdf_path),
+            output_dir=str(tmp_path),
+            report_name="report",
+            evidence_packs={"doc_map": {"sections": []}, "findings": {"findings": []}},
+            shortlisted_insights=[discovery_claim],
+            ctx=RunContext(schema_version="1.0", run_id="r", task_id="t", span_id="s"),
+            recovery_enabled=True,
+        )
+        assert discovery_request.claims == [discovery_claim]
+        assert [
+            row["physical_page"] for row in discovery_request.recovery_candidates["c"]
+        ] == [2]

@@ -1314,6 +1314,20 @@ narrative. This source discrepancy requires review; automated readiness is not
 an independently confirmed factual pass. Both runs had publication disabled,
 and the user's unrelated ZIP was restored with its original SHA-256.
 
+For the switching claim, the retained original candidate's editorial `text`
+contained no numbers even though its `metric_public_copy` and evidence carried
+74% and 71%. Related-chart retrieval had inspected only `text`, so it missed
+physical page 11 despite the relevant chart. Retrieval now also uses those
+existing candidate fields as untrusted discovery cues; no source is promoted
+without the existing visual checks. A provider-free replay of the exact
+retained candidate and SHA-256-matched PDF now proposes page 11. In a separate
+full-page Luna visual replay of pages 10, 11 and 64, the claim verified after a
+retry using the chart's narrower "without clear notice" wording, rather than
+the previously admitted "without clearly communicating the reason" wording.
+That replay used 11 calls, 87,288 input and 17,837 output tokens, estimated
+$0.017648. It does not repair or approve the already generated HTML; a fresh
+workflow and independent full-report audit remain required.
+
 On `3a5bde16`, fresh isolated Capgemini and Activate runs produced one
 automated readiness pass in two reports. Capgemini admitted 8/8 visually
 verified facts but failed independent editorial review after one repair;

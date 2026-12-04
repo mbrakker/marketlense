@@ -309,6 +309,15 @@ def _related_chart_context(
     ):
         return []
     text = str(claim.get("text") or claim.get("claim") or "").strip()
+    discovery_texts = [
+        value
+        for value in (
+            text,
+            str(claim.get("metric_public_copy") or "").strip(),
+            str(claim.get("evidence") or "").strip(),
+        )
+        if value
+    ]
     originals = {
         value for value in claim.get("pages") or [] if type(value) is int and value > 0
     }
@@ -320,7 +329,9 @@ def _related_chart_context(
         source = page_by_number.get(original)
         if source is None:
             continue
-        source_tokens, source_quantities = _page_similarity(_page_text(source), [text])
+        source_tokens, source_quantities = _page_similarity(
+            _page_text(source), discovery_texts
+        )
         if source_tokens < 4 or source_quantities < 2:
             continue
         for number in (original - 1, original + 1):
@@ -329,7 +340,7 @@ def _related_chart_context(
             page_text = _page_text(page_by_number[number])
             if not re.search(r"\b(?:figure|chart|table)\b", page_text, re.I):
                 continue
-            tokens, quantities = _page_similarity(page_text, [text])
+            tokens, quantities = _page_similarity(page_text, discovery_texts)
             if tokens >= 4 and quantities >= 2:
                 candidates.append((-quantities, -tokens, number))
     if not candidates:
