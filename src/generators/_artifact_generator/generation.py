@@ -1886,6 +1886,15 @@ def generate_artifacts(
         validate_soft_copy_provenance_references(payload, task_ctx)
         if visual_authority_admitter is not None:
             summary = normalize_artifact_summary(payload.get("summary"))
+            raw_summary = payload.get("summary")
+            if (
+                isinstance(raw_summary, dict)
+                and _s(raw_summary.get("card_tldr_compact")).strip()
+            ):
+                # Validate the model's actual card before normalization can
+                # replace an invalid card with an unrelated claim-map entry.
+                summary["card_tldr_compact"] = _s(raw_summary.get("card_tldr_compact"))
+            _validate_card_tldrs(summary, summary_abstained=False, ctx=task_ctx)
             bindings, recovered = _complete_summary_bindings_from_exact_direct_claims(
                 summary=summary, bindings=payload.get("claim_provenance")
             )
@@ -1900,11 +1909,12 @@ def generate_artifacts(
                 )
             if recovered:
                 payload["claim_provenance"] = bindings
-        _validate_card_tldrs(
-            normalize_artifact_summary(payload.get("summary")),
-            summary_abstained=False,
-            ctx=task_ctx,
-        )
+        else:
+            _validate_card_tldrs(
+                normalize_artifact_summary(payload.get("summary")),
+                summary_abstained=False,
+                ctx=task_ctx,
+            )
 
     def normalize_required_evidence_references(payload: Dict[str, Any]) -> None:
         """Canonicalize model reference aliases before enforcing their contract."""

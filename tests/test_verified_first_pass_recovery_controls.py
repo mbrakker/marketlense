@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from src.contracts.prompts import PromptLoadRequest, PromptRenderRequest
 from src.generators._artifact_generator.generation import (
     _build_semantic_repair_scope,
@@ -8,6 +10,7 @@ from src.generators._artifact_generator.generation import (
 )
 from src.generators.validation.grounding import _grounding_batches
 from src.services.prompt_service import load_prompt_set, render_prompt
+from src.utils.errors import AppError
 from tests._test_artifact_generator._shared import (
     CapturingPromptClient,
     FakeAnalysisStore,
@@ -241,6 +244,51 @@ def test_verified_summary_receives_only_the_accepted_final_roster(tmp_path) -> N
         finding["verified_fact_id"] for finding in evidence["findings"]["findings"]
     } == {candidate["id"] for candidate in candidates[:5]}
     assert evidence["findings"]["findings"][0]["source_identity"]
+
+
+def test_verified_summary_recovery_reports_overlong_compact_before_provenance(tmp_path):
+    candidates = [_insight(f"f{i}", score=1 - i / 100) for i in range(1, 7)]
+    responses = _generation_responses(candidates, plan_evidence_ids=["f1", "f2"])
+    responses["editorial_theme_coverage"] = _theme_coverage_response(
+        candidates, ["f1", "f2"], covered_evidence_ids={"f1", "f2"}
+    )
+    evidence_id = f"verified-fact:{candidates[0]['id']}"
+    compact = (
+        "one two three four five six seven eight nine ten eleven twelve "
+        "thirteen fourteen fifteen sixteen seventeen eighteen nineteen."
+    )
+    summary = responses["summary"]["summary"]
+    summary["card_tldr_compact"] = compact
+    summary["claim_evidence_map"][0]["evidence_id"] = evidence_id
+    responses["summary"]["claim_provenance"] = [
+        {
+            "claim": summary[field],
+            "classification": "interpretive",
+            "evidence_ids": [evidence_id],
+        }
+        for field in ("tldr", "card_tldr_compact", "executive_summary")
+    ]
+    prompts = CapturingPromptClient()
+    with pytest.raises(AppError):
+        generate_artifacts(
+            report_id="invalid-compact",
+            report_name="Invalid compact",
+            doc_map=_doc_map(6),
+            evidence_packs=_generation_evidence(6),
+            settings=_settings(tmp_path),
+            ctx=_ctx(),
+            openai_client=FakeOpenAI(responses),
+            prompt_client=prompts,
+            analysis_store=FakeAnalysisStore(),
+            visual_authority_admitter=lambda shortlisted: _verified_admission(
+                shortlisted, digest="s" * 64
+            ),
+        )
+    repair_calls = [
+        c for c in prompts.render_calls if "structured_output/repair" in c["path"]
+    ]
+    assert repair_calls
+    assert any("card_tldr_compact_invalid" in str(c["variables"]) for c in repair_calls)
 
 
 def test_verified_summary_prompt_uses_selected_final_roster_as_fact_boundary() -> None:

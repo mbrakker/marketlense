@@ -1275,6 +1275,35 @@ the over-10M creator boundary, global Q2 2017 frame and unspecified precise
 base. It used five Luna calls, 43,491 input and 13,069 output tokens, estimated
 $0.010884. This covers one chart, not Activate report readiness.
 
+Fresh isolated Luna-only pair on `8757bda17e73bb9f746d7169b8d1506723949bc4`
+(`C:/v67/fr-pockkam0`) did not meet two-report acceptance. Activate failed
+during summary generation with `artifact_structured_output_invalid` after
+495 calls, $0.354028 and 3,264.250 seconds. Its initial standard TLDR was 46
+words against a 45-word limit. The first model recovery omitted exact public
+claim bindings; the second supplied a 22-word compact TLDR, but deterministic
+summary normalization substituted an unrelated short claim-map entry before
+the provenance coverage check, so the declared compact binding no longer
+matched. Recovery exhausted with `soft_copy_claim_provenance_coverage_invalid`.
+The provider responses were inspected; this is a confirmed ordering/handover
+defect in addition to the model's incomplete recovery, not a successful repair.
+Verified-mode summary validation now checks a nonempty model-proposed compact
+card before a claim-map fallback can substitute it, so structured-output
+recovery receives `card_tldr_compact_invalid` for that condition instead of an
+indirect provenance error. A targeted regression reproduces the previous
+misdiagnosis. This is diagnostic alignment only: it does not demonstrate that
+the first model repair succeeds or that the 46-word first draft is fixed.
+
+Capgemini reached automated `awaiting_review` and readiness PASS after two
+regeneration attempts (230 calls, $0.560282, 2,224.437 seconds), but remains
+independently unaudited and does not meet the first-repair target. The original
+PDF's physical page 10 describes a 71% switching reason as reductions without
+clear communication rationalizing the change; the associated chart on physical
+page 11 says reductions without clear notice. The admitted fact used page 10
+and did not inspect page 11, and the HTML's explanatory wording follows the
+narrative. This source discrepancy requires review; automated readiness is not
+an independently confirmed factual pass. Both runs had publication disabled,
+and the user's unrelated ZIP was restored with its original SHA-256.
+
 On `3a5bde16`, fresh isolated Capgemini and Activate runs produced one
 automated readiness pass in two reports. Capgemini admitted 8/8 visually
 verified facts but failed independent editorial review after one repair;
