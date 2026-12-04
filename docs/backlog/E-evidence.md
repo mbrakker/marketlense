@@ -1152,6 +1152,21 @@ than misstated another known item base. This is not a full workflow or an
 independent factual acceptance, and the previous semantic false acceptance and
 provenance-recovery mismatch remain unresolved.
 
+**Luna-only retest at `1a49e03a`:** `C:\v66\fr-sdrytxnc` admitted six of
+eight candidates and reached factual and editorial review, but failed during
+summary regeneration before candidate promotion with
+`soft_copy_claim_provenance_coverage_invalid`. It used 190 Luna calls,
+$0.471802 and 2,342.891 seconds; no WordPress write occurred. A separate
+provider-free reproduction showed that repairing one of two identical public
+sentences could retire their shared provenance and cause an exact-partition
+failure. A trial preserving the old binding passed focused tests but was
+reverted: a replaced claim can also have been removed for factual or evidence
+reasons, so preserving it without an action-specific contract could undermine
+safe removal. The live repair response was not retained, so this reproduction
+is not proof of that run's exact root cause.
+First-pass/first-repair readiness and the semantic false acceptance remain
+unresolved.
+
 On `3a5bde16`, fresh isolated Capgemini and Activate runs produced one
 automated readiness pass in two reports. Capgemini admitted 8/8 visually
 verified facts but failed independent editorial review after one repair;
