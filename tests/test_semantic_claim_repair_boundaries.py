@@ -567,7 +567,11 @@ def test_summary_scoped_model_repair_preserves_sibling(tmp_path):
     request, claims, paths = _summary_case(
         tmp_path, ("Demand rose", "while costs fell."), 1, "REGENERATE_ITEM"
     )
-    assert paths == ["summary.executive_summary[claim_index=1]"]
+    assert paths == [
+        "summary.claim_evidence_map[3].claim",
+        "summary.executive_summary[claim_index=1]",
+    ]
+    before_map = deepcopy(request.current_artifacts["summary"]["claim_evidence_map"])
 
     class LocalProposal:
         def openai_chat_json(self, req, ctx):
@@ -593,6 +597,9 @@ def test_summary_scoped_model_repair_preserves_sibling(tmp_path):
         result.updated_artifacts["summary"]["executive_summary"]
         == "Demand rose and costs declined."
     )
+    after_map = result.updated_artifacts["summary"]["claim_evidence_map"]
+    assert after_map[:3] == before_map[:3]
+    assert after_map[3] == {**before_map[3], "claim": "and costs declined."}
     remaining = soft_copy_claim_provenance_from_payload(
         result.updated_artifacts["soft_copy_claim_provenance"]
     )
