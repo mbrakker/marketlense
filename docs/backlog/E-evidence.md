@@ -1336,6 +1336,19 @@ eight Luna calls used 84,224 input and 13,094 output tokens, estimated $0.014970
 This verifies the retrieval-to-visual handover for this candidate only, not the
 previous HTML or full-report readiness.
 
+On `fd43996e0ffa6ba5cdaf4400ac0b43f12b116298`, an isolated Luna-only
+Activate analysis-stage replay resumed the retained source and selection
+checkpoints from the `8757bda` run, with the original PDF SHA-256 verified.
+It reached `analysis_complete` in 1,217.219 seconds. The summary was generated
+in one provider call, and the saved factual validation and public editorial
+review both report pass (with a missing-quotes warning). The ledger recorded
+124 Luna calls, 1,676,528 input tokens, 276,008 output tokens and estimated
+$0.314950; seven tool calls were reported separately. The replay used existing
+selection state, stopped before HTML, and did not publish. It is not a fresh
+end-to-end result, independent source audit, or proof of first-pass consistency.
+Hosted CI for this implementation passed in run 47445035929. Fresh Activate
+and Capgemini runs and independent source/HTML review remain necessary.
+
 On `3a5bde16`, fresh isolated Capgemini and Activate runs produced one
 automated readiness pass in two reports. Capgemini admitted 8/8 visually
 verified facts but failed independent editorial review after one repair;
