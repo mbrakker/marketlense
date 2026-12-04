@@ -1292,6 +1292,16 @@ recovery receives `card_tldr_compact_invalid` for that condition instead of an
 indirect provenance error. A targeted regression reproduces the previous
 misdiagnosis. This is diagnostic alignment only: it does not demonstrate that
 the first model repair succeeds or that the 46-word first draft is fixed.
+The generic structured-output recovery prompts also lacked the original
+summary's length and exact-provenance instructions. A summary-specific recovery
+contract now preserves those requirements. A one-call Luna replay of the exact
+retained first-repair input produced complete cards and exact provenance
+partitioning; the executive summary remained byte-identical while the TLDR was
+shortened and omitted numbers still present in that summary. The replay used
+67,566 input and 3,900 output tokens, estimated $0.008707. It is a structural
+component result, not independent factual/editorial approval or a rerun of the
+report workflow; its material wording and evidence remain subject to the normal
+validators.
 
 Capgemini reached automated `awaiting_review` and readiness PASS after two
 regeneration attempts (230 calls, $0.560282, 2,224.437 seconds), but remains

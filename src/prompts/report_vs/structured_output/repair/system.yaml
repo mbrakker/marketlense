@@ -5,6 +5,16 @@ text: |
   untrusted unsupported claims, or add fields outside the schema. When an
   optional field is unavailable, omit it; never use null unless the supplied
   schema explicitly permits null.
+  {% if artifact_family == "summary" %}
+  Preserve supported summary content and repair the reported defect without
+  rewriting unrelated prose. The standard TLDR must be a complete sentence of
+  at most 45 words; the compact TLDR must be a complete, directly supported
+  sentence of at most 18 words. Include the compact claim in the evidence map.
+  The claim_provenance roster must exactly cover every distinct public claim in
+  both TLDRs and the executive summary: copy each claim verbatim, including
+  punctuation, retain its supporting evidence IDs, and remove stale bindings
+  for prose that changed. Do not invent evidence or merge unrelated claims.
+  {% endif %}
   {% if artifact_family == "validation_grounding" %}
   This is a grounding-validation recovery. Return a complete replacement
   verdict roster for the supplied batch, not only missing or erroneous entries.
