@@ -6030,15 +6030,11 @@ def _retire_removed_summary_claim_map_rows(
             continue
         map_index = matching_indexes[0]
         map_claim_hash = soft_copy_sentence_hash(summary_map[map_index].get("claim"))
-        if (
-            any(
-                set(claim.evidence_ids) == evidence_ids
-                or claim.text_hash == map_claim_hash
-                for claim in public_claims
-            )
-            or any(
-                evidence_ids.issubset(binding) for binding in active_evidence_bindings
-            )
+        if any(
+            set(claim.evidence_ids) == evidence_ids or claim.text_hash == map_claim_hash
+            for claim in public_claims
+        ) or any(
+            evidence_ids.issubset(binding) for binding in active_evidence_bindings
         ):
             continue
         remove_indexes.add(map_index)
