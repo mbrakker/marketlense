@@ -1327,6 +1327,14 @@ the previously admitted "without clearly communicating the reason" wording.
 That replay used 11 calls, 87,288 input and 17,837 output tokens, estimated
 $0.017648. It does not repair or approve the already generated HTML; a fresh
 workflow and independent full-report audit remain required.
+An additional end-to-end claim-level replay started with the exact original
+provider candidate and the production retrieval builder, which supplied page 11
+without manually injecting it. Visual correction and independent comparison
+verified the original candidate on the first attempt using the chart's
+"without clear notice" wording; pages 10, 3, 11 and 64 were inspected. The
+eight Luna calls used 84,224 input and 13,094 output tokens, estimated $0.014970.
+This verifies the retrieval-to-visual handover for this candidate only, not the
+previous HTML or full-report readiness.
 
 On `3a5bde16`, fresh isolated Capgemini and Activate runs produced one
 automated readiness pass in two reports. Capgemini admitted 8/8 visually
