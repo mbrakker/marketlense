@@ -295,6 +295,56 @@ def context_pages_for_sections(
     return output
 
 
+def _related_chart_context(
+    *, context: Mapping[str, Any], claim: Mapping[str, Any]
+) -> list[dict[str, Any]]:
+    """Find one nearby chart as untrusted context, never as factual evidence."""
+
+    identity = str(context.get("source_identity") or "").strip()
+    pages = context.get("pages")
+    if (
+        not context.get("available")
+        or not source_pdf_sha256(identity)
+        or not isinstance(pages, list)
+    ):
+        return []
+    text = str(claim.get("text") or claim.get("claim") or "").strip()
+    originals = {
+        value for value in claim.get("pages") or [] if type(value) is int and value > 0
+    }
+    if not originals or not text:
+        return []
+    page_by_number = {_page_number(page): page for page in pages if _page_number(page)}
+    candidates: list[tuple[int, int, int]] = []
+    for original in originals:
+        source = page_by_number.get(original)
+        if source is None:
+            continue
+        source_tokens, source_quantities = _page_similarity(_page_text(source), [text])
+        if source_tokens < 4 or source_quantities < 2:
+            continue
+        for number in (original - 1, original + 1):
+            if number in originals or number not in page_by_number:
+                continue
+            page_text = _page_text(page_by_number[number])
+            if not re.search(r"\b(?:figure|chart|table)\b", page_text, re.I):
+                continue
+            tokens, quantities = _page_similarity(page_text, [text])
+            if tokens >= 4 and quantities >= 2:
+                candidates.append((-quantities, -tokens, number))
+    if not candidates:
+        return []
+    _, _, number = min(candidates)
+    return [
+        {
+            "physical_page": number,
+            "source_identity": identity,
+            "kind": "context",
+            "reason": "related_adjacent_chart",
+        }
+    ]
+
+
 def recovery_candidates_for_claim(
     *, context: Mapping[str, Any], claim: Mapping[str, Any], limit: int = 3
 ) -> list[dict[str, Any]]:
@@ -532,10 +582,11 @@ def build_verified_claims_shadow_request(
 ) -> tuple[VisualClaimEvaluationRequest, dict[str, Any]]:
     """Build an explicit shadow request without mutating report artifacts.
 
-    Recovery is opt-in and only claims carrying the explicit report-level
-    replacement policy receive provisional page candidates.  The returned
-    request is passed to the existing visual generator by an orchestrator or
-    evaluation tool; this helper itself performs no model call or persistence.
+    Recovery is opt-in. Replacement pages require the report-level replacement
+    policy; related chart and selected navigation pages are provisional context
+    only. The returned request is passed to the existing visual generator by an
+    orchestrator or evaluation tool; this helper performs no model call or
+    persistence.
     """
 
     claims = [dict(item) for item in shortlisted_insights if isinstance(item, Mapping)]
@@ -553,6 +604,10 @@ def build_verified_claims_shadow_request(
                 candidate_id = str(
                     claim.get("candidate_id") or claim.get("id") or ""
                 ).strip()
+                if candidate_id:
+                    related = _related_chart_context(context=context, claim=claim)
+                    if related:
+                        recovery_candidates.setdefault(candidate_id, []).extend(related)
                 if (
                     not candidate_id
                     or str(claim.get("_visual_replacement_policy") or "")
@@ -563,7 +618,7 @@ def build_verified_claims_shadow_request(
                     context=context, claim=claim, limit=recovery_limit
                 )
                 if candidates:
-                    recovery_candidates[candidate_id] = candidates
+                    recovery_candidates.setdefault(candidate_id, []).extend(candidates)
         if context.get("available") and context_section_ids:
             context_pages = context_pages_for_sections(
                 context=context, section_ids=context_section_ids

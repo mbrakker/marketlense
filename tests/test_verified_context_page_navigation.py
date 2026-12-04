@@ -98,3 +98,78 @@ def test_shadow_request_binds_selected_context_from_hash_checked_pdf(tmp_path):
         context_section_ids=["method"],
     )
     assert wrong_source.recovery_candidates == {}
+
+
+def test_adjacent_chart_with_only_shared_numbers_is_not_context(tmp_path):
+    pdf_path = tmp_path / "unrelated.pdf"
+    document = fitz.open()
+    document.new_page().insert_text(
+        (72, 72), "Consumers buy smaller quantities (49%) and cheaper brands (48%)."
+    )
+    document.new_page().insert_text(
+        (72, 72), "Figure 2: rainfall 49%, temperatures 48%, weather history."
+    )
+    document.save(pdf_path)
+    document.close()
+    digest = hashlib.sha256(pdf_path.read_bytes()).hexdigest()
+    claim = {
+        "id": "c",
+        "text": "Consumers buy smaller quantities (49%) and cheaper brands (48%).",
+        "evidence_id": "f",
+        "pages": [1],
+        "_visual_replacement_policy": "strict_original_direction",
+    }
+    request, _ = build_verified_claims_shadow_request(
+        source_identity=f"source:report|pdf-sha256:{digest}",
+        pdf_path=str(pdf_path),
+        output_dir=str(tmp_path),
+        report_name="report",
+        evidence_packs={"doc_map": {"sections": []}, "findings": {"findings": []}},
+        shortlisted_insights=[claim],
+        ctx=RunContext(schema_version="1.0", run_id="r", task_id="t", span_id="s"),
+        recovery_enabled=True,
+    )
+    assert request.recovery_candidates == {}
+
+
+def test_related_adjacent_chart_is_provisional_even_when_source_page_is_relevant(
+    tmp_path,
+):
+    pdf_path = tmp_path / "report.pdf"
+    document = fitz.open()
+    document.new_page().insert_textbox(
+        fitz.Rect(72, 72, 520, 200),
+        "Consumers buy smaller quantities (49%) and cheaper alternatives (48%).",
+    )
+    document.new_page().insert_textbox(
+        fitz.Rect(72, 72, 520, 200),
+        "Figure 7: consumer shopping behavior: smaller quantities 49%, "
+        "cheaper alternatives 48%; source N = 6000.",
+    )
+    document.new_page().insert_text(
+        (72, 72), "Figure 8: unrelated fruit production 49% and imports 48%."
+    )
+    document.save(pdf_path)
+    document.close()
+    digest = hashlib.sha256(pdf_path.read_bytes()).hexdigest()
+    claim = {
+        "id": "c",
+        "text": "Consumers buy smaller quantities (49%) "
+        "and cheaper alternatives (48%).",
+        "evidence_id": "f",
+        "pages": [1],
+        "_visual_replacement_policy": "strict_original_direction",
+    }
+    request, _ = build_verified_claims_shadow_request(
+        source_identity=f"source:report|pdf-sha256:{digest}",
+        pdf_path=str(pdf_path),
+        output_dir=str(tmp_path),
+        report_name="report",
+        evidence_packs={"doc_map": {"sections": []}, "findings": {"findings": []}},
+        shortlisted_insights=[claim],
+        ctx=RunContext(schema_version="1.0", run_id="r", task_id="t", span_id="s"),
+        recovery_enabled=True,
+    )
+    assert request.claims == [claim]
+    assert [row["physical_page"] for row in request.recovery_candidates["c"]] == [2]
+    assert request.recovery_candidates["c"][0]["kind"] == "context"

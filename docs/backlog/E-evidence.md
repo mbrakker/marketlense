@@ -1220,12 +1220,35 @@ whereas the associated Figure 7 on physical page 22 asks about shopping behavior
 and labels the 49% response as looking to buy smaller quantities. The figure's
 2025 source line states N = 6,000, while physical page 64 gives the overall study
 sample of 12,000. The retained composite fact inspected pages 21 and 64 but not
-22, says the item-specific bases are unstated, and omits the prose/chart wording
-difference. This is a material source-evidence completeness and reconciliation
+22, omits the distinct chart-wave sample and the prose/chart wording difference.
+The chart's wave sample is not necessarily its item-level valid-response base.
+This is a material source-evidence completeness and reconciliation
 gap, not evidence that the full survey sample is the chart's denominator. The
 66% prose on physical page 14 does not itself specify an item-level base; the
 grounding rejection's treatment of an unstated base remains to be investigated.
 No canonical fact was manually changed based on this inspection.
+
+A hash-checked retrieval change now supplies at most one neighboring chart page
+as provisional context when the retained claim and page share both substantive
+terms and multiple quantities. It does not bind or promote the page: the existing
+visual and independent comparison stages retain semantic authority. Using the
+retained Capgemini fact text and original source produced page 22 as a context
+candidate; a provider-backed visual replay inspecting pages 21, 64 and 22
+identified the figure wording and its separate 6,000-person wave sample, but
+ended unresolved after two independent comparison rejections. It used 11 Luna
+calls, 90,483 input and 30,486 output tokens, estimated $0.024293. A subsequent
+four single-call comparison replays using the retained readings and second
+corrected fact returned two supported and two contradicted. The disagreement
+was whether the overall October 2025 methodology necessarily establishes the
+age and geography of the figure's 6,000-person wave; the source does not
+explicitly explain that relationship. This demonstrates disagreement rather
+than reliable acceptance. Those four Luna calls used 15,856 input and 10,449
+output tokens, estimated $0.005384.
+The first comparison responses were not retained, so their detailed reasoning
+is unavailable. This is component evidence only, not a fresh report or proof of
+improved coverage. A retrieval-only check over six retained Capgemini facts
+suggested five additional pages; the live cost and quality effect across a fresh
+report remains unmeasured. No publication occurred.
 
 On `3a5bde16`, fresh isolated Capgemini and Activate runs produced one
 automated readiness pass in two reports. Capgemini admitted 8/8 visually

@@ -48,7 +48,7 @@ SOURCE_COMPARISON_NAMESPACE = "report_vs/validate/visual_source_comparison"
 _CORRECTION_STATUSES = frozenset({"corrected", "unresolved", "failed"})
 _VERIFICATION_OUTCOMES = frozenset({"verified", "rejected", "unresolved"})
 _MAX_RECOVERY_PAGES_PER_CLAIM = 3
-_MAX_CONTEXT_PAGES_PER_CLAIM = 2
+_MAX_CONTEXT_PAGES_PER_CLAIM = 3
 _PDF_SHA256_PATTERN = re.compile(
     r"(?:^|[|,; ])pdf-sha256[:=]([0-9a-f]{64})(?:$|[|,; ])", re.I
 )
