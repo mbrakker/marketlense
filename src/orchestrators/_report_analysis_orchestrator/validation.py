@@ -1496,7 +1496,9 @@ def _public_editorial_semantic_review(
         settings=runtime.settings,
         ctx=ctx,
         prompt_client=prompt_service,
-        system_variables={},
+        system_variables={
+            "verified_mode": report_scope.get("authority") == "canonical_verified_facts"
+        },
         user_variables={
             "public_items_json": json.dumps(
                 {"public_items": review_items, "report_scope": report_scope},

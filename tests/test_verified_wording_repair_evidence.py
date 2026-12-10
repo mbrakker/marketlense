@@ -185,3 +185,71 @@ def test_soft_copy_missing_qualifier_keeps_its_canonical_binding() -> None:
     )
     result = _normalize_regeneration_issue(issue, artifacts)
     assert result.excluded_evidence_ids == []
+
+
+def test_unrepairable_blocking_insight_is_not_hidden_by_other_target() -> None:
+    artifacts = _artifacts()
+    text = "A linked professional summary."
+    artifacts["linkedin_post"] = text
+    claims = build_soft_copy_claim_provenance(
+        artifact_family="linkedin_post",
+        text=text,
+        declared_claims=[
+            {
+                "claim": text,
+                "classification": "factual",
+                "evidence_ids": ["verified-fact:f1"],
+            }
+        ],
+        evidence_span_index={},
+        producing_prompt_identity={},
+        generation_attempt=1,
+        regeneration_attempt=0,
+    )
+    artifacts["soft_copy_claim_provenance"] = soft_copy_claim_provenance_to_payload(
+        claims
+    )
+    issues = [
+        ValidationIssue(
+            rule_id="grounding",
+            severity="error",
+            violation_type="not_established",
+            classification="factual_claim",
+            entity_id="insight:i1:text",
+            affected_section="insights:i1.text",
+            evidence_ids=["verified-fact:f1"],
+            message="The insight text cannot be established.",
+        ),
+        ValidationIssue(
+            rule_id="grounding",
+            severity="error",
+            violation_type="not_established",
+            classification="factual_claim",
+            entity_id="insight:i1:metric",
+            affected_section="insights:i1.metric",
+            evidence_ids=["verified-fact:f1"],
+            message="The immutable source metric cannot be established.",
+        ),
+        ValidationIssue(
+            rule_id="grounding",
+            severity="error",
+            violation_type="not_established",
+            classification="factual_claim",
+            entity_id=claims[0].claim_id,
+            affected_section="linkedin_post",
+            evidence_ids=["verified-fact:f1"],
+            message="The professional summary needs a correction.",
+        ),
+    ]
+    plan = _build_regeneration_plan(
+        issues=issues,
+        artifacts=artifacts,
+        broad_retry_available=False,
+        verified_mode=True,
+    )
+    assert plan.mode == "skip"
+    assert not plan.targets
+    assert any(
+        issue.affected_section == "insights:i1.metric"
+        for issue in plan.unmappable_issues
+    )

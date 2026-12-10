@@ -47,3 +47,8 @@ text: |
   Return JSON only: {"outcome":"supported|contradicted|unresolved","explanation":"...","source_reading_digest":"...","supporting_physical_pages":[1]}
   The explanation must be concise and substantive: identify the material
   relationships that support the claim, conflict with it, or remain uncovered.
+  A small eligibility-boundary wording difference, such as over age 18 versus
+  18+, is not automatically material for general consumer research. Use the
+  actual study and decision context to judge whether the difference materially
+  changes the population or conclusions. Reject substantive cohort changes and
+  unsupported generalizations; do not turn uncertainty into contradiction.

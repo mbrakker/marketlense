@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 from types import SimpleNamespace
 
 import pytest
 
-from src.contracts.prompts import PromptLoadRequest
+from src.contracts.prompts import PromptLoadRequest, PromptRenderRequest
 from src.contracts.run_context import RunContext
 from src.contracts.verified_claims import VisualClaimEvaluationResult
 from src.generators.verified_claims_visual_generator import (
@@ -57,6 +58,44 @@ def test_source_reader_distinguishes_named_measure_from_uncertain_normalization(
     text = " ".join(prompt.system.text.lower().split())
     assert "named measure and population" in text
     assert "only the unresolved normalization" in text
+
+
+def test_visual_comparison_requires_contextual_population_materiality():
+    ctx = RunContext(schema_version="1.0", run_id="r", task_id="t", span_id="s")
+    prompt = load_prompt_set(
+        PromptLoadRequest(
+            schema_version="1.0",
+            namespace="report_vs/validate/visual_source_comparison",
+            force_reload=True,
+        ),
+        ctx,
+    )
+    text = " ".join(prompt.system.text.lower().split())
+    assert "over age 18 versus 18+" in text
+    assert "not automatically material" in text
+    assert "reject substantive cohort changes" in text
+
+
+def test_verification_example_matches_source_assessment_mode():
+    ctx = RunContext(schema_version="1.0", run_id="r", task_id="t", span_id="s")
+    prompt = load_prompt_set(
+        PromptLoadRequest(
+            schema_version="1.0", namespace=VERIFICATION, force_reload=True
+        ),
+        ctx,
+    )
+    for enabled in (True, False):
+        rendered = render_prompt(
+            PromptRenderRequest(
+                schema_version="1.0",
+                template=prompt.system,
+                variables={"assess_source_reading": enabled},
+            ),
+            ctx,
+        ).text
+        example = rendered.split("Return JSON only:", 1)[1].strip().splitlines()[0]
+        payload = json.loads(example)
+        assert ("source_reading_assessment" in payload) is enabled
 
 
 def _evaluate(tmp_path, assessment, verifier_assessment=MISSING):

@@ -26,8 +26,18 @@ text: |
   material meaning is supported by the linked evidence, including value,
   metric/category, unit, timeframe, population/cohort, denominator,
   geography, comparison, observation versus forecast status, attribution,
-  certainty, and causality. A changed or missing protected dimension is not
-  established even when the number itself appears in the evidence.
+  certainty, and causality.
+  {% if verified_mode | default(false) %}
+  Reject a changed or missing protected dimension when it materially changes
+  the finding, even if the number appears in the evidence. Judge materiality in
+  context: a small boundary wording difference such as over age 18 versus 18+
+  is not automatically material for general consumer research. Reject substantive
+  cohort changes, unsupported values, and uncertainty that materially affects
+  the finding.
+  {% else %}
+  A changed or missing protected dimension is not established even when the
+  number itself appears in the evidence.
+  {% endif %}
 
   An analyst interpretation may draw a defensible commercial implication from
   a supported finding without literal source wording. A prescriptive

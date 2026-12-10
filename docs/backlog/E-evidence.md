@@ -1583,6 +1583,68 @@ partitions and release evidence for `6b3d9b2d`; the later verified-grounding
 clarification passed 283 focused tests and the unchanged local prompt-fixture
 gate.
 
+Fresh isolated Luna-only Capgemini at `945e3602`, `C:/v73/fr-9z6bcwa_`,
+failed readiness after three rolled-back repairs. It used 324 provider calls,
+5,890,534 input and 797,878 output tokens, six file searches, three structured
+output repair calls, an estimated $0.819783 and 3,138.860 seconds. No
+publication occurred; the original user ZIP was restored and hash-checked.
+The visual stage admitted 6/8 candidates. The initial validation flagged a
+material broadening of a LinkedIn claim from reductions to unspecified changes,
+and repeatedly treated `over age 18` versus `18+` as an unreconciled factual
+conflict. After repairs 2 and 3, the remaining candidate failures were the
+same population-boundary conflict on an insight and its metric. The canonical
+fact says `18+`; its source-reading context and physical PDF page 64 say
+`over the age of 18`. This is a one-year boundary difference in a general
+consumer survey, not an independently established material change.
+
+The planner also omitted the unrepairable blocking insight group from its
+reported unmappable issues while scheduling unrelated LinkedIn and summary
+repairs. Exact retained-input replay reproduced that omission. The planner now
+records such blocking insight groups and skips a partial attempt when none of
+its authorized strategies can repair that insight; existing immutable-fact and
+publication checks remain intact. This is a fail-closed planning change, not a
+successful report repair. The social-commerce candidate's second verifier
+response omitted the required source-reading assessment; the JSON example in
+the prompt omitted that field despite the prose requiring it. The example now
+includes the field only for source-reading assessment, while blind verification
+keeps its existing example. On fresh original PDF pages 37 and 64, baseline
+and revised examples both verified the source-supported 24%, 32%, 35% series
+with assessment; both rejected an altered 53% value. Six Luna calls cost
+$0.009214. This supports contract consistency, not a measured improvement in
+omission frequency.
+
+The other quarantined candidate concerned the source-supported private-label
+65% to 44% series. Its original comparator explanation was not retained, so
+the precise cause of that rejection remains unknown. Using the cached
+corrected claim and a separately retained earlier source reading, one baseline
+comparison rejected `18+` versus `over 18`; subsequent repeats were variable.
+A contextual-materiality instruction retained valid Capgemini and Activate
+claims and rejected deliberately changed values and cohorts. In one Activate
+control, the previous comparator accepted a child-cohort substitution while
+the trial rejected it. These comparator diagnostics used 19 Luna calls,
+$0.019460, and do not reproduce the original missing explanation. The
+comparator now explicitly judges boundary materiality and rejects substantive
+cohort changes; visual admission advances to v12.
+
+On the exact retained Capgemini insight text, a verified-grounding trial
+accepted the source-supported one-year boundary difference and marked the
+literal population dimensions compatible; consistent wrong-cohort and
+wrong-value controls were rejected, as was an altered Activate value. The
+retained metric passed in both baseline and trial replays. An earlier
+adversarial probe changed the target value but left an older target copy in
+`public_copy_context`; the trial incorrectly quoted the older value and
+accepted that inconsistent input. That is a context-borrowing risk, although
+the altered target/context mismatch was introduced by the probe rather than
+observed in the production handoff. No new literal-value guard was shipped on
+that evidence. These 16 grounding calls cost $0.029658. Independent editorial
+materiality tests on Capgemini and Activate accepted the original items and
+rejected changed values or cohorts in both prompt variants (10 calls,
+$0.080600); they do not prove report-level acceptance. Verified-mode grounding
+and editorial instructions now ask the LLM to assess materiality while still
+blocking substantive factual changes; legacy-mode instructions remain in place.
+All results are component or failed-run evidence, not proof of first-pass
+readiness, safe promotion, complete coverage or repeatability.
+
 On `3a5bde16`, fresh isolated Capgemini and Activate runs produced one
 automated readiness pass in two reports. Capgemini admitted 8/8 visually
 verified facts but failed independent editorial review after one repair;

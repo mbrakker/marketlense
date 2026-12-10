@@ -79,3 +79,24 @@ def test_verified_grounding_distinguishes_survey_population_from_item_base():
         "a general description of the surveyed population is not automatically"
         not in legacy
     )
+
+
+def test_verified_grounding_assesses_source_conflicts_by_materiality():
+    ctx = RunContext(schema_version="1.0", run_id="r", task_id="t", span_id="s")
+    prompt = load_prompt_set(
+        PromptLoadRequest(
+            schema_version="1.0", namespace="report_vs/validate/grounding"
+        ),
+        ctx,
+    )
+    rendered = render_prompt(
+        PromptRenderRequest(
+            schema_version="1.0",
+            template=prompt.system,
+            variables={"authority_policy": "authority", "verified_mode": True},
+        ),
+        ctx,
+    ).text
+    text = " ".join(rendered.lower().split())
+    assert "a small boundary wording difference" in text
+    assert "reject material conflicts, substantive cohort changes" in text

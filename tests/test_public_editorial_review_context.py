@@ -54,6 +54,9 @@ def test_review_receives_surrounding_copy_without_borrowing_its_evidence(tmp_pat
         ctx=runtime.ctx,
         openai_client=client,
     )
+    assert "a small boundary wording difference" in " ".join(
+        client.requests[0].system_prompt.lower().split()
+    )
     prompt = client.requests[0].user_prompt
     marker = prompt.find('"public_items"')
     review_input, _ = json.JSONDecoder().raw_decode(
@@ -107,3 +110,33 @@ def test_derived_advisory_context_maps_to_its_exact_summary_source():
         == "executive_advisory:decision_brief:strategic_context"
     )
     assert item["repair_target"] == ""
+
+
+def test_editorial_materiality_instruction_is_scoped_to_verified_mode():
+    from src.contracts.prompts import PromptLoadRequest, PromptRenderRequest
+    from src.contracts.run_context import RunContext
+    from src.services.prompt_service import load_prompt_set, render_prompt
+
+    ctx = RunContext(schema_version="1.0", run_id="r", task_id="t", span_id="s")
+    prompt = load_prompt_set(
+        PromptLoadRequest(
+            schema_version="1.0",
+            namespace="report_vs/validate/public_editorial_quality",
+            force_reload=True,
+        ),
+        ctx,
+    )
+    rendered = []
+    for enabled in (True, False):
+        value = render_prompt(
+            PromptRenderRequest(
+                schema_version="1.0",
+                template=prompt.system,
+                variables={"verified_mode": enabled},
+            ),
+            ctx,
+        ).text
+        rendered.append(" ".join(value.lower().split()))
+    assert "a small boundary wording difference" in rendered[0]
+    assert "reject substantive cohort changes, unsupported values" in rendered[0]
+    assert "a small boundary wording difference" not in rendered[1]

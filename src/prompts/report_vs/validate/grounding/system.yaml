@@ -18,8 +18,19 @@ text: |
   canonical fact and retained evidence must agree before a tuple is accepted.
   When provenance includes `source_reading`, it is the independently transcribed
   source context bound to the inspected pages, not an infallible transcription.
+  {% if verified_mode | default(false) %}
+  Consider material qualifications and relationships in both inputs. When the
+  source context and verified fact differ, determine whether the difference
+  materially changes the population, finding, or interpretation. A small boundary
+  wording difference such as over age 18 versus 18+ is not automatically material
+  for general consumer research. Preserve the literal values, and treat the dimension
+  as compatible only when the difference is immaterial in context. Reject material
+  conflicts, substantive cohort changes, unsupported generalizations, and uncertainty
+  that materially affects the finding.
+  {% else %}
   Consider its material qualifications and relationships; if it conflicts with
   the verified fact, do not certify the conflict by ignoring either input.
+  {% endif %}
 
   Audit `public_factual_items` and `retained_claims_to_ground` only. The request
   is one bounded batch; do not recreate or assess unlisted report content.

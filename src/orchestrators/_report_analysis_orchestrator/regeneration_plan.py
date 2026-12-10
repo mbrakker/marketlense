@@ -2077,7 +2077,7 @@ def _build_regeneration_plan(
         ]
     if grouped:
         targets = []
-        exhausted_collective_insights: List[RegenerationIssue] = []
+        exhausted_blocking_insights: List[RegenerationIssue] = []
         for target_key in TARGET_ORDER:
             if target_key not in grouped:
                 continue
@@ -2100,20 +2100,17 @@ def _build_regeneration_plan(
                 if built_target is not None:
                     targets.append(built_target)
                 elif target_key == "insights_bundle" and any(
-                    issue.rule_id
-                    == "public_editorial_quality.semantic_collective_editorial_repair"
-                    and str(issue.severity).lower() == "error"
-                    for issue in issue_group
+                    str(issue.severity).lower() == "error" for issue in issue_group
                 ):
-                    exhausted_collective_insights.extend(issue_group)
-        if exhausted_collective_insights:
+                    exhausted_blocking_insights.extend(issue_group)
+        if exhausted_blocking_insights:
             # Other families cannot repair these specific insight leaves. A
             # partial candidate would retain their blocking failures after
             # rollback while consuming another provider-backed attempt.
             return RegenerationPlan(
                 mode="skip",
                 targets=[],
-                unmappable_issues=[*unmappable, *exhausted_collective_insights],
+                unmappable_issues=[*unmappable, *exhausted_blocking_insights],
                 broad_retry_allowed=False,
             )
         if not targets:
