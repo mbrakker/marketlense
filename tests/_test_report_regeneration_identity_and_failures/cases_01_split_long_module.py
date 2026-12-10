@@ -244,6 +244,50 @@ def test_plan_declares_one_insight_field_path() -> None:
     assert plan.targets[0].allowed_paths == ["insights_final[item=insight-1].text"]
 
 
+def test_unsupported_data_period_is_removed_without_inventing_a_date(tmp_path) -> None:
+    issue = ValidationIssue(
+        schema_version="1.1",
+        rule_id="grounding",
+        message="The stated data period is not supported by source evidence.",
+        severity="error",
+        affected_section="metadata.time_period",
+    )
+    current_artifacts = _source_backed_artifacts()
+    response = regenerate_artifacts(
+        ArtifactRegenerationRequest(
+            report_id="report-1",
+            report_name="report-1",
+            attempt_index=1,
+            plan=_build_regeneration_plan(
+                issues=[issue], artifacts=current_artifacts, broad_retry_available=False
+            ),
+            current_artifacts=current_artifacts,
+            doc_map=_evidence_packs()["doc_map"],
+            evidence_packs=_evidence_packs(),
+            settings=_settings(tmp_path),
+            ctx=_ctx(),
+            source_status=current_artifacts["source_status"],
+            categories=["Category"],
+            vector_store_id=None,
+            md5="md5",
+        ),
+        openai_client=_NoModelCallsAllowed(),
+        prompt_client=_FakePromptClient(),
+    )
+    assert response.payload_overrides == {"time_period": ""}
+    assert response.repair_action == "REMOVE_CLAIM"
+    assert response.repair_strategy == "safe_removal"
+
+
+def test_period_abstention_survives_candidate_payload_override_boundary() -> None:
+    from src.orchestrators._report_analysis_orchestrator.validation import (
+        _bounded_payload_overrides,
+    )
+
+    assert _bounded_payload_overrides({"time_period": ""}) == {"time_period": ""}
+    assert _bounded_payload_overrides({"time_period": "invented"}) == {}
+
+
 def test_report_identity_repair_copies_canonical_title_without_model_calls(
     tmp_path,
 ) -> None:

@@ -3357,6 +3357,9 @@ def grounding_payload(
         source_pages=request.source_pages,
         report_title=("" if title_is_canonical else request.report.title),
         publisher=("" if publisher_is_canonical else request.report.publisher),
+        report_time_period=(
+            s(getattr(request.report, "time_period", "")) if verified_mode else ""
+        ),
         insights=insights,
         summary=summary_clean,
         verified_facts=verified_facts,
@@ -3537,6 +3540,7 @@ def _public_factual_items(
     source_pages: Sequence[PdfTextPage] = (),
     report_title: str,
     publisher: str,
+    report_time_period: str,
     insights: Sequence[dict],
     summary: dict[str, Any],
     verified_facts: Mapping[str, Mapping[str, Any]] | None = None,
@@ -3927,6 +3931,15 @@ def _public_factual_items(
             list(insight_evidence),
             "\n".join(insight_evidence.values()),
             insight_evidence,
+        )
+    if report_time_period and verified_evidence_by_id:
+        add(
+            "metadata:time_period",
+            "metadata.time_period",
+            f"Data period: {report_time_period}",
+            list(verified_evidence_by_id),
+            "\n".join(verified_evidence_by_id.values()),
+            "factual_claim",
         )
     for field, public_value in (("title", report_title), ("publisher", publisher)):
         canonical_value = _canonical_doc_map_identity(doc_map, field=field)

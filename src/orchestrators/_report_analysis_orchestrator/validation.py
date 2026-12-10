@@ -2912,7 +2912,7 @@ def _executed_repair_metadata(
     )
 
 
-_PAYLOAD_OVERRIDE_FIELDS = frozenset({"title", "publisher"})
+_PAYLOAD_OVERRIDE_FIELDS = frozenset({"title", "publisher", "time_period"})
 
 
 def _bounded_payload_overrides(overrides: object) -> Dict[str, str]:
@@ -2923,7 +2923,11 @@ def _bounded_payload_overrides(overrides: object) -> Dict[str, str]:
     return {
         str(field_name): str(value)
         for field_name, value in sorted(overrides.items())
-        if field_name in _PAYLOAD_OVERRIDE_FIELDS and str(value or "").strip()
+        if field_name in _PAYLOAD_OVERRIDE_FIELDS
+        and (
+            (field_name == "time_period" and value == "")
+            or (field_name != "time_period" and bool(str(value or "").strip()))
+        )
     }
 
 

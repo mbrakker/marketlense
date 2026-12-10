@@ -188,6 +188,7 @@ def test_grounding_payload_retains_final_insight_implications() -> None:
 
 def test_grounding_payload_keeps_all_verified_fact_ids_for_a_comparison():
     from copy import deepcopy
+    from dataclasses import replace
 
     from src.generators.validation.grounding import grounding_payload
 
@@ -272,7 +273,7 @@ def test_grounding_payload_keeps_all_verified_fact_ids_for_a_comparison():
     request = ValidationRequest(
         schema_version="1.0",
         report_id="multi-fact-grounding",
-        report=_report(),
+        report=replace(_report(), time_period="2026"),
         artifacts=primary,
         evidence_packs=packs,
         source_id=fact_one["source_identity"],
@@ -289,6 +290,16 @@ def test_grounding_payload_keeps_all_verified_fact_ids_for_a_comparison():
         "verified-fact:north-america",
         "verified-fact:apac",
     ]
+    period = next(
+        item
+        for item in payload["public_factual_items"]
+        if item["item_id"] == "metadata:time_period"
+    )
+    assert period["text"] == "Data period: 2026"
+    assert set(period["evidence_ids"]) == {
+        "verified-fact:north-america",
+        "verified-fact:apac",
+    }
 
 
 def test_grounding_payload_does_not_infer_a_secondary_fact_without_binding():

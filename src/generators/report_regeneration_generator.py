@@ -7039,13 +7039,13 @@ def _remove_failed_insight_with_retained_replacement(
 def _handle_report_identity_regeneration(
     execution: _RegenerationHandlerExecution,
 ) -> None:
-    """Repair report identity from canonical source identity without a model.
+    """Repair identity or remove an unsupported optional period without a model.
 
     A metadata.title/metadata.publisher grounding failure is uniquely
     source-provable: the retained doc map already carries the deterministically
     resolved canonical source title and publisher. Copying that value is the
-    cheapest safe repair; broad regeneration of unrelated families is never
-    justified by an identity mismatch.
+    cheapest safe repair; an unsupported period has no canonical replacement
+    and is omitted. Broad regeneration of unrelated families is not justified.
     """
 
     identity = _public_report_identity(execution.runtime.safe_doc_map)
@@ -7054,7 +7054,19 @@ def _handle_report_identity_regeneration(
     )
     if approved_title:
         identity["title"] = approved_title
-    if execution.target.repair_action != "COPY_CANONICAL_SOURCE_VALUE":
+    period_removal = (
+        execution.target.repair_action == "REMOVE_CLAIM"
+        and execution.target.repair_strategy == "safe_removal"
+        and all(
+            str(issue.affected_section or "").strip().lower() == "metadata.time_period"
+            for issue in execution.target.issues
+        )
+        and bool(execution.target.issues)
+    )
+    if (
+        execution.target.repair_action != "COPY_CANONICAL_SOURCE_VALUE"
+        and not period_removal
+    ):
         # The deterministic correction was already rejected for this failure
         # fingerprint: abstain under the planned terminal strategy instead of
         # repeating the same correction under another nominal label.
@@ -7068,6 +7080,10 @@ def _handle_report_identity_regeneration(
         for issue in execution.target.issues
     }
     resolved: Dict[str, Any] = {}
+    if "time_period" in wanted_fields:
+        # A rejected optional date has no canonical replacement. Abstain rather
+        # than invent a period; retained facts still carry their own timeframes.
+        resolved["time_period"] = ""
     for field_name in ("title", "publisher"):
         if wanted_fields and field_name not in wanted_fields:
             continue
@@ -7076,7 +7092,10 @@ def _handle_report_identity_regeneration(
             resolved[field_name] = canonical_value
     if resolved:
         execution.state.payload_overrides.update(resolved)
-        execution.state.deterministic_repairs.append("canonical_identity")
+        if "time_period" in resolved:
+            execution.state.deterministic_repairs.append("safe_removal")
+        if set(resolved) - {"time_period"}:
+            execution.state.deterministic_repairs.append("canonical_identity")
         execution.state.regenerated_sections.append("report_identity")
         logger.info(
             log_event(

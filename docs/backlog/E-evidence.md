@@ -1727,6 +1727,26 @@ Both articles repeated an identical core-signal sentence immediately as a
 heading and paragraph. Rendering now omits only an exactly identical body;
 distinct supporting body text and the complete source-backed heading remain.
 
+Verified-mode grounding now includes a nonempty public data period as a
+factual item linked to the canonical verified facts, so the existing independent
+LLM review must adjudicate it. An unsupported period is routed to the existing
+scoped safe-removal path: only that optional metadata value is cleared; no date
+is inferred, and retained source facts keep their own periods. Verified rendering
+and cover generation use the checked analysis value instead of restoring a
+different database value. Grounding input hashes include the added item. This
+applies to future processing; historical approvals are not rewritten.
+
+In eight Luna calls over retained Capgemini and Activate verified facts, the
+existing grounding model rejected Capgemini `2026` and accepted `October 2025`;
+it also rejected an Activate range omitting 2016 observations and accepted a
+2016–2021 range that includes the forecast horizon. A fabricated 2050–2055 range
+was rejected. The probes cost $0.037467 (333,077 input / 11,107 output tokens).
+They are isolated semantic comparisons, not proof of fresh-report readiness.
+Provider-free tests exercise metadata inventory, issue routing, safe removal,
+transactional candidate revalidation and promotion in verified mode, and
+resistance to stale render metadata. A fresh production run and independent
+publication-readiness audit remain required.
+
 On `3a5bde16`, fresh isolated Capgemini and Activate runs produced one
 automated readiness pass in two reports. Capgemini admitted 8/8 visually
 verified facts but failed independent editorial review after one repair;

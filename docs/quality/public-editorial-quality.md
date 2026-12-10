@@ -27,6 +27,14 @@ the same evidence-linked public-prose checks and the existing `summary` repair
 target. This ensures the short standalone report-card sentence is validated
 before it can supply SEO or social metadata.
 
+In verified-facts mode, a nonempty public data period is an item in the
+existing independent grounding review, bound to the canonical verified facts.
+An unsupported optional period may be removed by scoped transactional repair;
+the candidate must pass the same independent revalidation before promotion.
+Verified rendering and cover generation use the resulting analysis period,
+including an explicit abstention, instead of restoring a stale database value.
+The dates and forecast qualifications in retained facts are not changed.
+
 ## Source-fidelity hard gate
 
 The assessment separates reader-facing quality measurements from

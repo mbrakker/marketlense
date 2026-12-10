@@ -1591,10 +1591,14 @@ def _strategy_options(
         # its source or removing the underlying verified insight.
         options.append(("REGENERATE_ITEM", "current_evidence"))
     elif target_key == "report_identity":
-        # Report identity has exactly one source-provable correction and one
-        # safe terminal.  A generic model rewrite of an identity failure is
-        # never a distinct strategy.
-        options.append(("COPY_CANONICAL_SOURCE_VALUE", "canonical_identity"))
+        period_only = bool(hard_issues) and all(
+            str(issue.affected_section or "").strip().lower() == "metadata.time_period"
+            for issue in hard_issues
+        )
+        if period_only:
+            options.append(("REMOVE_CLAIM", "safe_removal"))
+        else:
+            options.append(("COPY_CANONICAL_SOURCE_VALUE", "canonical_identity"))
         options.append(("ABSTAIN", "safe_abstain"))
     elif target_key == "quotes" and _issues_support_quote_restore(ordered_issues):
         options.append(("COPY_CANONICAL_SOURCE_VALUE", "canonical_quote_restore"))

@@ -1186,7 +1186,14 @@ def render_report_output(
     existing_title = str(render_data_dict.get("title") or "").strip()
     existing_publisher = str(render_data_dict.get("publisher") or "").strip()
     identity_author, identity_author_kind = _resolved_identity_author(runtime)
-    existing_time_period = str(render_data_dict.get("time_period") or "").strip()
+    existing_time_period = str(
+        (
+            analysis.payload.time_period
+            if verified_authority is not None
+            else render_data_dict.get("time_period")
+        )
+        or ""
+    ).strip()
     if render_meta is None:
         render_data_dict["title"] = _resolved_report_title(
             runtime, source, analysis, existing_title
@@ -1221,9 +1228,11 @@ def render_report_output(
             or str(render_meta.publisher or existing_publisher).strip()
             or _source_derived_publisher(analysis)
         )
-        render_data_dict["time_period"] = str(
-            render_meta.time_period or existing_time_period
-        ).strip()
+        render_data_dict["time_period"] = (
+            existing_time_period
+            if verified_authority is not None
+            else str(render_meta.time_period or existing_time_period).strip()
+        )
         # A source document is attribution, never the canonical URL of the
         # MarketLense article. WordPress supplies its own article URL after
         # the final publication route and metadata are known.
@@ -1398,7 +1407,13 @@ def render_report_output(
         or _source_derived_publisher(analysis)
     )
     cover_time_period = normalize_time_period(
-        cover_meta.time_period if cover_meta else (analysis.payload.time_period or None)
+        (str(render_data_dict["time_period"] or "") or None)
+        if verified_authority is not None
+        else (
+            cover_meta.time_period
+            if cover_meta
+            else (analysis.payload.time_period or None)
+        )
     )
     cover_region = (
         cover_meta.region if cover_meta else (analysis.payload.region or None)
