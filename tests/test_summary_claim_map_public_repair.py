@@ -99,10 +99,67 @@ def test_summary_map_issue_authorizes_its_exact_public_claim():
     assert duplicate.unmappable_issues
 
 
+def test_summary_map_subset_binding_can_be_corrected_without_promoting_evidence():
+    text = "Prices led switching while assistant users were willing to pay."
+    claim = SoftCopyClaimProvenance(
+        schema_version="1.0",
+        artifact_family="summary",
+        claim_id="soft_copy:summary:combined",
+        text_hash=hashlib.sha256(text.encode()).hexdigest(),
+        classification="factual",
+        evidence_ids=("fact-1", "fact-2"),
+        source_spans=(),
+        producing_prompt_identity={},
+        generation_attempt=1,
+        regeneration_attempt=0,
+    )
+    artifacts = {
+        "summary": {
+            "tldr": text,
+            "executive_summary": text,
+            "claim_evidence_map": [{"claim": text, "evidence_id": "fact-1"}],
+        },
+        "soft_copy_claim_provenance": soft_copy_claim_provenance_to_payload([claim]),
+    }
+    issue = ValidationIssue(
+        rule_id="public_editorial_quality.semantic_review",
+        affected_section="summary.claim_evidence_map:1.claim",
+        entity_id="summary:summary:claim_evidence_map:1:claim",
+        message="The combined claim is not supported by this one binding.",
+        severity="error",
+        repair_target="summary",
+        evidence_ids=["fact-1"],
+    )
+    plan = _build_regeneration_plan(
+        issues=[
+            issue,
+            replace(issue, entity_id="claim_ledgers:claim:1"),
+            ValidationIssue(
+                rule_id="grounding",
+                affected_section="tldr",
+                entity_id=claim.claim_id,
+                message="The combined claim changes the population.",
+                severity="error",
+                evidence_ids=["fact-1", "fact-2"],
+            ),
+        ],
+        artifacts=artifacts,
+        broad_retry_available=False,
+        verified_mode=True,
+    )
+    assert set(plan.targets[0].allowed_paths) == {
+        "summary.tldr[claim_index=0]",
+        "summary.executive_summary[claim_index=0]",
+        "summary.claim_evidence_map[0].claim",
+    }
+    assert artifacts["summary"]["claim_evidence_map"][0]["evidence_id"] == "fact-1"
+
+
 @pytest.mark.parametrize("overlong_first", [False, True])
 @pytest.mark.parametrize("duplicate_copy", [False, True])
+@pytest.mark.parametrize("partial_map", [False, True])
 def test_summary_map_repair_updates_matching_public_copy_and_provenance(
-    tmp_path, overlong_first, duplicate_copy
+    tmp_path, overlong_first, duplicate_copy, partial_map
 ):
     import json
 
@@ -130,7 +187,7 @@ def test_summary_map_repair_updates_matching_public_copy_and_provenance(
                         if overlong_first and len(self.calls) == 1
                         else "The leading cohort had 4.5 hours daily."
                     ),
-                    "evidence_ids_used": ["f1"],
+                    "evidence_ids_used": ["f1", "f2"] if partial_map else ["f1"],
                 }
             }
             return OpenAIResponseResult(
@@ -160,7 +217,13 @@ def test_summary_map_repair_updates_matching_public_copy_and_provenance(
         + old_text
         + " Another retained finding.",
         declared_claims=[
-            {"claim": text, "classification": "factual", "evidence_ids": ["f1"]}
+            {
+                "claim": text,
+                "classification": "factual",
+                "evidence_ids": ["f1", "f2"]
+                if partial_map and text == old_text
+                else ["f1"],
+            }
             for text in ("Another retained finding.", old_text)
         ],
         evidence_span_index=artifact_evidence_span_index(
@@ -211,6 +274,7 @@ def test_summary_map_repair_updates_matching_public_copy_and_provenance(
     summary = result.updated_artifacts["summary"]
     assert summary["card_tldr_compact"] == "The leading cohort had 4.5 hours daily."
     assert summary["claim_evidence_map"][0]["claim"] == summary["card_tldr_compact"]
+    assert summary["claim_evidence_map"][0]["evidence_id"] == "f1"
     assert summary["tldr"] == (
         "The leading cohort had 4.5 hours daily."
         if duplicate_copy
@@ -220,7 +284,8 @@ def test_summary_map_repair_updates_matching_public_copy_and_provenance(
     new_hash = hashlib.sha256(summary["card_tldr_compact"].encode()).hexdigest()
     retained = result.updated_artifacts["soft_copy_claim_provenance"]["claims"]
     assert any(
-        claim["text_hash"] == new_hash and claim["evidence_ids"] == ["f1"]
+        claim["text_hash"] == new_hash
+        and claim["evidence_ids"] == (["f1", "f2"] if partial_map else ["f1"])
         for claim in retained
     )
     assert all(

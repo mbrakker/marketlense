@@ -13,6 +13,11 @@ text: |
   geography, time period, observed or forecast status, attribution, exclusions,
   uncertainty and other material qualifiers. Do not transfer values between
   labels or populations, materially broaden a qualified finding, or infer missing facts.
+  Check a top-level metric as its own value-to-label relationship, independently
+  of nested observations. Correct child observations do not validate the parent
+  value. If the parent has a value, its own label must identify the value’s source
+  category. Reject a mismatched category or return unresolved if the relationship
+  is ambiguous.
   Equivalent wording and reasonable editorial implications are acceptable when
   defensible from the reading and neither contradict nor overstate it.
   Consider all pages in the reading: when they establish methodology for the

@@ -1657,6 +1657,12 @@ def _verified_public_semantic_review_items(
         return None
 
     def advisory_source(text: str, field: str) -> tuple[str, str] | None:
+        if field == "strategic_context":
+            summary = artifacts.get("summary")
+            if isinstance(summary, Mapping):
+                tldr = str(summary.get("tldr") or "").strip()
+                if tldr and tldr == text:
+                    return "summary", "summary.tldr"
         direct = unique_text_source(text)
         if direct:
             return direct

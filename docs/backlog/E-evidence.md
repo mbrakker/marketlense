@@ -1493,6 +1493,68 @@ still required. The previously passing Activate report and this Capgemini run
 use different revisions, so neither the two-report goal nor repeatability is
 established.
 
+Fresh isolated Luna-only Capgemini at `e3f83605`, `C:/v72/fr-4yg_iyfo`,
+failed readiness after one automatic repair (226 provider calls, 3,603,082
+input and 510,754 output tokens, seven file searches, estimated $0.567542,
+2,687.672 seconds); no publication occurred. The visual stage admitted 7/8
+candidates. Automated diagnostics counted four unsupported retained claims.
+The original PDF's physical page 5 reports usage and willingness to pay but
+does not establish a separate assistant-user denominator. The TL;DR asserted
+that narrower subgroup, and the same sentence appeared in the advisory and a
+claim-map row. Independent grounding and editorial review blocked it.
+
+The TL;DR had two authoritative fact IDs while its exact duplicate map row
+had only the first. The repair planner treated the incomplete row as a
+binding conflict and omitted the entire summary target; the advisory also
+lacked a repair target despite being built from the exact TL;DR. Consequently
+the repair changed other families and left the unsupported claim unchanged.
+The scoped planner and regeneration handler now allow an incomplete but
+nonempty strict-subset binding only when the text, retained sentence identity
+and map row are unique. This authorizes correction of the exact existing
+leaves; it does not add evidence to the row or bypass factual revalidation.
+Disjoint or ambiguous bindings still fail closed. Exact advisory-to-TL;DR
+identity maps that derived review item to its source. Retained planning replay
+now selects the summary leaves, and production-handler regressions cover the
+subset, exact and conflicting cases. Full provider-backed repair acceptance is
+not yet demonstrated.
+
+The repair revalidation also rejected two unchanged metrics because the
+source left their item-level denominators unspecified. A bounded six-call
+Luna comparison of the exact retained metric inputs tested a prompt
+clarification and fabricated-denominator controls. One original metric passed
+both versions; the other changed from rejection for an ambiguous broad
+category/value pairing to acceptance. Both invented-denominator controls were
+rejected. This does not establish a safe improvement: the canonical 65% root
+metric has a chart-wide label while the source assigns that value to loyalty
+benefits, and the clarification trial was discarded. This possible metric
+projection ambiguity and stochastic revalidation remain open. Hosted CI on
+`e3f83605` passed both mutation partitions but failed tests because the added
+regression exceeded the test-file ownership limit (9,557 passed, 29 skipped,
+one failed); release evidence failed its prerequisite. The test was moved
+without changing its assertions. No release gate was relaxed.
+
+A retained-source comparison exposed a separate metric-integrity defect: the
+existing comparator accepted the Capgemini fact with its broad root label and
+65% value, and also accepted a deliberately incorrect root label assigning
+65% to lower prices, although its child observations correctly say 74%.
+A focused Luna comparator instruction checks each top-level value-to-label
+relationship independently of child observations. On the same source reading,
+it rejected the broad pairing and wrong 65% price label, and accepted the
+source-supported 65% loyalty-benefit label. Two independent Activate controls
+with valid multi-value/composite parent metrics remained supported under both
+old and trial instructions. Ten comparison calls cost $0.007632 estimated;
+the six grounding-clarification calls cost $0.014049. These are bounded
+component comparisons, not a full visual retry or five-report acceptance.
+The comparator instruction is now included in the existing LLM check and
+visual admission policy advances to v11, invalidating v10 admissions. The
+existing correction/verification retry remains responsible for recovery. A
+fresh full-page single-candidate replay of the retained Capgemini finding on
+physical pages 11 and 64 then verified on the first attempt: the root metric
+value was empty, with all seven labeled observations preserved (74, 71, 65,
+62 and three 61s). It used six Luna calls and an estimated $0.008214. This
+replay used the previously admitted candidate as its input, not a fresh
+report-discovery run. Full-report acceptance and coverage remain unproved.
+
 On `3a5bde16`, fresh isolated Capgemini and Activate runs produced one
 automated readiness pass in two reports. Capgemini admitted 8/8 visually
 verified facts but failed independent editorial review after one repair;

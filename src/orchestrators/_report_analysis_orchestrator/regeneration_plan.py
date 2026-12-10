@@ -1066,11 +1066,13 @@ def _issue_allowed_paths(
                     if isinstance(rows, list)
                     else []
                 )
+                # An incomplete row may be corrected alongside its uniquely
+                # identified public sentence; no evidence is added to the row.
                 if (
                     len(matches) != 1
                     or len(same_text_rows) != 1
                     or not evidence_ids
-                    or evidence_ids != set(matches[0].evidence_ids)
+                    or not evidence_ids.issubset(set(matches[0].evidence_ids))
                 ):
                     return []
                 public_paths = _soft_copy_claim_paths(
@@ -1122,8 +1124,10 @@ def _issue_allowed_paths(
                 if (
                     len(map_matches) == 1
                     and claim.evidence_ids
-                    and set(_evidence_ids_for_item(map_matches[0][1]))
-                    == set(claim.evidence_ids)
+                    and bool(_evidence_ids_for_item(map_matches[0][1]))
+                    and set(_evidence_ids_for_item(map_matches[0][1])).issubset(
+                        set(claim.evidence_ids)
+                    )
                 ):
                     index, row = map_matches[0]
                     stable_id = str(row.get("id") or row.get("claim_id") or "").strip()

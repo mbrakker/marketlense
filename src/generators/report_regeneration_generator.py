@@ -5747,6 +5747,7 @@ def _repair_public_copy_for_summary_map_target(
         )
     index, map_claim, issues = targets[0]
     original_text = _normalized_soft_copy_text(map_claim.get("claim"))
+    map_evidence_ids = _summary_claim_map_evidence_ids(map_claim)
     retained = [
         claim
         for claim in soft_copy_claim_provenance_from_payload(
@@ -5754,7 +5755,8 @@ def _repair_public_copy_for_summary_map_target(
         )
         if claim.artifact_family == "summary"
         and claim.text_hash == soft_copy_sentence_hash(original_text)
-        and set(claim.evidence_ids) == _summary_claim_map_evidence_ids(map_claim)
+        and map_evidence_ids
+        and map_evidence_ids.issubset(set(claim.evidence_ids))
     ]
     if not original_text or len(retained) != 1:
         raise _repair_decision_error(
