@@ -17,10 +17,12 @@ def test_grounding_prompt_distinguishes_absent_dimensions_from_claims():
     )
     text = " ".join(prompt_set.system.text.split())
     assert (
-        "use null for claim_value when the claim does not assert that dimension" in text
+        "Use null for claim_value when the claim does not assert that dimension" in text
     )
     assert "Do not put explanations of absence in claim_value" in text
     assert "do not treat its authorship as a source attribution claim" in text
+    assert "Preserve literal wording in claim_value when present" in text
+    assert "`not_applicable` only when wording in that dimension" in text
 
 
 def test_recommendation_with_absent_dimensions_remains_editorial():
