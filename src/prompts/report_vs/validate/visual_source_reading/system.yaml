@@ -16,6 +16,10 @@ text: |
   For a percentage, distinguish the subgroup being counted from the base of
   the percentage. If a chart says only "total" without defining that base,
   record the unspecified denominator; do not infer it from a nearby subgroup.
+  Preserve the named measure and population when stated in the chart title or
+  caption. If footnotes or arithmetic leave the exact normalization unclear,
+  describe only the unresolved normalization; do not claim the named measure
+  or population itself is unspecified.
 
   Return JSON only, with this structure:
   {"status":"read|unresolved","pages":[{"physical_page":1,"observations":["..."],"uncertainties":["..."]}]}

@@ -1428,6 +1428,42 @@ or promote the candidate; other factual and editorial issues remain, including
 review of the removed summary content. The focused repair/scope suite passed
 139 tests, including unauthorized removal and evidence-tampering controls.
 
+Fresh Luna-only Activate and Capgemini were started on `a8017f6e` under
+`C:/v70/fr-efrg3jmy`. Activate reached `awaiting_review` with first-pass
+validation/readiness passing, six final insights, no repair, 541 provider calls,
+estimated cost $0.519839 and 3,560 seconds. Against the previous `b7a5adc7`
+Activate attempt (failed, 540 calls, $0.509808, 3,676.687 seconds), this is an
+automated outcome improvement, not proof of attribution or repeatability.
+Independent review of physical pages 5, 7, 9, 11, 14, 15, 17, 54, 89 and 101
+matched the article's core figures and categories. Page 54's caption names
+views from top creators, however the article describes the base as unspecified;
+the precise normalization relative to the footnote remains genuinely unclear.
+The article should distinguish that narrower ambiguity from the named measure.
+It also has no extracted quotes or report signals and displays a pending quality
+score. These quality issues mean the automated pass is not full independent
+acceptance. No publication occurred.
+
+Capgemini's process was interrupted when the execution host terminated, not by
+a recorded workflow verdict. Its retained ledger has 29 Luna events and
+$0.008763 estimated cost; the active job state is stale and cannot establish a
+pass or fail. The user's unrelated ZIP was restored from a verified backup and
+its SHA-256 matched the original. Hosted CI on test-only follow-up `9820ad6d`
+passed tests, both mutation partitions and release evidence.
+
+The page-54 source reading recorded the title but described the denominator too
+broadly as unspecified. The reader prompt now preserves explicitly named
+measures and populations while isolating genuinely unresolved normalization;
+new-run visual-admission checkpoint identity advances to v10. In two bounded
+Luna replays, the original Activate page retained the named measure and
+normalization ambiguity, while the Capgemini page 11 control still identified
+its unspecified item denominator. An independent comparison still accepted
+the retained Activate wording, both before and after a comparator-prompt trial;
+the trial was discarded. A swapped-value control was contradicted in both
+comparisons. Seven diagnostic calls totalled 16,824 input and 4,942 output
+tokens, estimated at $0.004154. These are component observations, not proof
+that downstream editorial output is corrected. Fresh Capgemini and broader
+source-audited acceptance remain open.
+
 On `3a5bde16`, fresh isolated Capgemini and Activate runs produced one
 automated readiness pass in two reports. Capgemini admitted 8/8 visually
 verified facts but failed independent editorial review after one repair;

@@ -49,6 +49,16 @@ def test_source_reader_is_instructed_to_trace_explicit_color_legends():
     assert "without a legend" in text
 
 
+def test_source_reader_distinguishes_named_measure_from_uncertain_normalization():
+    prompt = load_prompt_set(
+        PromptLoadRequest(schema_version="1.0", namespace=SOURCE, force_reload=True),
+        RunContext(schema_version="1.0", run_id="r", task_id="t", span_id="s"),
+    )
+    text = " ".join(prompt.system.text.lower().split())
+    assert "named measure and population" in text
+    assert "only the unresolved normalization" in text
+
+
 def _evaluate(tmp_path, assessment, verifier_assessment=MISSING):
     pdf = tmp_path / "source.pdf"
     pdf.write_bytes(b"test-pdf")
