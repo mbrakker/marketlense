@@ -1349,6 +1349,41 @@ end-to-end result, independent source audit, or proof of first-pass consistency.
 Hosted CI for this implementation passed in run 47445035929. Fresh Activate
 and Capgemini runs and independent source/HTML review remain necessary.
 
+Fresh isolated Luna-only Activate and Capgemini executions on `b7a5adc7`
+(`C:/v69/fr-gus2qyzn`) both failed validation without publication. Activate
+admitted 7/8 visual candidates and failed grounding without editorial repair:
+three responses judged a qualified interpretation entailed, but the protected
+fact parser turned the model's compatible certainty comparison into unknown
+because its source-side value was null. The original physical page 54 supports
+the underlying platform comparison; the interpretation is conditional. This
+is a confirmed contract mismatch, not a fully audited report. Activate used
+540 calls, $0.509808 and 3,676.687 seconds. Capgemini admitted 8/8, used 279
+calls, $0.660854 and 4,044.484 seconds, and rolled back three repairs. Its
+first candidate passed editorial review but failed grounding on a 74%/71%
+comparison with an unspecified percentage base; physical page 11 confirms the
+chart labels and survey sample, but not the item-level denominator. Later
+candidates failed scope or removed-insight integrity checks. Physical page 22
+supports the 49% and 48% shopping behaviors but does not quantify the claimed
+outlay reduction. These source spot checks are not complete HTML audits.
+The original modified ZIP was restored and hash verified; no publication was
+performed. The pair took 7,721.171 seconds, 819 model calls and $1.170662.
+
+The visual source-comparison policy previously declared every broadened
+population boundary materially contradictory. It now asks the model to judge
+materiality in context while continuing to reject meaningful cohort changes,
+unsupported generalizations and unsupported metric bindings. Admission policy
+v9 invalidates old analysis checkpoints; it does not change existing approval
+identities. On the exact retained Capgemini source reading and proposed fact,
+the actual revised prompt supported the faithful and 18+/over-18 variants and
+rejected an invented under-12 cohort and a fabricated 84% value. Two retained
+Activate checks preserved an unresolved unsupported denominator and a
+supported adult multitasking finding. These six Luna calls cost $0.006011,
+excluding the earlier diagnostic
+trial; they are bounded semantic comparisons, not end-to-end acceptance.
+The separate protected-fact certainty handoff and Capgemini repair-scope and
+removal failures remain open; the two-report controls do not establish
+generalization or repeatability.
+
 On `3a5bde16`, fresh isolated Capgemini and Activate runs produced one
 automated readiness pass in two reports. Capgemini admitted 8/8 visually
 verified facts but failed independent editorial review after one repair;

@@ -12,7 +12,7 @@ text: |
   metric-to-label and comparison relationships, population, cohort, denominator,
   geography, time period, observed or forecast status, attribution, exclusions,
   uncertainty and other material qualifiers. Do not transfer values between
-  labels or populations, broaden a qualified finding, or infer missing facts.
+  labels or populations, materially broaden a qualified finding, or infer missing facts.
   Equivalent wording and reasonable editorial implications are acceptable when
   defensible from the reading and neither contradict nor overstate it.
   Consider all pages in the reading: when they establish methodology for the
@@ -22,9 +22,11 @@ text: |
   an item-level denominator without explicit support.
   Before deciding, explicitly compare the source and proposed fact population
   eligibility boundaries, including whether boundary values are included or excluded.
-  A proposed population that includes people outside the source population is
-  a material conflict. State both population boundaries in the explanation when
-  the source specifies them.
+  Assess whether a population difference materially changes the finding or its
+  interpretation in context. A meaningful change in cohort or an unsupported
+  generalization remains a material conflict; do not treat every boundary wording
+  difference as automatically material. State both population boundaries in the
+  explanation when the source specifies them.
 
   Use "supported" only when the reading sufficiently covers the claim's material
   relationships and supports its assertions or defensible implications. Use
