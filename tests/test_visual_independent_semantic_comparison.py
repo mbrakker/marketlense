@@ -46,6 +46,7 @@ def _run(
     corrected_claims=None,
     comparison_outcomes=None,
     assessment_pages=None,
+    blind_pages=None,
 ):
     candidate = _claim("candidate", ORIGINAL)
     if pages is not None:
@@ -127,7 +128,7 @@ def _run(
                 assessment_pages
                 if assessment_pages is not None
                 and "independent_source_reading" in model_request.user_prompt
-                else [5]
+                else (blind_pages or [5])
             )
             payload = {
                 "outcome": "verified",
@@ -179,7 +180,9 @@ def _run(
             index = sum(1 for kind, _ in calls if kind == "text") - 1
             outcome = comparison_outcomes[min(index, len(comparison_outcomes) - 1)]
             return SimpleNamespace(
-                parsed_json=_verdict(outcome, digest=sha256_json(reading)),
+                parsed_json=_verdict(
+                    outcome, pages=blind_pages, digest=sha256_json(reading)
+                ),
                 request_id="comparison-id",
                 model=model_request.model,
             )
@@ -227,6 +230,24 @@ def test_source_assessment_may_cite_additional_inspected_corroborating_page(tmp_
     assert sum(kind == "text" for kind, _ in calls) == 1
 
 
+def test_source_assessment_may_use_a_subset_of_blind_support_pages(tmp_path):
+    result, calls, _ = _run(
+        tmp_path,
+        INTERPRETATION,
+        None,
+        pages=[5, 6],
+        blind_pages=[5, 6],
+        assessment_pages=[5],
+        comparison_outcomes=["supported"],
+    )
+    assert result.claims[0].outcome == "verified"
+    assert result.claims[0].supporting_physical_pages == [5, 6]
+    assert result.claims[0].source_reading_assessment["supporting_physical_pages"] == [
+        5
+    ]
+    assert sum(kind == "text" for kind, _ in calls) == 1
+
+
 @pytest.mark.parametrize("assessment_pages", [[6], [5, 7]])
 def test_source_assessment_cannot_replace_or_add_uninspected_support(
     tmp_path, assessment_pages
@@ -237,6 +258,20 @@ def test_source_assessment_cannot_replace_or_add_uninspected_support(
         None,
         pages=[5, 6],
         assessment_pages=assessment_pages,
+        comparison_outcomes=["supported"],
+    )
+    assert result.claims[0].outcome != "verified"
+    assert not any(kind == "text" for kind, _ in calls)
+
+
+def test_partially_overlapping_support_sets_remain_unresolved(tmp_path):
+    result, calls, _ = _run(
+        tmp_path,
+        INTERPRETATION,
+        None,
+        pages=[5, 6, 7],
+        blind_pages=[5, 6],
+        assessment_pages=[6, 7],
         comparison_outcomes=["supported"],
     )
     assert result.claims[0].outcome != "verified"

@@ -34,7 +34,7 @@ def test_render_never_exposes_generic_core_signal_copy(tmp_path):
 
     assert "Source-backed market signal" not in html
     assert f"<h2>{insight}</h2>" in html
-    assert f"<p>{insight}</p>" in html
+    assert f"<p>{insight}</p>" not in html
 
 
 def test_render_omits_core_signal_when_no_complete_sentence_is_available(tmp_path):
@@ -58,6 +58,32 @@ def test_render_omits_core_signal_when_no_complete_sentence_is_available(tmp_pat
     assert 'class="signal-panel"' not in html
     assert "Source-backed market signal" not in html
     assert "Source-supported signal unavailable for this report." not in html
+
+
+def test_render_keeps_distinct_core_signal_body(tmp_path):
+    insight = (
+        "Brand tracking pinpoints where audiences drop out of the purchase "
+        "funnel and reveals emotional gaps that weaken conversion."
+    )
+    response = render_report(
+        RenderRequest(
+            schema_version="1.0",
+            data={
+                "title": "Report",
+                "artifacts": {"insights_final": [{"text": insight}]},
+            },
+            doc_name="report.pdf",
+            file_id="file-core-signal-distinct",
+            out_dir=str(tmp_path),
+        ),
+        _ctx(),
+    )
+    html = Path(response.html_path).read_text(encoding="utf-8")
+    assert (
+        "<h2>Brand tracking pinpoints where audiences drop out of the "
+        "purchase funnel.</h2>" in html
+    )
+    assert f"<p>{insight}</p>" in html
 
 
 def test_render_surfaces_public_advisory_metric_spine_and_claim_support(tmp_path):

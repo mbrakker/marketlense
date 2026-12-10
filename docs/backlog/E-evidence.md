@@ -1684,6 +1684,49 @@ its footnote normalization remains unclear. Neither issue is resolved by the
 page-contract correction. Full cross-report and repeatability acceptance remain
 open.
 
+Fresh isolated Capgemini at `fd89c3b5`, `C:/v75/fr-83zw4dw9`, reached
+automated readiness on its first attempt without artifact repair or publication:
+182 Luna provider calls, 2,974,640 input and 365,504 output tokens, eight file
+searches, two structured-output repair calls, $0.491392 and 2,015.391 seconds.
+Seven of eight visual candidates were admitted, including a private-label fact
+that reads the underlying chart on page 22 and distinguishes buying cheaper
+private-label **or low-cost** brands from general preference; the differing
+survey sample notes remain explicit. This is a different generated candidate
+set, so the change in admission count is not attributable to v13 alone.
+
+The excluded `price-and-undisclosed-change-switching-risk` candidate exposed
+the reverse page-set mismatch: on the second attempt the blind verifier
+supported pages 10, 11 and 64, while the source-reading verifier supported the
+complete claim on pages 11 and 64. Both responses were verified, but v13
+required the latter to be a superset and stopped before independent comparison.
+Page 10 narrates the same 74%/71% findings; page 11 supplies the chart, and
+page 64 supplies methodology. The binding now accepts nested page sets in
+either direction, provided all pages were inspected, and retains the blind
+support pages and the separate assessment unchanged. Partially overlapping,
+disjoint and uninspected sets still fail closed; the independent comparison
+remains exactly bound to the blind support. Visual admission advances to v14.
+This is a demonstrated contract repair, not a provider-backed rerun on v14.
+
+A separate six-call Luna replay used the retained corrected quality claim and
+blind fact from v74 with fresh source readings on pages 16, 3, 17 and 64. The
+independent comparator supported the original and rejected a 74%-to-14%
+control; it cost $0.004644. The fresh source reading is not the discarded
+original and does not establish a v14 end-to-end admission outcome.
+
+The v75 article's `Data period: 2026` header conflicts with its October 2025
+survey methodology. The value came through the taxonomy/report-context handoff
+and was absent from retained factual and editorial review inventories. Two
+four-call Luna probes using different retained Capgemini and Activate contexts
+did not reproduce the wrong period: both the existing and a clarified prompt
+returned October 2025 for Capgemini and 2017–2021 for Activate. Costs were
+$0.002182 and $0.001550 respectively. The original taxonomy request was not
+retained, so neither the missing-input hypothesis nor a prompt change is
+established. The header discrepancy remains a factual blocker for independent
+acceptance. The original ZIP was restored and hash-checked after both runs.
+Both articles repeated an identical core-signal sentence immediately as a
+heading and paragraph. Rendering now omits only an exactly identical body;
+distinct supporting body text and the complete source-backed heading remain.
+
 On `3a5bde16`, fresh isolated Capgemini and Activate runs produced one
 automated readiness pass in two reports. Capgemini admitted 8/8 visually
 verified facts but failed independent editorial review after one repair;

@@ -60,7 +60,9 @@
         <div class="signal-top">
           <p class="eyebrow">Core signal</p>
           <h2>{{ view.core_signal.heading }}</h2>
+          {% if view.core_signal.body != view.core_signal.heading %}
           <p>{{ view.core_signal.body }}</p>
+          {% endif %}
         </div>
         <div class="signal-stat-grid">
           <div class="signal-stat"><strong>{{ view.insights|length }}</strong><span>source-backed findings</span></div>

@@ -7,7 +7,7 @@ from typing import Any, Dict, List, Mapping, Sequence
 
 VERIFIED_CLAIMS_VISUAL_SCHEMA_VERSION = "1.1"
 VERIFIED_FACT_SCHEMA_VERSION = "1.0"
-VISUAL_ADMISSION_POLICY_VERSION = "blind-visual-source-comparison-v13"
+VISUAL_ADMISSION_POLICY_VERSION = "blind-visual-source-comparison-v14"
 
 
 def source_reading_matches_binding(
@@ -71,8 +71,12 @@ def source_assessment_matches_binding(
         and (
             set(pages) == set(supporting_pages)
             if inspected_pages is None
-            else set(supporting_pages).issubset(pages)
+            else set(supporting_pages).issubset(inspected_pages)
             and set(pages).issubset(inspected_pages)
+            and (
+                set(supporting_pages).issubset(pages)
+                or set(pages).issubset(supporting_pages)
+            )
         )
     )
 

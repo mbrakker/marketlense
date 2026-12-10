@@ -1629,9 +1629,12 @@ def _evaluate_claim(
                 recovery_candidates=recovery_candidates,
                 source_reading=source_reading,
             )
-            if reading_assessment.outcome != "verified" or not set(
-                verification.supporting_physical_pages
-            ).issubset(reading_assessment.supporting_physical_pages):
+            blind_pages = set(verification.supporting_physical_pages)
+            assessment_pages = set(reading_assessment.supporting_physical_pages)
+            if reading_assessment.outcome != "verified" or not (
+                blind_pages.issubset(assessment_pages)
+                or assessment_pages.issubset(blind_pages)
+            ):
                 verification = replace(
                     reading_assessment,
                     outcome="rejected",

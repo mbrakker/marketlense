@@ -4,6 +4,7 @@ from dataclasses import replace
 
 import pytest
 
+from src.contracts.verified_claims import source_assessment_matches_binding
 from src.generators.verified_claims_canary import admit_visual_authority_candidates
 from src.utils.cache_utils import sha256_json
 from tests.test_verified_claims_visual_authority_canary import (
@@ -15,8 +16,17 @@ from tests.test_verified_claims_visual_authority_canary import (
 )
 
 
-def _admit(source_reading, *, assessment=None, comparison=None, inspected_pages=None):
+def _admit(
+    source_reading,
+    *,
+    assessment=None,
+    comparison=None,
+    inspected_pages=None,
+    supporting_pages=None,
+):
     candidate = _candidate(page=5)
+    if supporting_pages is not None:
+        candidate["pages"] = supporting_pages
     base_result = _result(candidate)
     fact_content = {
         key: base_result.verified_fact[key]
@@ -31,7 +41,7 @@ def _admit(source_reading, *, assessment=None, comparison=None, inspected_pages=
             if assessment is not None
             else {
                 "outcome": "supported",
-                "supporting_physical_pages": [5],
+                "supporting_physical_pages": supporting_pages or [5],
                 "explanation": "The source reading covers the claim on page 5.",
                 "source_reading_digest": sha256_json(source_reading),
             }
@@ -41,7 +51,7 @@ def _admit(source_reading, *, assessment=None, comparison=None, inspected_pages=
             if comparison is not None
             else {
                 "outcome": "supported",
-                "supporting_physical_pages": [5],
+                "supporting_physical_pages": supporting_pages or [5],
                 "explanation": "The source reading covers the final claim.",
                 "source_reading_digest": sha256_json(source_reading),
                 "claim_digest": sha256_json(candidate["text"]),
@@ -129,6 +139,46 @@ def test_admission_retains_corroborating_assessment_page_without_promoting_it():
     assert (
         _admit(reading, assessment=assessment, inspected_pages=[5, 6]).verified_facts
         == []
+    )
+
+
+def test_source_assessment_subset_is_bound_without_uninspected_support():
+    assessment = {
+        "outcome": "supported",
+        "supporting_physical_pages": [5],
+        "explanation": "The inspected page supports the complete claim.",
+        "source_reading_digest": "digest",
+    }
+    assert source_assessment_matches_binding(
+        assessment, [5, 6], "digest", inspected_pages=[5, 6]
+    )
+    assert not source_assessment_matches_binding(
+        assessment, [5, 7], "digest", inspected_pages=[5, 6]
+    )
+
+
+def test_admission_preserves_blind_support_when_assessment_uses_subset():
+    reading = _reading()
+    reading["pages"].append(
+        {
+            "physical_page": 6,
+            "observations": ["Additional support."],
+            "uncertainties": [],
+        }
+    )
+    assessment = {
+        "outcome": "supported",
+        "supporting_physical_pages": [5],
+        "explanation": "The complete claim is supported on page 5.",
+        "source_reading_digest": sha256_json(reading),
+    }
+    admission = _admit(
+        reading, assessment=assessment, inspected_pages=[5, 6], supporting_pages=[5, 6]
+    )
+    assert admission.verified_facts[0]["supporting_physical_pages"] == [5, 6]
+    assert (
+        admission.verified_facts[0]["provenance"]["source_reading_assessment"]
+        == assessment
     )
 
 
