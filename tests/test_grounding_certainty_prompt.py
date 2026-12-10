@@ -40,3 +40,42 @@ def test_verified_grounding_renders_scope_and_shared_source_references():
     assert "scope of every negation" in verified
     assert "each listed source reference" in verified
     assert "scope of every negation" not in legacy
+
+
+def test_verified_grounding_distinguishes_survey_population_from_item_base():
+    ctx = RunContext(schema_version="1.0", run_id="r", task_id="t", span_id="s")
+    prompt = load_prompt_set(
+        PromptLoadRequest(
+            schema_version="1.0", namespace="report_vs/validate/grounding"
+        ),
+        ctx,
+    )
+
+    def render(verified_mode):
+        return " ".join(
+            render_prompt(
+                PromptRenderRequest(
+                    schema_version="1.0",
+                    template=prompt.system,
+                    variables={
+                        "authority_policy": "authority",
+                        "verified_mode": verified_mode,
+                    },
+                ),
+                ctx,
+            )
+            .text.lower()
+            .split()
+        )
+
+    verified = render(True)
+    legacy = render(False)
+    assert (
+        "a general description of the surveyed population is not automatically"
+        in verified
+    )
+    assert "reject any specific item base, subgroup, number, category" in verified
+    assert (
+        "a general description of the surveyed population is not automatically"
+        not in legacy
+    )

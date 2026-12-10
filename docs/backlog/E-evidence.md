@@ -1555,6 +1555,34 @@ value was empty, with all seven labeled observations preserved (74, 71, 65,
 replay used the previously admitted candidate as its input, not a fresh
 report-discovery run. Full-report acceptance and coverage remain unproved.
 
+A provider-backed replay of the retained Capgemini summary repair used one
+Luna call ($0.002684) and changed the TL;DR, matching claim-map row and derived
+advisory to the same 74% lower-price finding. Candidate evidence-integrity and
+scope checks passed. Four independent editorial item verdicts accepted that
+wording; the report-level verdict failed because this deliberately scoped
+review omitted the rest of the report. An isolated grounding call rejected the
+claim as asserting an unsupported item-level denominator, although its source
+chart names surveyed consumers and the overall sample without specifying an
+item base. That initial diagnostic accidentally omitted `verified_mode` from
+the system-template variables and is not a valid production-mode replay.
+
+A subsequent controlled comparison used the actual verified-mode grounding
+variables and exact retained candidate. The existing instruction rejected
+the 74% survey-population wording as implying the entire sample; a targeted
+materiality clarification accepted it without asserting an item-level sample.
+Both versions rejected a fabricated all-12,000 item base, an AI-user subgroup
+and a swapped 74% loyalty-benefit category. On retained Activate data, both
+versions accepted a valid two-cohort claim and rejected the swapped 74%/91%
+cohort. These 12 Luna calls cost $0.020778. The verified grounding prompt now
+makes that distinction while requiring rejection of unsupported bases,
+subgroups, values, categories and relationships; normal-mode wording remains
+unchanged. Prompt hashes continue to bind reuse. These isolated checks do not
+prove full repair promotion, report-level editorial acceptance or repeatable
+end-to-end success. Hosted CI run 48585416616 passed tests, both mutation
+partitions and release evidence for `6b3d9b2d`; the later verified-grounding
+clarification passed 283 focused tests and the unchanged local prompt-fixture
+gate.
+
 On `3a5bde16`, fresh isolated Capgemini and Activate runs produced one
 automated readiness pass in two reports. Capgemini admitted 8/8 visually
 verified facts but failed independent editorial review after one repair;

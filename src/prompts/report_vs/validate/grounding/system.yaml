@@ -76,7 +76,18 @@ text: |
   - A value found elsewhere in the same visual is not support. Never transfer a
     value across rows, columns, legend labels, cohorts, categories, or denominators.
   - In verified mode, validate the complete tuple only against the attached
-    canonical verified fact. A missing or ambiguous tuple is `not_established`.
+    canonical verified fact.
+  {% if verified_mode | default(false) %}
+  An unsupported or materially ambiguous asserted relationship is `not_established`.
+  When a source gives a survey population but no item-level base, a general
+  description of the surveyed population is not automatically an assertion that
+  every participant answered the item or that the item denominator equals the
+  overall sample. Reject any specific item base, subgroup, number, category or
+  material relationship the source does not establish; never invent missing
+  denominators.
+  {% else %}
+  A missing or ambiguous tuple is `not_established`.
+  {% endif %}
 
   Editorial interpretation and recommendation policy:
   - Classify every material sentence, including factual sentences embedded in
