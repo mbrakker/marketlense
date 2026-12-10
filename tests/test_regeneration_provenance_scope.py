@@ -87,6 +87,88 @@ def test_invalid_sibling_provenance_does_not_authorize_scoped_rows():
     )
 
 
+def test_scoped_map_removal_and_earlier_edit_preserve_surviving_rows():
+    before = {
+        "summary": {
+            "claim_evidence_map": [
+                {"claim": "first", "evidence_id": "f1"},
+                {"claim": "removed", "evidence_id": "f2"},
+                {"claim": "retained", "evidence_id": "f3"},
+            ]
+        }
+    }
+    after = deepcopy(before)
+    after["summary"]["claim_evidence_map"][0]["claim"] = "first repaired"
+    after["summary"]["claim_evidence_map"].pop(1)
+    plan = SimpleNamespace(
+        targets=[
+            SimpleNamespace(
+                allowed_paths=[
+                    "summary.claim_evidence_map[0].claim",
+                    "summary.claim_evidence_map[1]",
+                ]
+            )
+        ]
+    )
+    scope = _scope_validation_report(before=before, after=after, plan=plan)
+    assert scope.status == "pass"
+
+    tampered = deepcopy(after)
+    tampered["summary"]["claim_evidence_map"][1]["evidence_id"] = "other"
+    rejected = _scope_validation_report(before=before, after=tampered, plan=plan)
+    assert rejected.status == "fail"
+    assert any("evidence_id" in issue.affected_section for issue in rejected.issues)
+
+
+def test_unscoped_or_ambiguous_map_removal_remains_rejected():
+    before = {
+        "summary": {
+            "claim_evidence_map": [
+                {"claim": "first", "evidence_id": "f1"},
+                {"claim": "second", "evidence_id": "f2"},
+                {"claim": "third", "evidence_id": "f3"},
+            ]
+        }
+    }
+    after = deepcopy(before)
+    after["summary"]["claim_evidence_map"].pop(1)
+    plan = SimpleNamespace(
+        targets=[
+            SimpleNamespace(
+                allowed_paths=[
+                    "summary.claim_evidence_map[0].claim",
+                ]
+            )
+        ]
+    )
+    result = _scope_validation_report(before=before, after=after, plan=plan)
+    assert result.status == "fail"
+
+    duplicate = deepcopy(before)
+    duplicate["summary"]["claim_evidence_map"][2] = deepcopy(
+        duplicate["summary"]["claim_evidence_map"][1]
+    )
+    shortened = deepcopy(duplicate)
+    shortened["summary"]["claim_evidence_map"].pop(1)
+    shortened["summary"]["claim_evidence_map"][0]["claim"] = "changed"
+    ambiguous_plan = SimpleNamespace(
+        targets=[
+            SimpleNamespace(
+                allowed_paths=[
+                    "summary.claim_evidence_map[0].claim",
+                    "summary.claim_evidence_map[1]",
+                ]
+            )
+        ]
+    )
+    assert (
+        _scope_validation_report(
+            before=duplicate, after=shortened, plan=ambiguous_plan
+        ).status
+        == "fail"
+    )
+
+
 def test_scoped_repair_rejects_unscoped_sibling_binding_in_scope_and_audit():
     current, candidate, evidence = _candidate()
     sibling = _soft_copy_claim(family="summary", text="A summary sentence.")

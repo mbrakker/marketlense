@@ -1416,6 +1416,18 @@ report acceptance result. The failed `c3accf45` hosted CI run was caused by
 the stale generated contract-schema snapshot after the removal-handover field;
 the snapshot has been regenerated using the repository's existing tool.
 
+The second retained Capgemini repair separately exposed a scope-diff defect:
+an authorized claim-evidence-map row removal combined with an earlier scoped
+edit caused subsequent unchanged rows to be compared at shifted indices. The
+scope check now aligns one explicitly scoped, unambiguous row removal before
+checking every surviving row against its original index. Duplicate or ambiguous
+rows retain the existing fail-closed behavior, and unscoped binding changes
+remain violations. On the exact retained candidate and allowed paths, the 54
+spurious claim-map scope violations fall to zero. This replay does not validate
+or promote the candidate; other factual and editorial issues remain, including
+review of the removed summary content. The focused repair/scope suite passed
+139 tests, including unauthorized removal and evidence-tampering controls.
+
 On `3a5bde16`, fresh isolated Capgemini and Activate runs produced one
 automated readiness pass in two reports. Capgemini admitted 8/8 visually
 verified facts but failed independent editorial review after one repair;

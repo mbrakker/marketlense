@@ -2922,6 +2922,50 @@ def _bounded_payload_overrides(overrides: object) -> Dict[str, str]:
     }
 
 
+def _scope_changed_paths(
+    before: Dict[str, Any], after: Dict[str, Any], allowed_paths: set[str]
+) -> set[str]:
+    """Align one explicitly scoped, unambiguous summary-map removal."""
+
+    changed = _artifact_diff_paths(before, after)
+    before_summary = before.get("summary")
+    after_summary = after.get("summary")
+    if not isinstance(before_summary, dict) or not isinstance(after_summary, dict):
+        return changed
+    original = before_summary.get("claim_evidence_map")
+    candidate = after_summary.get("claim_evidence_map")
+    if not isinstance(original, list) or not isinstance(candidate, list):
+        return changed
+    if len(original) != len(candidate) + 1:
+        return changed
+    indices = {
+        int(match.group(1))
+        for path in allowed_paths
+        if (match := re.fullmatch(r"summary\.claim_evidence_map\[(\d+)\]", path))
+    }
+    if len(indices) != 1:
+        return changed
+    removed = next(iter(indices))
+    if removed >= len(original):
+        return changed
+    removed_row = original[removed]
+    if original.count(removed_row) != 1 or removed_row in candidate:
+        return changed
+    prefix = "summary.claim_evidence_map["
+    aligned = {path for path in changed if not path.startswith(prefix)}
+    aligned.add(f"{prefix}{removed}]")
+    remaining = [index for index in range(len(original)) if index != removed]
+    for candidate_index, original_index in enumerate(remaining):
+        aligned.update(
+            _artifact_diff_paths(
+                original[original_index],
+                candidate[candidate_index],
+                f"{prefix}{original_index}]",
+            )
+        )
+    return aligned
+
+
 def _scope_validation_report(
     *,
     before: Dict[str, Any],
@@ -2951,7 +2995,7 @@ def _scope_validation_report(
     )
     allowed_paths.update(verified_mutation_paths)
     allowed_paths.update(declared_family_roots)
-    changed_paths = _artifact_diff_paths(before, after)
+    changed_paths = _scope_changed_paths(before, after, allowed_paths)
     allowed_paths.update(
         path
         for path in changed_paths

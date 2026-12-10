@@ -182,11 +182,14 @@ def test_editorial_nonfactual_dimension_preserves_model_disposition() -> None:
     )
     assert comparison.dimension("certainty").claim_value == "may warrant"
     assert comparison.dimension("certainty").status == "not_applicable"
-    assert semantic_claim_disposition(
-        classification="analyst_interpretation",
-        outcome="entailed",
-        protected_facts=comparison,
-    ) == "supported"
+    assert (
+        semantic_claim_disposition(
+            classification="analyst_interpretation",
+            outcome="entailed",
+            protected_facts=comparison,
+        )
+        == "supported"
+    )
 
 
 def test_factual_assertion_cannot_hide_a_value_as_nonapplicable() -> None:
@@ -199,11 +202,14 @@ def test_factual_assertion_cannot_hide_a_value_as_nonapplicable() -> None:
     comparison = ProtectedFactComparison.from_payload(
         dimensions, proposition_status="compatible"
     )
-    assert semantic_claim_disposition(
-        classification="factual_claim",
-        outcome="entailed",
-        protected_facts=comparison,
-    ) == "unresolved"
+    assert (
+        semantic_claim_disposition(
+            classification="factual_claim",
+            outcome="entailed",
+            protected_facts=comparison,
+        )
+        == "unresolved"
+    )
 
 
 def test_nonfactual_modality_does_not_override_incompatible_metric() -> None:
@@ -221,11 +227,14 @@ def test_nonfactual_modality_does_not_override_incompatible_metric() -> None:
     comparison = ProtectedFactComparison.from_payload(
         dimensions, proposition_status="compatible"
     )
-    assert semantic_claim_disposition(
-        classification="analyst_interpretation",
-        outcome="entailed",
-        protected_facts=comparison,
-    ) == "unsupported"
+    assert (
+        semantic_claim_disposition(
+            classification="analyst_interpretation",
+            outcome="entailed",
+            protected_facts=comparison,
+        )
+        == "unsupported"
+    )
 
 
 def test_grounding_accepts_model_owned_nonfactual_editorial_modality(tmp_path) -> None:
@@ -240,9 +249,13 @@ def test_grounding_accepts_model_owned_nonfactual_editorial_modality(tmp_path) -
     inputs = retained_claim_semantic_inputs(
         package, request.evidence_packs, source_identity=source_identity
     )
-    inventory = grounding_payload(request, request.artifacts, retained_claim_inputs=inputs)
+    inventory = grounding_payload(
+        request, request.artifacts, retained_claim_inputs=inputs
+    )
     checks = []
-    for entry in inventory["retained_claims_to_ground"] + inventory["public_factual_items"]:
+    for entry in (
+        inventory["retained_claims_to_ground"] + inventory["public_factual_items"]
+    ):
         editorial = entry["text"] == text
         check = _raw_grounding_check(
             entry["item_id"],
