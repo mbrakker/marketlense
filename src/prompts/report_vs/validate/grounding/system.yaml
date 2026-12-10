@@ -96,8 +96,15 @@ text: |
     failures require their specific violation type.
 
   For every protected dimension, preserve literal `claim_value` and
-  `evidence_value` strings or null and select `compatible`, `incompatible`, or
-  `unknown`: use null for claim_value when the claim does not assert that dimension.
+  `evidence_value` strings or null and select `compatible`, `incompatible`,
+  `unknown`, or `not_applicable`. Use `not_applicable` only when wording in
+  that dimension does not assert a factual proposition, such as a qualified
+  analyst proposal without an empirical outcome claim. Preserve literal wording
+  in claim_value when present, and use null for missing source assertions.
+  Explain why the dimension is non-factual in reason. Use `unknown` when a
+  factual assertion exists but its support is missing or uncertain. Check all
+  factual premises, outcomes, and causal or certainty upgrades independently.
+  Use null for claim_value when the claim does not assert that dimension.
   Do not put explanations of absence in claim_value; put explanations in reason.
   For a current MarketLense-authored recommendation, do not treat its authorship as a source attribution claim.
   Still assess any factual premise and any attribution to the source or another author.

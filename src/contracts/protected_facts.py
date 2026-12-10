@@ -8,6 +8,9 @@ from src.contracts.soft_copy_claim_provenance import soft_copy_material_sentence
 from src.utils.quantity import Quantity, extract_quantities, quantities_match
 
 ProtectedFactStatus = Literal["compatible", "incompatible", "unknown"]
+ProtectedDimensionStatus = Literal[
+    "compatible", "incompatible", "unknown", "not_applicable"
+]
 
 PROTECTED_FACT_DIMENSIONS = (
     "value",
@@ -27,14 +30,18 @@ PROTECTED_FACT_DIMENSIONS = (
 
 @dataclass(frozen=True)
 class ProtectedFactDimension:
-    """Literal claim/evidence values for one material fact dimension."""
+    """Literal values and the model-owned judgment for one fact dimension.
+
+    ``not_applicable`` identifies wording that asserts no fact in this
+    dimension; ``unknown`` means factual support is unresolved.
+    """
 
     schema_version: str = field(
         metadata={"doc": "Protected fact-dimension comparison schema."}
     )
     claim_value: str | None
     evidence_value: str | None
-    status: ProtectedFactStatus
+    status: ProtectedDimensionStatus
 
 
 @dataclass(frozen=True)
@@ -60,7 +67,7 @@ class ProtectedFactComparison:
             for name in PROTECTED_FACT_DIMENSIONS
         }
         return cls(
-            schema_version="1.0",
+            schema_version="1.1",
             proposition_status=_status(proposition_status),
             dimensions=dimensions,
         )
@@ -720,11 +727,17 @@ def _dimension_from_payload(value: Any) -> ProtectedFactDimension:
     raw = value if isinstance(value, Mapping) else {}
     claim_value = _literal(raw.get("claim_value"))
     evidence_value = _literal(raw.get("evidence_value"))
-    status = _status(raw.get("status"))
-    if status != "unknown" and (claim_value is None or evidence_value is None):
+    status: ProtectedDimensionStatus = (
+        "not_applicable"
+        if raw.get("status") == "not_applicable"
+        else _status(raw.get("status"))
+    )
+    if status in {"compatible", "incompatible"} and (
+        claim_value is None or evidence_value is None
+    ):
         status = "unknown"
     return ProtectedFactDimension(
-        schema_version="1.0",
+        schema_version="1.1",
         claim_value=claim_value,
         evidence_value=evidence_value,
         status=status,

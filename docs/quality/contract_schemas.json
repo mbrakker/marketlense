@@ -32507,7 +32507,8 @@
           "enum": [
             "compatible",
             "incompatible",
-            "unknown"
+            "unknown",
+            "not_applicable"
           ]
         }
       },
@@ -33990,6 +33991,12 @@
           "type": "array"
         },
         "regenerated_sections": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "removed_insight_ids": {
           "items": {
             "type": "string"
           },

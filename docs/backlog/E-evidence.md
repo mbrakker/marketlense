@@ -1396,6 +1396,26 @@ Whole-insight removals still record their IDs and remain subject to the same
 reintroduction, scope, grounding and publication checks. This is a handover
 correction, not evidence that the repair or report succeeds end to end.
 
+For grounding, the dimension contract now allows the independent model to
+mark literal editorial wording as `not_applicable` to a factual dimension,
+separately from `unknown`; factual-claim verdicts with an unresolved or
+non-applicable asserted value remain unresolved, and incompatible dimensions
+remain blocking. The existing model call and completeness checks are retained.
+The dimension contract is versioned 1.1 and the grounding schema/execution
+identity advances to v7; the 1.4 package and existing readiness validator
+identities remain unchanged so historical approvals are not reworked. Changed
+prompt and execution identities prevent incompatible semantic reuse.
+
+In three Luna retained-input diagnostic calls using the revised prompt and
+schema, the original Activate interpretation was supported with its literal
+`may warrant` wording retained, a fabricated 50% sales outcome was unsupported,
+and a previously supported Capgemini factual paraphrase remained supported.
+Those calls used 37,345 input and 8,610 output tokens and cost $0.007670.
+This is bounded component evidence, not a complete source audit or a fresh
+report acceptance result. The failed `c3accf45` hosted CI run was caused by
+the stale generated contract-schema snapshot after the removal-handover field;
+the snapshot has been regenerated using the repository's existing tool.
+
 On `3a5bde16`, fresh isolated Capgemini and Activate runs produced one
 automated readiness pass in two reports. Capgemini admitted 8/8 visually
 verified facts but failed independent editorial review after one repair;

@@ -100,8 +100,8 @@ from .verified_facts import (
 )
 
 RULE_ID = "grounding"
-GROUNDING_FAMILY_SCHEMA_VERSION = "1.8"
-GROUNDING_OUTPUT_SCHEMA_IDENTITY = "grounding_validation_output_v6"
+GROUNDING_FAMILY_SCHEMA_VERSION = "1.9"
+GROUNDING_OUTPUT_SCHEMA_IDENTITY = "grounding_validation_output_v7"
 GROUNDING_VALIDATOR_VERSION = CLAIM_GROUNDING_VALIDATOR_VERSION
 GROUNDING_MAX_CLAIMS_PER_CALL = 4
 GROUNDING_MAX_PUBLIC_ITEMS_PER_CALL = 8
@@ -2426,6 +2426,7 @@ def _grounding_semantic_field_defects(
                 "compatible",
                 "incompatible",
                 "unknown",
+                "not_applicable",
             }:
                 invalid_fields.append(f"protected_facts.{name}.status")
                 dimension_defect = True
@@ -2709,6 +2710,11 @@ def _validate_grounding_check_coverage(
                     for name, dimension in comparison.dimensions.items()
                     if dimension.status == "incompatible"
                     or (dimension.status == "unknown" and dimension.claim_value)
+                    or (
+                        dimension.status == "not_applicable"
+                        and s(verdict.get("classification")) == "factual_claim"
+                        and dimension.claim_value
+                    )
                 )
                 missing_claim_ids.append(claim_id)
         if missing_claim_ids:
@@ -2936,6 +2942,11 @@ def _validate_grounding_check_coverage(
                     for name, dimension in comparison.dimensions.items()
                     if dimension.status == "incompatible"
                     or (dimension.status == "unknown" and dimension.claim_value)
+                    or (
+                        dimension.status == "not_applicable"
+                        and classification == "factual_claim"
+                        and dimension.claim_value
+                    )
                 )
         elif matching_unsupported:
             unsupported_entry = matching_unsupported[0]

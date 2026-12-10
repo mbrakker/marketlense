@@ -88,7 +88,7 @@
         "evidence_value": {"type": ["string", "null"]},
         "status": {
           "type": "string",
-          "enum": ["compatible", "incompatible", "unknown"]
+          "enum": ["compatible", "incompatible", "unknown", "not_applicable"]
         }
       }
     }

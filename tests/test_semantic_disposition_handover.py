@@ -170,6 +170,116 @@ def _candidate() -> ClaimCandidate:
     )
 
 
+def test_editorial_nonfactual_dimension_preserves_model_disposition() -> None:
+    dimensions = _compatible_protected_facts()
+    dimensions["certainty"] = {
+        "claim_value": "may warrant",
+        "evidence_value": None,
+        "status": "not_applicable",
+    }
+    comparison = ProtectedFactComparison.from_payload(
+        dimensions, proposition_status="compatible"
+    )
+    assert comparison.dimension("certainty").claim_value == "may warrant"
+    assert comparison.dimension("certainty").status == "not_applicable"
+    assert semantic_claim_disposition(
+        classification="analyst_interpretation",
+        outcome="entailed",
+        protected_facts=comparison,
+    ) == "supported"
+
+
+def test_factual_assertion_cannot_hide_a_value_as_nonapplicable() -> None:
+    dimensions = _compatible_protected_facts()
+    dimensions["value"] = {
+        "claim_value": "84%",
+        "evidence_value": None,
+        "status": "not_applicable",
+    }
+    comparison = ProtectedFactComparison.from_payload(
+        dimensions, proposition_status="compatible"
+    )
+    assert semantic_claim_disposition(
+        classification="factual_claim",
+        outcome="entailed",
+        protected_facts=comparison,
+    ) == "unresolved"
+
+
+def test_nonfactual_modality_does_not_override_incompatible_metric() -> None:
+    dimensions = _compatible_protected_facts()
+    dimensions["certainty"] = {
+        "claim_value": "may warrant",
+        "evidence_value": None,
+        "status": "not_applicable",
+    }
+    dimensions["value"] = {
+        "claim_value": "84%",
+        "evidence_value": "74%",
+        "status": "incompatible",
+    }
+    comparison = ProtectedFactComparison.from_payload(
+        dimensions, proposition_status="compatible"
+    )
+    assert semantic_claim_disposition(
+        classification="analyst_interpretation",
+        outcome="entailed",
+        protected_facts=comparison,
+    ) == "unsupported"
+
+
+def test_grounding_accepts_model_owned_nonfactual_editorial_modality(tmp_path) -> None:
+    text = "The difference may warrant a platform-specific sourcing test."
+    request, source_identity = _verified_editorial_request(text, "recommendation")
+    package = validate_retained_claims(
+        request.artifacts,
+        request.evidence_packs,
+        source_identity=source_identity,
+        verified_facts_only=True,
+    )
+    inputs = retained_claim_semantic_inputs(
+        package, request.evidence_packs, source_identity=source_identity
+    )
+    inventory = grounding_payload(request, request.artifacts, retained_claim_inputs=inputs)
+    checks = []
+    for entry in inventory["retained_claims_to_ground"] + inventory["public_factual_items"]:
+        editorial = entry["text"] == text
+        check = _raw_grounding_check(
+            entry["item_id"],
+            entry["text"],
+            "entailed",
+            classification="analyst_interpretation" if editorial else "factual_claim",
+        )
+        if editorial:
+            check["proposition_status"] = "compatible"
+            check["protected_facts"]["certainty"] = {
+                "claim_value": "may warrant",
+                "evidence_value": None,
+                "status": "not_applicable",
+            }
+        checks.append(check)
+    packages = []
+    issues = run_grounding_check(
+        request=request,
+        settings=_settings(tmp_path),
+        grounding_use_vector_store=False,
+        evidence_texts=[],
+        evidence_windows=[],
+        prompt_client=FakePromptClient(),
+        openai_client=BatchScopedGroundingProvider(checks),
+        ctx=_ctx(),
+        source_id=source_identity,
+        retained_claim_validation_sink=packages.append,
+    )
+    result = next(
+        result
+        for result in packages[-1].results
+        if result.candidate.claim_id == "soft_copy:expert_comment:integration"
+    )
+    assert result.status == "supported"
+    assert not any(issue.severity == "error" for issue in issues)
+
+
 def test_shared_semantic_disposition_distinguishes_facts_and_editorial_copy() -> None:
     compatible = ProtectedFactComparison.from_payload(
         _compatible_protected_facts(), proposition_status="compatible"

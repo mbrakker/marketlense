@@ -119,7 +119,13 @@ def semantic_claim_disposition(
     # normative recommendations with no protected fact values remain eligible
     # for the existing editorial path.
     if protected_facts is not None and any(
-        dimension.status == "unknown"
+        (
+            dimension.status == "unknown"
+            or (
+                dimension.status == "not_applicable"
+                and classification == "factual_claim"
+            )
+        )
         and _is_material_claim_value(dimension.claim_value)
         for dimension in protected_facts.dimensions.values()
     ):

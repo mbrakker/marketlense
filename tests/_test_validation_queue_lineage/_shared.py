@@ -405,6 +405,9 @@ def _full_chain_model_response(call: dict) -> FakeOpenAIResult:
     responses["grounding_validation_output_v6"] = responses[
         "grounding_validation_output_v3"
     ]
+    responses["grounding_validation_output_v7"] = responses[
+        "grounding_validation_output_v3"
+    ]
     if schema_name in {
         "public_editorial_quality_review_v3",
         "public_editorial_quality_review_v4",
