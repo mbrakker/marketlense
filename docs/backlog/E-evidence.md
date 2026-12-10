@@ -1645,6 +1645,45 @@ blocking substantive factual changes; legacy-mode instructions remain in place.
 All results are component or failed-run evidence, not proof of first-pass
 readiness, safe promotion, complete coverage or repeatability.
 
+Fresh isolated Capgemini at `93af28b2`, `C:/v74/fr-u2hr3e9p`, reached
+automated readiness on the first attempt without repair or publication: 186
+Luna provider calls, 3,037,629 input and 374,927 output tokens, five file
+searches, $0.495034 estimated cost and 2,078.547 seconds. It admitted six of
+eight candidates. Source-page review confirmed the published value-seeking,
+switching and in-store loyalty chart relationships, the survey's October 2025
+population and the distinct Figure 1 sample note; the report also retains the
+attributed quick-commerce interview and assistant-control recommendation. The
+article has no extracted report signals or quotes, and its quality score is
+pending. Automated readiness is not proof of editorial excellence or complete
+source coverage.
+
+The excluded `category-specific-quality-drivers` candidate exposed an actual
+page-contract defect. The source-reading verifier first identified a conflict
+between Figure 5 and the report prose about functional performance; the second
+correction omitted that disputed measure. Its blind verifier supported pages
+17 and 64, while the independent source-reading verifier supported those same
+pages plus corroborating page 16. The pipeline rejected the result because the
+page lists differed. Original PDF page 17 confirms the corrected quality values
+74%, 73%, 72% and 73% across its four labeled categories. The evaluation and
+admission boundaries now allow an independently assessed superset of inspected
+corroborating pages while preserving the blind verifier's exact authoritative
+support pages, claim and fact; source comparison remains independently bound to
+those authoritative pages. Uninspected pages and assessments omitting a blind
+support page remain rejected. Visual-admission policy v13 invalidates earlier
+checkpoints. Focused replay tests demonstrate the contract correction, not a
+fresh provider-backed admission or a report-level coverage improvement.
+
+The private-label candidate remained unresolved on both comparison attempts.
+Its evaluation inspected page 21 but not page 22, where the underlying chart
+and conflicting sample note appear. Its source-comparator explanation was not
+retained, so the exact reason for rejection is unknown; missing chart coverage
+is an observed limitation, not an established cause. The earlier Activate HTML
+also incorrectly described the chart measure on its physical page 54 as
+unspecified, although the caption names share of views from top creators;
+its footnote normalization remains unclear. Neither issue is resolved by the
+page-contract correction. Full cross-report and repeatability acceptance remain
+open.
+
 On `3a5bde16`, fresh isolated Capgemini and Activate runs produced one
 automated readiness pass in two reports. Capgemini admitted 8/8 visually
 verified facts but failed independent editorial review after one repair;

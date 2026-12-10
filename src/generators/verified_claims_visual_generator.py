@@ -1629,9 +1629,9 @@ def _evaluate_claim(
                 recovery_candidates=recovery_candidates,
                 source_reading=source_reading,
             )
-            if reading_assessment.outcome != "verified" or set(
-                reading_assessment.supporting_physical_pages
-            ) != set(verification.supporting_physical_pages):
+            if reading_assessment.outcome != "verified" or not set(
+                verification.supporting_physical_pages
+            ).issubset(reading_assessment.supporting_physical_pages):
                 verification = replace(
                     reading_assessment,
                     outcome="rejected",

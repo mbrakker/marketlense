@@ -148,7 +148,7 @@ def test_verified_analysis_reentry_accepts_current_admission_policy(
         "blind-visual-source-comparison-v7",
         "blind-visual-source-comparison-v8",
         "blind-visual-source-comparison-v10",
-        "blind-visual-source-comparison-v11",
+        "blind-visual-source-comparison-v12",
     ],
 )
 def test_verified_analysis_reentry_rejects_missing_or_outdated_admission_policy(

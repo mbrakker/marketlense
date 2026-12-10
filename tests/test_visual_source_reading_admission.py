@@ -15,7 +15,7 @@ from tests.test_verified_claims_visual_authority_canary import (
 )
 
 
-def _admit(source_reading, *, assessment=None, comparison=None):
+def _admit(source_reading, *, assessment=None, comparison=None, inspected_pages=None):
     candidate = _candidate(page=5)
     base_result = _result(candidate)
     fact_content = {
@@ -24,7 +24,7 @@ def _admit(source_reading, *, assessment=None, comparison=None):
     }
     result = replace(
         base_result,
-        inspected_physical_pages=[5],
+        inspected_physical_pages=inspected_pages or [5],
         source_reading=source_reading,
         source_reading_assessment=(
             assessment
@@ -102,6 +102,34 @@ def test_verified_result_with_matching_source_reading_is_admitted():
     recorded = admission.verified_facts[0]["provenance"]["source_reading_assessment"]
     assert recorded["outcome"] == "supported"
     assert recorded["source_reading_digest"] == sha256_json(_reading())
+
+
+def test_admission_retains_corroborating_assessment_page_without_promoting_it():
+    reading = _reading()
+    reading["pages"].append(
+        {
+            "physical_page": 6,
+            "observations": ["Additional corroboration."],
+            "uncertainties": [],
+        }
+    )
+    assessment = {
+        "outcome": "supported",
+        "supporting_physical_pages": [5, 6],
+        "explanation": "Both inspected pages support the claim.",
+        "source_reading_digest": sha256_json(reading),
+    }
+    admission = _admit(reading, assessment=assessment, inspected_pages=[5, 6])
+    assert admission.verified_facts[0]["supporting_physical_pages"] == [5]
+    assert (
+        admission.verified_facts[0]["provenance"]["source_reading_assessment"]
+        == assessment
+    )
+    assessment["supporting_physical_pages"] = [5, 7]
+    assert (
+        _admit(reading, assessment=assessment, inspected_pages=[5, 6]).verified_facts
+        == []
+    )
 
 
 @pytest.mark.parametrize(

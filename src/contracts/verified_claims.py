@@ -7,7 +7,7 @@ from typing import Any, Dict, List, Mapping, Sequence
 
 VERIFIED_CLAIMS_VISUAL_SCHEMA_VERSION = "1.1"
 VERIFIED_FACT_SCHEMA_VERSION = "1.0"
-VISUAL_ADMISSION_POLICY_VERSION = "blind-visual-source-comparison-v12"
+VISUAL_ADMISSION_POLICY_VERSION = "blind-visual-source-comparison-v13"
 
 
 def source_reading_matches_binding(
@@ -50,8 +50,13 @@ def source_reading_matches_binding(
 
 
 def source_assessment_matches_binding(
-    assessment: Mapping[str, Any], supporting_pages: Sequence[int], reading_digest: str
+    assessment: Mapping[str, Any],
+    supporting_pages: Sequence[int],
+    reading_digest: str,
+    *,
+    inspected_pages: Sequence[int] | None = None,
 ) -> bool:
+    """Bind support to the reading, allowing inspected corroboration when requested."""
     pages = assessment.get("supporting_physical_pages")
     explanation = assessment.get("explanation")
     return bool(
@@ -63,7 +68,12 @@ def source_assessment_matches_binding(
         and pages
         and all(type(page) is int for page in pages)
         and len(set(pages)) == len(pages)
-        and set(pages) == set(supporting_pages)
+        and (
+            set(pages) == set(supporting_pages)
+            if inspected_pages is None
+            else set(supporting_pages).issubset(pages)
+            and set(pages).issubset(inspected_pages)
+        )
     )
 
 

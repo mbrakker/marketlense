@@ -668,7 +668,10 @@ def _verified_fact_from_result(
         return "verified_fact_supporting_page_not_inspected", {}
     source_assessment = _result_mapping(result, "source_reading_assessment")
     if not source_assessment_matches_binding(
-        source_assessment, supporting_pages, sha256_json(source_reading)
+        source_assessment,
+        supporting_pages,
+        sha256_json(source_reading),
+        inspected_pages=inspected_pages,
     ):
         return "verified_fact_source_reading_assessment_invalid", {}
     source_comparison = _result_mapping(result, "source_reading_comparison")

@@ -45,6 +45,7 @@ def _run(
     invalid_page=False,
     corrected_claims=None,
     comparison_outcomes=None,
+    assessment_pages=None,
 ):
     candidate = _claim("candidate", ORIGINAL)
     if pages is not None:
@@ -64,6 +65,16 @@ def _run(
             for page in (pages or [5])
         ],
     }
+    if len(pages or []) > 1:
+        reading["request_id"] = f"reading-id-{pages[0]}"
+        reading["page_requests"] = [
+            {
+                "physical_page": page,
+                "request_id": f"reading-id-{page}",
+                "model": "gpt-6-luna",
+            }
+            for page in pages
+        ]
     calls = []
     current_claim = claim_text
 
@@ -112,6 +123,12 @@ def _run(
             payload = {"status": "corrected", "claim": current_claim, "issues": []}
             request_id = "correction-id"
         elif namespace.endswith("visual_claim_verification"):
+            support_pages = (
+                assessment_pages
+                if assessment_pages is not None
+                and "independent_source_reading" in model_request.user_prompt
+                else [5]
+            )
             payload = {
                 "outcome": "verified",
                 "diagnostics": [],
@@ -119,12 +136,13 @@ def _run(
                     "The complete source page supports the corrected claim for the "
                     "surveyed firms and the stated investment direction."
                 ),
-                "supporting_physical_pages": [5],
+                "supporting_physical_pages": support_pages,
                 "source_truth_notes_by_page": {
-                    "5": (
+                    str(page): (
                         "The complete source page supports the corrected claim for "
                         "the surveyed firms and the stated investment direction."
                     )
+                    for page in support_pages
                 },
                 "verified_fact": {
                     "statement": current_claim,
@@ -133,7 +151,7 @@ def _run(
                 },
                 "source_reading_assessment": {
                     "outcome": "supported",
-                    "supporting_physical_pages": [5],
+                    "supporting_physical_pages": support_pages,
                     "explanation": "The visual verifier accepted it.",
                 },
             }
@@ -189,6 +207,40 @@ def _run(
     except AppError as error:
         result = error
     return result, calls, sha256_json(reading)
+
+
+def test_source_assessment_may_cite_additional_inspected_corroborating_page(tmp_path):
+    result, calls, _ = _run(
+        tmp_path,
+        INTERPRETATION,
+        None,
+        pages=[5, 6],
+        assessment_pages=[5, 6],
+        comparison_outcomes=["supported"],
+    )
+    assert result.claims[0].outcome == "verified"
+    assert result.claims[0].supporting_physical_pages == [5]
+    assert result.claims[0].source_reading_assessment["supporting_physical_pages"] == [
+        5,
+        6,
+    ]
+    assert sum(kind == "text" for kind, _ in calls) == 1
+
+
+@pytest.mark.parametrize("assessment_pages", [[6], [5, 7]])
+def test_source_assessment_cannot_replace_or_add_uninspected_support(
+    tmp_path, assessment_pages
+):
+    result, calls, _ = _run(
+        tmp_path,
+        INTERPRETATION,
+        None,
+        pages=[5, 6],
+        assessment_pages=assessment_pages,
+        comparison_outcomes=["supported"],
+    )
+    assert result.claims[0].outcome != "verified"
+    assert not any(kind == "text" for kind, _ in calls)
 
 
 def test_unresolved_source_comparison_can_recover_supported_core(tmp_path):
