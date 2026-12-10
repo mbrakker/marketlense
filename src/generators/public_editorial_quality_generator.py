@@ -2186,6 +2186,8 @@ def _retained_soft_copy_sentence_items(
         item["declared_classification"] = normalize_claim_classification(
             claim.classification
         )
+        if verified_facts_mode(artifacts):
+            item["public_copy_context"] = text
         items.append(item)
     return items
 

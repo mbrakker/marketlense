@@ -14,6 +14,12 @@ text: |
   report-level confidence, or a generic quality heuristic as a substitute for
   semantic review.
 
+  When supplied, public_copy_context is surrounding reader-visible prose for
+  interpreting an item's voice, references, and clearly connected qualifications.
+  It is not factual evidence, does not add bindings, and is not another verdict
+  target. Check material factual premises and contextual qualifications against
+  the item's own verified facts; reject unsupported or conflicting claims.
+
   For each item, classify the public text as factual_claim,
   analyst_interpretation, or prescriptive_recommendation. Assess the final
   wording, not an earlier draft. A factual claim passes only when its complete

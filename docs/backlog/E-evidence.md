@@ -1464,6 +1464,35 @@ tokens, estimated at $0.004154. These are component observations, not proof
 that downstream editorial output is corrected. Fresh Capgemini and broader
 source-audited acceptance remain open.
 
+Fresh Luna-only Capgemini on `30d75b73`, `C:/v71/fr-aahx50pn`, failed
+publication readiness after one automatic repair: 6/8 visual candidates were
+admitted, five insights survived, 231 provider calls cost an estimated
+$0.656774, and elapsed time was 2,911 seconds. No publication occurred.
+Physical-page checks (5, 11, 14, 15, 24, 33, 45 and 64) matched the core
+initial insight figures; this does not establish full source coverage. The
+first review found genuine weak implications and a missing comparability
+qualification. Its repair improved those, but the second validation rejected an
+unchanged recommendation that the first validation had accepted. Review also
+reported missing scope on sentences whose immediately preceding public prose
+provided it. Sentence-level review had not received that surrounding prose.
+
+Verified-mode review now receives reader-visible surrounding prose as context,
+without adding evidence bindings or replacing the item's canonical facts. A
+retained Capgemini sentence failed the prior isolated Luna review and passed
+with its original context; deliberately changed percentage, geography and
+misleading surrounding geography controls failed. These five component calls
+plus one malformed-request attempt are diagnostic, not integrated repair
+acceptance. A separate six-call grounding-prompt trial did not improve the
+unchanged recommendation verdict and was discarded. Focused affected tests
+passed (232 tests), and focused mypy and Ruff passed. The local prompt-fixture
+gate failed on runtime in unrelated families; repeating with the prior prompt
+also failed the same checks (207 ms versus 201 ms with the new prompt). The
+new prompt adds 96 fixture tokens and approximately $0.000010; no threshold or
+baseline was changed. Hosted CI and a fresh integrated repair/full report are
+still required. The previously passing Activate report and this Capgemini run
+use different revisions, so neither the two-report goal nor repeatability is
+established.
+
 On `3a5bde16`, fresh isolated Capgemini and Activate runs produced one
 automated readiness pass in two reports. Capgemini admitted 8/8 visually
 verified facts but failed independent editorial review after one repair;

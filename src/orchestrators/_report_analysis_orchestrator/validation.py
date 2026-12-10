@@ -1452,6 +1452,9 @@ def _public_editorial_semantic_review(
             review_item["verified_fact_ids"] = sorted(
                 str(value).strip() for value in verified_facts if str(value).strip()
             )
+        public_copy_context = item.get("public_copy_context")
+        if isinstance(public_copy_context, str) and public_copy_context:
+            review_item["public_copy_context"] = public_copy_context
         review_items.append(review_item)
     relevant_input_hash = sha256_json(
         {

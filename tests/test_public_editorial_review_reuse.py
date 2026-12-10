@@ -141,6 +141,55 @@ def test_public_editorial_review_declares_allowed_repair_targets_to_model(
         assert sent["allowed_repair_target"] == str(item.get("repair_target") or "")
 
 
+def test_review_receives_surrounding_copy_without_borrowing_its_evidence(tmp_path):
+    from tests.test_verified_facts_validation_authority import _authority_artifacts
+
+    artifacts = deepcopy(_authority_artifacts())
+    first = "In 2026, 42% of surveyed buyers used the service."
+    second = "The share was 42%."
+    artifacts["expert_comment"] = f"{first} {second}"
+    claims = []
+    for index, sentence in enumerate((first, second), 1):
+        digest = hashlib.sha256(sentence.encode("utf-8")).hexdigest()
+        claims.append(
+            SoftCopyClaimProvenance(
+                schema_version="1.0",
+                artifact_family="expert_comment",
+                claim_id=f"soft_copy:expert_comment:context-{index}",
+                text_hash=digest,
+                classification="factual",
+                evidence_ids=("verified-fact:fact-1",),
+                source_spans=(),
+                producing_prompt_identity={"namespace": "test/expert"},
+                generation_attempt=1,
+                regeneration_attempt=0,
+            )
+        )
+    artifacts["soft_copy_claim_provenance"] = soft_copy_claim_provenance_to_payload(
+        claims
+    )
+    items = public_editorial_semantic_review_items(artifacts)
+    client = _SemanticPassClient(items)
+    runtime = _runtime(tmp_path)
+    _public_editorial_semantic_review(
+        runtime=runtime,
+        artifacts=artifacts,
+        ctx=runtime.ctx,
+        openai_client=client,
+    )
+    prompt = client.requests[0].user_prompt
+    marker = prompt.find('"public_items"')
+    review_input, _ = json.JSONDecoder().raw_decode(
+        prompt[prompt.rfind("{", 0, marker) :]
+    )
+    sent = next(
+        x for x in review_input["public_items"] if x["item_id"] == claims[1].claim_id
+    )
+    assert sent["text"] == second
+    assert sent["public_copy_context"] == artifacts["expert_comment"]
+    assert sent["evidence_ids"] == ["verified-fact:fact-1"]
+
+
 def test_review_recovery_retains_original_editorial_authority(tmp_path):
     runtime = _runtime(tmp_path)
     artifacts = _artifacts()
