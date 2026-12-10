@@ -576,6 +576,10 @@ class ArtifactRegenerationResponse:
         default="1.0",
         metadata={"doc": "Artifact regeneration response schema version."},
     )
+    removed_insight_ids: List[str] = field(
+        default_factory=list,
+        metadata={"doc": "Stable insight IDs actually removed by this candidate."},
+    )
 
 
 @dataclass(frozen=True)

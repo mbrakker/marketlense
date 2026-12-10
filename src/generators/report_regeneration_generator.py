@@ -720,6 +720,7 @@ def regenerate_artifacts(
         candidate_artifacts_path=candidate_artifacts_path,
         repair_action=_actual_repair_action(state, request),
         repair_strategy=_actual_repair_strategy(state, request),
+        removed_insight_ids=sorted(state.removed_insight_ids),
         selected_evidence_ids=_unique_strings(state.selected_evidence_ids),
         repair_decisions=list(state.repair_decisions),
         payload_overrides=deepcopy(state.payload_overrides),

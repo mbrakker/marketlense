@@ -467,6 +467,7 @@ def test_doubleverify_safe_removal_uses_only_distinct_supported_retained_finding
     } == {retained_finding["id"]}
     assert execution.state.prompt_namespaces == []
     assert execution.state.deterministic_repairs == ["safe_removal"]
+    assert execution.state.removed_insight_ids == {failed_id}
     assert (
         execution.state.summary,
         execution.state.quotes_final,

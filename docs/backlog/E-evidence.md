@@ -1384,6 +1384,18 @@ The separate protected-fact certainty handoff and Capgemini repair-scope and
 removal failures remain open; the two-report controls do not establish
 generalization or repeatability.
 
+Capgemini's third repair exposed a handoff mismatch: its `REMOVE_CLAIM` plan
+targeted one implication, and the generator cleared that leaf while retaining
+the insight, but candidate validation inferred from the plan that the whole
+insight had been removed. The regeneration response now records the stable IDs
+actually removed, and the orchestrator passes those IDs to the existing
+reintroduction guard. A provider-free replay of the retained third candidate
+eliminates the two false reintroduction issues; two grounding issues and one
+editorial-obligation issue remain. No candidate was promoted by that replay.
+Whole-insight removals still record their IDs and remain subject to the same
+reintroduction, scope, grounding and publication checks. This is a handover
+correction, not evidence that the repair or report succeeds end to end.
+
 On `3a5bde16`, fresh isolated Capgemini and Activate runs produced one
 automated readiness pass in two reports. Capgemini admitted 8/8 visually
 verified facts but failed independent editorial review after one repair;

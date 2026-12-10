@@ -5388,13 +5388,7 @@ def _run_validation_regeneration_loop(
                 baseline_retained_claim_severities=(
                     _retained_claim_severity_by_fingerprint(current_validation_report)
                 ),
-                removed_insight_ids=tuple(
-                    failed_insight_id(issue.entity_id, issue.affected_section)
-                    for target in plan.targets
-                    if target.target_section == "insights_bundle"
-                    and target.repair_action == "REMOVE_CLAIM"
-                    for issue in target.issues
-                ),
+                removed_insight_ids=tuple(regeneration_response.removed_insight_ids),
                 removed_summary_claim_paths=tuple(sorted(removed_summary_claim_paths)),
                 verified_facts_only=bool(verified_source_identity),
             )

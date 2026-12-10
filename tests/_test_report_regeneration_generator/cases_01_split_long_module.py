@@ -8,6 +8,9 @@ __file__ = str(
     / "test_report_regeneration_generator.py"
 )
 
+from src.generators.validation.regeneration_candidate import (
+    validate_regeneration_candidate,
+)
 from src.orchestrators._report_analysis_orchestrator.regeneration_plan import (
     _insight_issue_fields,
     _key_figure_source_fields,
@@ -831,6 +834,18 @@ def test_safe_removal_abstains_only_unsupported_insight_implication(tmp_path) ->
     assert repaired["so_what"] == "The evidence changes planning."
     assert repaired["text"] == original_text
     assert repaired["evidence_id"] == original_evidence_id
+    assert response.removed_insight_ids == []
+    result = validate_regeneration_candidate(
+        current_artifacts=current,
+        candidate_artifacts=response.updated_artifacts,
+        evidence_packs=_evidence_packs(),
+        ctx=_ctx(),
+        removed_insight_ids=response.removed_insight_ids,
+    )
+    assert not any(
+        issue.rule_id == "regeneration_removed_insight_reintroduced"
+        for issue in result.issues
+    )
 
 
 def test_safe_removal_of_multiple_linkedin_claims_keeps_sentence_paths_stable(
