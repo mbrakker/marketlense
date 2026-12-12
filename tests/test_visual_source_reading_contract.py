@@ -442,3 +442,18 @@ def test_legacy_positional_result_preserves_physical_pages():
         "1.1", "candidate", "claim", "source", 5, "skipped", [5]
     )
     assert result.physical_pages == [5]
+
+
+def test_visual_verifier_assesses_population_wording_materiality():
+    prompt = load_prompt_set(
+        PromptLoadRequest(
+            schema_version="1.0", namespace=VERIFICATION, force_reload=True
+        ),
+        RunContext(schema_version="1.0", run_id="r", task_id="t", span_id="s"),
+    )
+    text = " ".join(prompt.system.text.split())
+    assert "assess whether a population wording difference materially changes" in text
+    assert "substantive cohort changes" in text
+    assert (
+        "qualify an unspecified base when it materially affects interpretation" in text
+    )

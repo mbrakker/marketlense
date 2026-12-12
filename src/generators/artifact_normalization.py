@@ -3717,10 +3717,14 @@ def validate_final_insight_editorial_coverage(
 
 def eligible_final_insight_candidates(
     candidate_insights: List[Dict[str, Any]],
+    *,
+    verified_mode: bool = False,
 ) -> List[Dict[str, Any]]:
     """Return one authoritative, source-bound candidate for each stable ID."""
 
-    candidate_facts = _candidate_factual_fields(candidate_insights)
+    candidate_facts = _candidate_factual_fields(
+        candidate_insights, preserve_unknown_metric_fields=verified_mode
+    )
     eligible: List[Dict[str, Any]] = []
     for insight_id, group in _candidate_insight_groups(candidate_insights).items():
         if insight_id not in candidate_facts:
@@ -3740,7 +3744,7 @@ def eligible_final_insight_candidates(
             # composite metric and source binding.  Re-scoping it through the
             # final-editorial observation matcher can manufacture an
             # ambiguity even though no editorial rewrite has occurred.
-            if isinstance(authoritative.get("verified_fact"), dict):
+            if verified_mode or isinstance(authoritative.get("verified_fact"), dict):
                 eligible.append(deepcopy(authoritative))
                 continue
             eligible.append(

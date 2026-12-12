@@ -2497,6 +2497,7 @@ def _merge_regenerated_insights_by_stable_id(
     current_insights: List[Dict[str, Any]],
     regenerated_insights: List[Dict[str, Any]],
     append_new: bool = False,
+    preserve_factual_fields: bool = False,
 ) -> List[Dict[str, Any]]:
     """Promote only explicit stable-ID replacements during targeted repair."""
 
@@ -2510,7 +2511,12 @@ def _merge_regenerated_insights_by_stable_id(
         if not isinstance(current, dict):
             continue
         stable_id = _s(current.get("id")).strip()
-        merged.append(deepcopy(replacements.get(stable_id, current)))
+        replacement = replacements.get(stable_id)
+        if replacement is not None and preserve_factual_fields:
+            replacement = restore_artifact_insight_factual_fields(
+                replacement, [current], preserve_unknown_metric_fields=True
+            )
+        merged.append(deepcopy(replacement if replacement is not None else current))
     if append_new:
         current_ids = {
             _s(item.get("id")).strip()
@@ -6283,6 +6289,7 @@ def _handle_insights_bundle_regeneration(
         current_insights=execution.state.insights_candidates,
         regenerated_insights=regenerated_candidates,
         append_new=not bool(execution.state.visual_authority_candidates),
+        preserve_factual_fields=bool(execution.state.visual_authority_digest),
     )
     _apply_visual_authority_pool(
         execution.state,
@@ -6319,7 +6326,8 @@ def _handle_insights_bundle_regeneration(
         ),
     )
     eligible_candidate_insights = eligible_final_insight_candidates(
-        execution.state.insights_candidates
+        execution.state.insights_candidates,
+        verified_mode=bool(execution.state.visual_authority_digest),
     )
     execution.state.insights_candidates = eligible_candidate_insights
     final_ctx = child_context(

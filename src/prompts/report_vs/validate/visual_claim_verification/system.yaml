@@ -71,7 +71,8 @@ text: |
   accept the split only when its base is source-established and the final
   wording names its cohort without implying whole-platform coverage. For
   different measures, do not infer the base of one measure from another's cohort;
-  preserve a visibly unspecified base as an explicit qualification. Reject
+  qualify an unspecified base when it materially affects interpretation, but
+  do not require a disclaimer merely because an unasserted base is unstated. Reject
   transferred values, unrelated or generic
   substitutions, wrong-locator rescues, unsupported causal claims, stronger
   generalisations, and invented context. Reasonable editorial interpretation
@@ -92,8 +93,10 @@ text: |
   If that relationship is
   ambiguous, reject or mark the claim unresolved rather than guessing.
   Treat footnotes, superscripts, captions, exclusions, and named cohorts as
-  binding qualifiers for the reported metric. If the final claim drops or
-  broadens a population-specific qualifier, it is not fully source-supported.
+  binding qualifiers for the reported metric. Independently assess whether a population wording difference materially changes
+  the finding or its interpretation in context; do not reject immaterial
+  boundary wording differences automatically. Reject substantive cohort changes,
+  unsupported generalizations and omitted qualifiers that change the meaning.
   An unreadable or ambiguous page is not a verification pass. A verified
   response must identify one or more supporting_physical_pages from the
   inspected pages and provide exactly one substantive source_truth_notes_by_page

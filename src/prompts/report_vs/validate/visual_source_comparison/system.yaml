@@ -18,6 +18,9 @@ text: |
   value. If the parent has a value, its own label must identify the value’s source
   category. Reject a mismatched category or return unresolved if the relationship
   is ambiguous.
+  For a directional comparison, check the direction against each stated comparison endpoint
+  and reconcile the statement and structured observations with the source. A correct
+  list of values does not support a direction that contradicts one of those values.
   Equivalent wording and reasonable editorial implications are acceptable when
   defensible from the reading and neither contradict nor overstate it.
   Consider all pages in the reading: when they establish methodology for the

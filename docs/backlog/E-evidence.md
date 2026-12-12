@@ -5669,3 +5669,45 @@ then the independent comparison requested a revision; its response was not
 retained. The second correction inaccurately said the 54% satisfaction base
 was unspecified and was rejected. The precise first-comparison rationale is
 unavailable, so the first rejection cannot be classified as erroneous.
+
+**Current verified-report evidence — Capgemini v77 (`6b617707`):** A fresh
+Luna-only run (`C:/v77/fr-t52hkyaf`) failed readiness after initial grounding
+found four issues and the first repair terminated with
+`artifact_final_insight_observation_binding_ambiguous`. It admitted six of eight
+visual candidates, generated six insights, made 196 provider calls, consumed
+2,933,466 input and 395,519 output tokens, cost an estimated $0.493318, and took
+2,022.641 seconds. There were no publication writes. The initial lead insight
+began with its specific 74%/71% finding and retained the study scope later;
+no final HTML was produced, so this is not end-to-end editorial acceptance.
+
+The original PDF's Figure 6 maps 7%, 14%, and 12% to 2023, 2024, and 2025.
+The admitted verified fact's statement incorrectly said 12% was down from both
+14% and 7%, while its structured trend correctly said 12% was above 7%.
+Grounding rejected this internal contradiction. A two-control retained-input
+Luna comparison under the prior prompt accepted that contradiction and returned
+unresolved for a corrected statement; under the revised prompt the contradiction
+was rejected and the corrected statement supported. These four calls consumed
+13,932 input and 6,081 output tokens at an estimated $0.004433. This is a
+component result; independent full-pipeline acceptance is still required.
+
+A visual assessment also rejected an `18+` paraphrase of `over age 18`, and a
+second candidate was rejected for not explicitly disclaiming an unstated
+item-level base. The updated verifier asks the model to judge whether a boundary
+or omission changes meaning, while still rejecting unsupported bases and
+material population changes. A three-call Luna probe accepted both source and
+18+ wording and rejected an invented France-only population; it cost $0.005649.
+A separate six-call probe using freshly read original pages accepted the retained
+selective-spending correction and marked an invented item-level base unresolved;
+it cost $0.009818. These are reconstructed component checks, not exact replays
+of every original verifier input.
+
+The repair failure occurred because regenerated candidate data lost its embedded
+verified-fact marker, causing legacy composite-observation matching. The verified
+repair path now restores factual fields on regenerated candidates from their
+previous source-bound candidate, keeps untouched candidates unchanged, and passes
+verified-mode authority into eligibility. A replay of the retained failing
+candidate confirmed that a forged value and evidence were restored while an
+untouched candidate was identical. Visual admission cache policy advances to v15.
+Existing historical approvals are unchanged. The issue fixes have focused tests
+and provider-backed controls, but fresh integrated acceptance and same-SHA
+Activate/Capgemini runs remain open; the objective remains **PARTIAL**.

@@ -590,3 +590,11 @@ def test_comparison_outcome_is_logged_without_source_or_claim_text(tmp_path, cap
     assert all(
         SOURCE_TEXT not in record and REVERSED_CLAIM not in record for record in records
     )
+
+
+def test_source_comparator_checks_every_comparison_endpoint(tmp_path):
+    _, calls, _ = _run(tmp_path, INTERPRETATION, _verdict("contradicted"))
+    comparison = next(request for kind, request in calls if kind == "text")
+    prompt = " ".join(comparison.system_prompt.split())
+    assert "check the direction against each stated comparison endpoint" in prompt
+    assert "statement and structured observations" in prompt
