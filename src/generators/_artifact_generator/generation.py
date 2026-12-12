@@ -4390,10 +4390,16 @@ def generate_artifacts(
                     )
                 )
             except StructuredOutputFailure as challenge_error:
+                challenge_cause = challenge_error.context.get(
+                    "original_error_class"
+                ) or challenge_error.context.get("error_class")
                 if (
                     challenge_error.code != "artifact_structured_output_invalid"
-                    or challenge_error.context.get("original_error_class")
-                    != "editorial_coverage_challenge_invalid"
+                    or challenge_cause
+                    not in {
+                        "editorial_coverage_challenge_invalid",
+                        "artifact_final_insight_coverage_invalid",
+                    }
                 ):
                     raise
                 entry: Dict[str, Any] = {
@@ -4405,7 +4411,7 @@ def generate_artifacts(
                     "verdict_details": [],
                     "request_id": "",
                     "prompt_identity": {},
-                    "failure_code": "editorial_coverage_challenge_invalid",
+                    "failure_code": challenge_cause,
                 }
                 coverage_challenge_history.append(entry)
                 coverage_challenge_audit = {

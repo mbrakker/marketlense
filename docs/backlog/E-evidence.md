@@ -5795,6 +5795,19 @@ passed. Sixteen Luna calls across these probes cost an estimated $0.008419.
 The focused result is insufficient to change production validation or claim
 that the factual defect is resolved.
 
+**KPMG focused rerun — `1efffd5b`:** The fresh run in
+`C:/v81/fr-l7oqsazs` failed before HTML after 125 Luna calls, estimated
+$0.198664 and 992.921 seconds. Its optional coverage challenge produced a
+different inner error, `artifact_final_insight_coverage_invalid`, rather than
+the previously observed invalid-binding error. The provider response was not
+retained, so the exact invalid condition is unknown. The existing resolver
+test demonstrates one possible cause: a refutation cannot clear another
+uncovered theme. The challenge fallback now retains the original incomplete
+assessment for either observed validation class; it never accepts the
+refutation or suppresses provider and budget errors. Focused integration and
+test-ownership checks pass. The long-heading and Capgemini semantic issues
+remain open, and no independent cohort acceptance is claimed.
+
 The source-title resolver now excludes a standalone month-and-year as a title
 and routes an ambiguous sentence-case cover fragment followed by an edition and
 generic label to the existing visual identity resolver. On retained PDFs,

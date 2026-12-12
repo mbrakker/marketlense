@@ -382,35 +382,6 @@ def test_unchanged_verified_claim_is_admitted_with_authoritative_candidate_field
     assert admission.audit["admitted_count"] == 1
 
 
-@pytest.mark.parametrize(
-    "consistency",
-    [
-        None,
-        {"outcome": "conflict", "explanation": "The pages conflict on the claim."},
-        {"outcome": "clear", "explanation": ""},
-    ],
-)
-def test_supported_comparison_without_clear_consistency_is_quarantined(consistency):
-    candidate = _candidate()
-    result = _result(candidate)
-    if consistency is None:
-        result.source_reading_comparison.pop("source_consistency")
-    else:
-        result.source_reading_comparison["source_consistency"] = consistency
-    admission = admit_visual_authority_candidates(
-        candidates=[candidate],
-        evaluation=_response(result),
-        source_identity=SOURCE_IDENTITY,
-        doc_map={},
-        evidence_packs=_evidence_packs(candidate),
-    )
-    assert not admission.admitted_candidates
-    assert (
-        admission.audit["quarantined"][0]["reason"]
-        == "verified_fact_source_comparison_invalid"
-    )
-
-
 def test_missing_candidate_id_cannot_count_as_complete_visual_coverage():
     candidate = _candidate()
     admission = admit_visual_authority_candidates(

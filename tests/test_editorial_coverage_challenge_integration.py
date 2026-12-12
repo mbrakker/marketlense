@@ -134,7 +134,7 @@ def test_bound_refutation_skips_unnecessary_repair_and_keeps_original_review(
     }
 
 
-@pytest.mark.parametrize("invalid_first", [False, True, "provider"])
+@pytest.mark.parametrize("invalid_first", [False, True, "coverage", "provider"])
 def test_challenge_after_targeted_repair_preserves_both_reviews(
     tmp_path, invalid_first
 ):
@@ -176,6 +176,14 @@ def test_challenge_after_targeted_repair_preserves_both_reviews(
         if invalid_first == "provider" and len(requests) == 1:
             raise AppError(
                 code="budget_exhausted", message="budget exhausted", retryable=False
+            )
+        if invalid_first == "coverage" and len(requests) == 1:
+            raise StructuredOutputFailure(
+                code="artifact_structured_output_invalid",
+                message="other coverage remains incomplete",
+                artifact_family="verdicts",
+                response_text="{}",
+                error_class="artifact_final_insight_coverage_invalid",
             )
         if invalid_first is True and len(requests) == 1:
             raise StructuredOutputFailure(
