@@ -400,6 +400,12 @@ def _cover_text_may_be_interleaved(text: str, publisher_name: str) -> bool:
                 and re.match(r"^(?:19|20)\d{2}\b", lines[1])
                 and _looks_like_title(lines[2])
             )
+            or (
+                re.match(r"^(?:19|20)\d{2}\b", lines[1])
+                and not _TITLE_SIGNAL.search(lines[1])
+                and _TITLE_SIGNAL.search(lines[2])
+                and _looks_like_title(lines[2])
+            )
         )
     )
 

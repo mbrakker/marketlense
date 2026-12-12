@@ -350,6 +350,36 @@ def test_month_year_followed_by_split_year_title_requires_visual_identity():
     assert source_backed_title(resolved) == "2026 Global M&A Outlook"
 
 
+def test_fused_publisher_date_and_split_title_require_visual_identity():
+    cover = (
+        "Example Research. Make the Difference. March 2026\n"
+        "2026 Global \nM&A Outlook\nThe year of the carve-out"
+    )
+    args = {"pages": [(1, cover)], "publisher_name": "Example Research"}
+    initial = _resolve(**args)
+    assert "title_candidates_ambiguous" in initial.issues
+    assert source_backed_title(initial) == ""
+
+    resolved = _resolve(
+        **args, identity_resolver=lambda _: {"title": "2026 Global M&A Outlook"}
+    )
+    assert source_backed_title(resolved) == "2026 Global M&A Outlook"
+
+
+def test_complete_year_led_title_does_not_require_visual_identity():
+    resolution = _resolve(
+        pages=[
+            (
+                1,
+                "Example Research. March 2026\n2026 Global M&A Outlook\n"
+                "The year of the carve-out",
+            )
+        ],
+        publisher_name="Example Research",
+    )
+    assert source_backed_title(resolution) == "2026 Global M&A Outlook"
+
+
 def test_cover_subtitle_is_retained_when_it_completes_the_title():
     resolution = _resolve(
         file_name="state-of-commerce-2026.pdf",

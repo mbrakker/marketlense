@@ -5870,3 +5870,25 @@ measured. An exploratory Activate/Capgemini run on `fcd39588` was stopped after
 276 Luna calls (estimated $0.076817) when the metadata handover defect was
 confirmed. It produced no acceptance result or WordPress write; the user's ZIP
 was restored and verified byte-for-byte.
+
+**KPMG production extraction — `c2c8b6e7`:** The fresh run in
+`C:/v84/fr-iswy40p8` exposed a limit in the earlier cover fix: the production
+extractor joined the publisher line and month, so the cover was still resolved
+as `2026 Global`. Its ten model candidates led to seven visual admissions and
+three quarantines, compared with eight admissions from eight candidates in the
+previous run. The first attempt progressed past the earlier theme-coverage
+point, but then a provider connection error in cover generation caused an
+analysis retry. A separate visual request timed out after its configured 600
+seconds. Because the title was already known to be wrong, the diagnostic retry
+was stopped; no HTML acceptance result or WordPress write was produced. The
+isolated usage ledger recorded 165 Luna calls and estimated $0.319475; any
+provider charge for timed-out requests is unavailable. The unrelated ZIP was
+restored and verified.
+
+The exact retained production cover text now triggers the existing visual title
+resolver for a year-led fragment followed by a title-bearing continuation. A
+focused replay using that text and the original PDF resolved
+`2026 Global M&A Outlook` in one Luna call, estimated $0.000433. Complete and
+split title controls pass. This is a focused source-boundary result, not a new
+end-to-end acceptance or evidence that the larger discovery pool improves
+editorial quality.
