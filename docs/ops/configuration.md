@@ -113,11 +113,14 @@ registered production namespaces resolve to a deliberate low, medium, or high
 effort. Non-`none` effort suppresses sampling controls, and execution/cache
 identities, audit records, and usage metadata retain the effective effort.
 Verified-facts grounding uses the policy-only
-`report_vs/validate/grounding/verified` override with GPT-6 Astra high while
+`report_vs/validate/grounding/verified` override with GPT-6 Luna high while
 reusing the shared grounding prompt; normal grounding retains its own policy.
-The focused insight-analysis route also uses Astra high. These routes can cost
-materially more than the Luna defaults; the default `ingest.run_budget` spend
-limit is $20 per run and remains subject to configured budget enforcement.
+The focused insight-analysis route also uses Luna high. The default
+`ingest.run_budget` spend limit is $15 per run, shared across the configured
+batch rather than allocated per report. At the observed approximately $0.50
+per Capgemini report, this provides headroom for the default 20-report batch;
+other reports may cost more. The limit remains subject to configured budget
+enforcement and can be adjusted by operators for their workloads.
 Structured JSON calls propagate this configured limit when no explicit budget
 is supplied. Vector-store model requests still use their existing $6 fallback
 and do not accept an explicit structured-output run budget; verified grounding

@@ -336,16 +336,8 @@ def test_visual_claim_correction_has_budget_for_complete_structured_json() -> No
             require_registered_namespace=True,
         )
         assert decision.policy.reasoning_effort in {"low", "medium", "high"}
-        expected_model = (
-            "gpt-6-astra"
-            if namespace
-            in {
-                "report_vs/artifacts/insight_analysis",
-                "report_vs/validate/grounding/verified",
-            }
-            else "gpt-6-luna"
-        )
-        assert decision.policy.model == expected_model
+        assert decision.policy.model == "gpt-6-luna"
+        assert decision.policy.pricing_key == "gpt-6-luna"
         assert decision.policy.temperature is None
 
 
