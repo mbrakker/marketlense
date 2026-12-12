@@ -3540,7 +3540,7 @@ def _public_factual_items(
     source_pages: Sequence[PdfTextPage] = (),
     report_title: str,
     publisher: str,
-    report_time_period: str,
+    report_time_period: str = "",
     insights: Sequence[dict],
     summary: dict[str, Any],
     verified_facts: Mapping[str, Mapping[str, Any]] | None = None,

@@ -5637,3 +5637,23 @@ green; the retained release bundle is [artifact 13124703789](https://github.com/
 This confirms repository gates only. It does not add provider-backed report
 quality evidence, change the Step 2 **PARTIAL/NO-GO** verdict, or satisfy the
 missing Signal semantic-review transition.
+
+**Current verified-report evidence — Capgemini v76 (`a4203213`):** A fresh,
+Luna-only isolated execution completed automated first-pass readiness with 7 of
+8 visual candidates admitted, seven insights, no artifact repairs, two
+structured-output recoveries, 185 provider calls, 2,818,361 input and 387,809
+output tokens, estimated $0.481844 and 2,162.438 seconds. No publication write
+occurred. The generated date was grounded; the earlier incorrect `2026` data
+period was not displayed. This different generation does not establish that the
+previous error was corrected on identical input. Source inspection found the
+reviewed figures broadly supported, but the rendered core signal leads with a
+methodology sentence and the assistant adoption candidate was quarantined.
+Independent editorial acceptance and current-SHA cohort repeatability remain
+open; automated readiness is not the final acceptance verdict.
+
+Hosted CI run 48631764273 for `a4203213` exposed a legacy direct caller missing
+the new optional time-period argument and three test modules over the existing
+1,000-line ownership limit. The follow-up preserves the caller default and moves
+the new regressions to dedicated test files without changing the assertions;
+248 relevant tests passed locally. Full hosted gates must be rerun on the
+follow-up commit. Existing approval identities are unchanged.
