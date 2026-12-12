@@ -332,6 +332,24 @@ def test_cover_date_is_not_authoritative_and_requests_visual_identity():
     assert source_backed_title(resolved) == "ACTIVATE TECH & MEDIA OUTLOOK 2018"
 
 
+def test_month_year_followed_by_split_year_title_requires_visual_identity():
+    cover = "Example Research\nMarch 2026\n2026 Global\nM&A Outlook\n"
+    args = {"pages": [(1, cover)], "publisher_name": "Example Research"}
+    initial = _resolve(**args)
+    assert "title_candidates_ambiguous" in initial.issues
+    assert source_backed_title(initial) == ""
+
+    calls = []
+
+    def resolve_identity(evidence):
+        calls.append(evidence)
+        return {"title": "2026 Global M&A Outlook"}
+
+    resolved = _resolve(**args, identity_resolver=resolve_identity)
+    assert len(calls) == 1
+    assert source_backed_title(resolved) == "2026 Global M&A Outlook"
+
+
 def test_cover_subtitle_is_retained_when_it_completes_the_title():
     resolution = _resolve(
         file_name="state-of-commerce-2026.pdf",

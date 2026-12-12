@@ -5830,3 +5830,20 @@ rewritten. The `b470b103` hosted run failed its stale schema snapshot gate;
 the snapshot is regenerated with the contract changes. This work remains
 **PARTIAL** until focused regression, fresh cohort runs, independent source
 review and full hosted CI establish the required behavior.
+
+**KPMG focused rerun — `843092e8`:** The fresh run in
+`C:/v82/fr-grxfcs7d` failed closed before HTML after a targeted semantic
+coverage repair: the assessment still reported a material gap in the M&A
+pipeline finding, although all planned themes were projected as covered.
+The recorded diagnostics do not retain the exact disputed wording, so they do
+not establish whether the gap was genuine or an inconsistent semantic verdict.
+The run used 135 Luna calls, estimated $0.244523 and 1,192.219 seconds. No
+publication write occurred. Hosted CI for this revision passed all jobs.
+
+Separately, the original KPMG cover demonstrated that a month-and-year line
+followed by a split year-led title was incorrectly accepted as `2026 Global`.
+That structurally ambiguous layout now reaches the existing visual title
+resolver. A focused original-PDF replay resolved `2026 Global M&A Outlook`
+using one Luna call, estimated $0.000440; this is not an end-to-end result.
+The material coverage failure and the independent editorial and factual
+acceptance gaps above remain open.

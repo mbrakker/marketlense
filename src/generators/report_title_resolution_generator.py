@@ -379,7 +379,7 @@ def _cover_titles(lines: list[str], publisher_name: str) -> list[str]:
 
 
 def _cover_text_may_be_interleaved(text: str, publisher_name: str) -> bool:
-    """Route a discarded cover fragment and later lowercase edition to vision."""
+    """Route potentially split or interleaved cover titles to visual identity."""
     lines = [
         cleaned
         for line in text.splitlines()[:6]
@@ -395,6 +395,11 @@ def _cover_text_may_be_interleaved(text: str, publisher_name: str) -> bool:
         and (
             any(re.match(r"[a-z]", line) and _YEAR.search(line) for line in lines[2:])
             or (_edition(lines[1]) and is_generic_report_title(lines[2]))
+            or (
+                _MONTH_YEAR_ONLY.fullmatch(lines[0])
+                and re.match(r"^(?:19|20)\d{2}\b", lines[1])
+                and _looks_like_title(lines[2])
+            )
         )
     )
 
