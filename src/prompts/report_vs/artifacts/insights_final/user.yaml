@@ -63,6 +63,7 @@ text: |
   Reuse selected candidate IDs; keep IDs unique.
   {% if verified_mode|default(false) %}
   In verified mode, apply the completeness checklist above when writing `text`: carry the full source-backed proposition, preferably in one or two complete sentences and with more length only when needed for accuracy. Never shorten a proposition into a generic trend or topic-only statement.
+  {% if not semantic_theme_repair_scope_json|default("") %}Lead the first insight's text with its substantive finding, rather than a standalone methodology introduction. Include the population, period, and other scope in the lead whenever needed to interpret it, and preserve every material qualifier and limitation in the full insight.{% endif %}
   {% else %}
   For compact cards, aim for one complete, source-backed insight sentence at
   18 words or fewer only when all material scope fits. If the proposition needs

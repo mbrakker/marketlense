@@ -5657,3 +5657,15 @@ the new optional time-period argument and three test modules over the existing
 the new regressions to dedicated test files without changing the assertions;
 248 relevant tests passed locally. Full hosted gates must be rerun on the
 follow-up commit. Existing approval identities are unchanged.
+
+The retained v76 lead insight contained the substantive 74%/71% finding after
+standalone methodology sentences; rendering uses its first sentence for the
+core signal. The existing final-insights writer is now instructed to lead with
+the substantive finding while retaining material scope and qualifications.
+This changes no selection or factual validator. Its effectiveness and editorial
+quality require a fresh integrated run; the retained v76 output cannot prove it.
+The quarantined assistant-use candidate passed both initial visual assessments,
+then the independent comparison requested a revision; its response was not
+retained. The second correction inaccurately said the 54% satisfaction base
+was unspecified and was rejected. The precise first-comparison rationale is
+unavailable, so the first rejection cannot be classified as erroneous.

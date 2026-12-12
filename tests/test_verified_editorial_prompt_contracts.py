@@ -75,3 +75,11 @@ def test_grounding_distinguishes_self_authored_advice_from_source_attribution() 
     ).text
     assert "do not require the source to document MarketLense issuing it" in prompt
     assert "hidden empirical premises" in prompt
+
+
+def test_verified_full_prompt_leads_with_finding_without_losing_qualifiers() -> None:
+    prompt = _render_final_insight_user_prompt(
+        semantic_theme_repair_scope_json="",
+    ).lower()
+    assert "lead the first insight's text with its substantive finding" in prompt
+    assert "preserve every material qualifier" in prompt
