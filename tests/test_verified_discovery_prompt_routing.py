@@ -291,6 +291,7 @@ def test_candidate_prompt_defers_chart_relationships_only_in_provisional_mode():
         "evidence_json": "{}",
         "editorial_plan_json": "{}",
         "candidate_allowed_evidence_ids_json": "[]",
+        "candidate_pool_target": "10",
     }
 
     def render(prompt):
@@ -306,5 +307,6 @@ def test_candidate_prompt_defers_chart_relationships_only_in_provisional_mode():
     verified = render(verified_prompt)
     normal = render(normal_prompt)
     assert "provisional hypotheses" in verified
+    assert "up to 10 distinctive opportunities" in verified
     assert "Use numbers only when its" not in verified
     assert "Use numbers only when its" in normal

@@ -348,6 +348,7 @@ fixtures:
       evidence_json: *evidence_json
       editorial_plan_json: *editorial_plan_json
       candidate_allowed_evidence_ids_json: '["finding-1", "quote_001"]'
+      candidate_pool_target: "10"
   - namespace: "report_vs/artifacts/insight_analysis"
     family: "publishing"
     model: "openai/gpt-5-mini"

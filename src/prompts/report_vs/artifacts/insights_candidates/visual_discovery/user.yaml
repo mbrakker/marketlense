@@ -20,7 +20,7 @@ text: |
 
   Candidate schema: {{ insights_candidates_schema }}
 
-  Return {"insights_candidates": [...]} with 6–8 distinctive opportunities
+  Return {"insights_candidates": [...]} with up to {{ candidate_pool_target }} distinctive opportunities
   when available. Copy one primary allowed evidence_id exactly, use stable
   candidate IDs, and retain physical pages. Use additional evidence_ids only
   for genuinely linked material propositions. Prefer decision-relevant body

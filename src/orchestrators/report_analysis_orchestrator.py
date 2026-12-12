@@ -1432,10 +1432,13 @@ def run_report_analysis(
             verified_authority_context=verified_authority_context,
             expected_generation=parent_generation,
         )
+        if payload_identity_overrides:
+            # Do not mutate the completed selection snapshot, but propagate
+            # promoted identity corrections to every downstream consumer.
+            data = deepcopy(data)
         for field_name, value in payload_identity_overrides.items():
-            # Canonical source-identity corrections survive promotion with the
-            # validated candidate; the final public payload must carry them.
             setattr(base_payload, field_name, str(value))
+            setattr(data, field_name, str(value))
         mode_evidence_paths.update(regeneration_paths)
         if validation_report.source_path:
             mode_evidence_paths["validation"] = validation_report.source_path

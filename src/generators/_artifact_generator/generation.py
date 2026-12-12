@@ -2942,6 +2942,11 @@ def generate_artifacts(
                 "candidate_allowed_evidence_ids_json": (
                     candidate_allowed_evidence_ids_json
                 ),
+                **(
+                    {"candidate_pool_target": str(candidate_pool_target)}
+                    if provisional_mode
+                    else {}
+                ),
                 "_candidate_evidence_sufficient": str(
                     candidate_evidence_sufficient
                 ).lower(),

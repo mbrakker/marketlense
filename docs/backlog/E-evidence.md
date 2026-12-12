@@ -5847,3 +5847,26 @@ resolver. A focused original-PDF replay resolved `2026 Global M&A Outlook`
 using one Luna call, estimated $0.000440; this is not an end-to-end result.
 The material coverage failure and the independent editorial and factual
 acceptance gaps above remain open.
+
+**Validated metadata handover:** In the retained Reuters run, grounding rejected
+`Data period: 2026` and the promoted analysis snapshot correctly removed it,
+but the final HTML still displayed it. The analysis orchestrator applied the
+promoted override only to its normalized payload while downstream rendering,
+metadata persistence and restart consumers could read the older selection
+payload. The handover now copies successfully promoted identity overrides into
+the downstream payload without mutating the completed selection; rejected
+repairs remain unchanged. Focused orchestration and render tests cover both
+promotion and rollback, including a stale database period. Fresh provider-backed
+verification remains necessary; existing approvals were not rewritten.
+
+The retained Adjust candidate audit also recorded ten available opportunities
+and a target of ten, while verified discovery requested six to eight and its
+provisional path did not supplement the eight returned candidates. A source
+theme concerning AI maturity remained unresolved. Verified discovery now
+receives the existing candidate-pool target and may propose up to that many
+distinct evidence-bound opportunities without padding. A larger pool is not
+proof of better selection; provider-backed coverage and quality remain to be
+measured. An exploratory Activate/Capgemini run on `fcd39588` was stopped after
+276 Luna calls (estimated $0.076817) when the metadata handover defect was
+confirmed. It produced no acceptance result or WordPress write; the user's ZIP
+was restored and verified byte-for-byte.

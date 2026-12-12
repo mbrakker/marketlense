@@ -534,11 +534,13 @@ def test_provisional_candidates_are_available_to_model_without_fidelity_promotio
     assert evidence["evidence_fidelity"]["results"] == []
 
 
+@pytest.mark.parametrize("count", [5, 10])
 def test_generation_passes_model_selected_provisional_candidates_to_visual_admission(
     tmp_path,
+    count,
 ):
-    candidates = [_insight(f"f{i}", score=1 - i / 100) for i in range(1, 6)]
-    evidence = _generation_evidence(5)
+    candidates = [_insight(f"f{i}", score=1 - i / 100) for i in range(1, count + 1)]
+    evidence = _generation_evidence(count)
     findings = evidence["findings"]["findings"]
     provisional = {
         "schema_version": "1.0",
@@ -560,10 +562,20 @@ def test_generation_passes_model_selected_provisional_candidates_to_visual_admis
     class RecordingPrompts(ArtifactPrompts):
         def __init__(self):
             self.namespaces = []
+            self.discovery_targets = []
 
         def load_prompt_set(self, request, ctx):
             self.namespaces.append(request.namespace)
             return super().load_prompt_set(request, ctx)
+
+        def render_prompt(self, request, ctx):
+            if request.template.path == (
+                "report_vs/artifacts/insights_candidates/visual_discovery/user"
+            ):
+                self.discovery_targets.append(
+                    request.variables.get("candidate_pool_target")
+                )
+            return super().render_prompt(request, ctx)
 
     prompts = RecordingPrompts()
 
@@ -575,7 +587,7 @@ def test_generation_passes_model_selected_provisional_candidates_to_visual_admis
         generate_artifacts(
             report_id="provisional",
             report_name="report",
-            doc_map=_doc_map(5),
+            doc_map=_doc_map(count),
             evidence_packs=evidence,
             settings=artifact_settings(tmp_path),
             ctx=artifact_ctx(),
@@ -585,10 +597,13 @@ def test_generation_passes_model_selected_provisional_candidates_to_visual_admis
             visual_authority_admitter=admit,
             provisional_evidence=provisional,
         )
-    assert {item["evidence_id"] for item in selected} == {f"f{i}" for i in range(1, 6)}
+    assert {item["evidence_id"] for item in selected} == {
+        f"f{i}" for i in range(1, count + 1)
+    }
     assert (
         "report_vs/artifacts/insights_candidates/visual_discovery" in prompts.namespaces
     )
+    assert prompts.discovery_targets == ["10"]
     assert evidence["findings"]["findings"] == []
 
 
