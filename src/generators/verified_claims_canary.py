@@ -129,9 +129,10 @@ def build_visual_authority_admitter(
     )
     navigation_map = deepcopy(dict(doc_map))
     selected_context_section_ids: tuple[str, ...] | None = None
+    selected_candidate_sections: dict[str, tuple[str, ...]] = {}
 
     def admit(candidates: Sequence[Mapping[str, Any]]) -> VisualAuthorityAdmission:
-        nonlocal selected_context_section_ids
+        nonlocal selected_context_section_ids, selected_candidate_sections
         evaluation_candidates = [
             deepcopy(dict(candidate))
             for candidate in candidates
@@ -338,9 +339,32 @@ def build_visual_authority_admitter(
                 client = (
                     config.dependencies or VerifiedClaimsVisualDependencies.default()
                 )
-                selected_context_section_ids = select_scope_sections(
-                    sections, settings, ctx, openai_client=client, run_budget=run_budget
-                ).section_ids
+                candidate_id_counts: dict[str, int] = {}
+                for candidate in evaluation_candidates:
+                    candidate_id = _candidate_id(candidate)
+                    candidate_id_counts[candidate_id] = (
+                        candidate_id_counts.get(candidate_id, 0) + 1
+                    )
+                navigation_candidates = [
+                    {"id": candidate_id, "text": candidate_text}
+                    for candidate in evaluation_candidates
+                    if (candidate_id := _candidate_id(candidate))
+                    and candidate_id_counts[candidate_id] == 1
+                    and (
+                        candidate_text := _field_text(candidate, "text")
+                        or _field_text(candidate, "claim")
+                    )
+                ]
+                selection = select_scope_sections(
+                    sections,
+                    settings,
+                    ctx,
+                    openai_client=client,
+                    run_budget=run_budget,
+                    candidate_claims=navigation_candidates,
+                )
+                selected_context_section_ids = selection.section_ids
+                selected_candidate_sections = selection.candidate_sections
             context_section_ids = selected_context_section_ids
         request, _audit = build_verified_claims_shadow_request(
             source_identity=source_identity,
@@ -354,6 +378,7 @@ def build_visual_authority_admitter(
             recovery_enabled=config.recovery_enabled,
             recovery_limit=config.recovery_limit,
             context_section_ids=context_section_ids,
+            related_section_ids_by_candidate=selected_candidate_sections,
         )
         request = replace(
             request,

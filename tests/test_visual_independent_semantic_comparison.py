@@ -47,6 +47,7 @@ def _run(
     comparison_outcomes=None,
     assessment_pages=None,
     blind_pages=None,
+    consistency=None,
 ):
     candidate = _claim("candidate", ORIGINAL)
     if pages is not None:
@@ -179,10 +180,11 @@ def _run(
         if comparison_outcomes is not None:
             index = sum(1 for kind, _ in calls if kind == "text") - 1
             outcome = comparison_outcomes[min(index, len(comparison_outcomes) - 1)]
+            payload = _verdict(outcome, pages=blind_pages, digest=sha256_json(reading))
+            if consistency is not None:
+                payload["source_consistency"] = consistency
             return SimpleNamespace(
-                parsed_json=_verdict(
-                    outcome, pages=blind_pages, digest=sha256_json(reading)
-                ),
+                parsed_json=payload,
                 request_id="comparison-id",
                 model=model_request.model,
             )
@@ -397,6 +399,10 @@ def _verdict(outcome, *, pages=None, digest=None):
         "supporting_physical_pages": [5] if pages is None else pages,
         "source_reading_digest": digest,
         "explanation": "The independent text comparison assessed the relationship.",
+        "source_consistency": {
+            "outcome": "clear",
+            "explanation": "The relevant source pages agree on this claim.",
+        },
     }
 
 
@@ -405,6 +411,41 @@ def _assert_not_verified(result):
         "verified",
         "verified_after_retry",
     }
+
+
+def test_supported_comparison_cannot_ignore_material_source_conflict(tmp_path):
+    result, _, _ = _run(
+        tmp_path,
+        INTERPRETATION,
+        None,
+        comparison_outcomes=["supported"],
+        consistency={
+            "outcome": "conflict",
+            "explanation": "Pages disagree on the reported direction.",
+        },
+    )
+    _assert_not_verified(result)
+
+
+@pytest.mark.parametrize(
+    "consistency",
+    [
+        {},
+        {"outcome": "clear", "explanation": "  "},
+        {"outcome": "uncertain", "explanation": "The pages cannot be reconciled."},
+    ],
+)
+def test_supported_comparison_requires_complete_clear_consistency(
+    tmp_path, consistency
+):
+    result, _, _ = _run(
+        tmp_path,
+        INTERPRETATION,
+        None,
+        comparison_outcomes=["supported"],
+        consistency=consistency,
+    )
+    _assert_not_verified(result)
 
 
 def test_comparison_is_separate_text_only_and_receives_exact_verified_inputs(tmp_path):

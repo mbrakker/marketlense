@@ -222,6 +222,10 @@ def _evaluate(tmp_path, assessment, verifier_assessment=MISSING):
                 "outcome": "supported",
                 "supporting_physical_pages": [5],
                 "source_reading_digest": sha256_json(reading),
+                "source_consistency": {
+                    "outcome": "clear",
+                    "explanation": "The source pages agree on this claim.",
+                },
                 "explanation": (
                     "The source reading supports the claim and proposed fact."
                 ),
@@ -457,3 +461,21 @@ def test_visual_verifier_assesses_population_wording_materiality():
     assert (
         "qualify an unspecified base when it materially affects interpretation" in text
     )
+
+
+def test_visual_prompts_preserve_unresolved_source_disagreements():
+    ctx = RunContext(schema_version="1.0", run_id="r", task_id="t", span_id="s")
+    for namespace in (
+        CORRECTION,
+        VERIFICATION,
+        "report_vs/validate/visual_source_comparison",
+    ):
+        prompt = load_prompt_set(
+            PromptLoadRequest(
+                schema_version="1.0", namespace=namespace, force_reload=True
+            ),
+            ctx,
+        )
+        text = " ".join(prompt.system.text.lower().split())
+        assert "material source disagreement" in text
+        assert "do not silently choose" in text

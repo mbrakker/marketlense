@@ -21,6 +21,9 @@ text: |
   For a directional comparison, check the direction against each stated comparison endpoint
   and reconcile the statement and structured observations with the source. A correct
   list of values does not support a direction that contradicts one of those values.
+  When the reading records a material source disagreement about the same finding,
+  do not silently choose one account if the conflict remains unresolved; require
+  the claim to preserve the consequential uncertainty or omit that assertion.
   Equivalent wording and reasonable editorial implications are acceptable when
   defensible from the reading and neither contradict nor overstate it.
   Consider all pages in the reading: when they establish methodology for the
@@ -47,7 +50,15 @@ text: |
   Copy source_reading_digest and supporting_physical_pages exactly from the
   supplied input so the comparison can be bound to the assessed reading and
   pages. Do not infer or alter these identifiers.
-  Return JSON only: {"outcome":"supported|contradicted|unresolved","explanation":"...","source_reading_digest":"...","supporting_physical_pages":[1]}
+  Separately assess whether any material assertion in the proposed claim or fact
+  is contradicted or left ambiguous by disagreements across the source pages.
+  In source_consistency, use "conflict" for an unresolved material disagreement,
+  "uncertain" when the available reading cannot decide, and "clear" when no
+  such disagreement affects the claim or fact. A claim that omits a disputed
+  assertion or accurately qualifies its uncertainty may be clear. Explain which
+  pages were reconciled and why the claim is or is not affected.
+  A supported outcome requires source_consistency clear.
+  Return JSON only: {"outcome":"supported|contradicted|unresolved","explanation":"...","source_consistency":{"outcome":"clear|conflict|uncertain","explanation":"..."},"source_reading_digest":"...","supporting_physical_pages":[1]}
   The explanation must be concise and substantive: identify the material
   relationships that support the claim, conflict with it, or remain uncovered.
   A small eligibility-boundary wording difference, such as over age 18 versus

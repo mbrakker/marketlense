@@ -5744,3 +5744,27 @@ The production configuration intentionally routes the two affected tasks and
 their recovery to Luna at high reasoning. Tests must assert the new route
 without dropping recovery, reasoning or pricing checks. Overall cross-report
 acceptance remains **PARTIAL**.
+
+**Related-source retrieval and comparison follow-up:** The previous independent
+review's description of pages 5 and 36 as a definite contradiction was too
+strong: page 5's wording does not explicitly identify whether the 52% is trust
+or distrust, while page 36 explicitly says distrust. The detailed page can be
+read as clarifying the summary, but the ambiguity still requires disclosure or
+an independently defensible interpretation; automated readiness alone is not
+an independent acceptance. A retained-input investigation found that page 36
+was not supplied to the original visual admission because page 5 already looked
+sufficient. Candidate-specific DocMap navigation now proposes one related page
+for visual inspection, without treating navigation or text matching as factual
+authority. A structured consistency field also prevents a comparison labelled
+supported from accepting its own explicit unresolved material conflict.
+
+Real Luna-only probes selected page 36. Two integrated replays respectively
+verified the detailed 52% direction and returned unresolved; a fixed-source
+comparison likewise varied on that direction. A scoped 66% awareness control
+was supported. This demonstrates retrieval and fail-closed contract behavior,
+not consistent semantic resolution or improved end-to-end acceptance. The
+latest diagnostic, reading and fixed-comparison ledgers together recorded 19
+calls costing $0.028544; the navigation integration ledger contains 14 calls
+costing $0.022558 across its executions. Further independently reviewed cohort
+outputs are required, including evaluation of whether the additional context
+causes avoidable coverage loss. Existing approvals are unchanged.

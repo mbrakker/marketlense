@@ -195,3 +195,100 @@ def test_related_adjacent_chart_is_provisional_even_when_source_page_is_relevant
         assert [
             row["physical_page"] for row in discovery_request.recovery_candidates["c"]
         ] == [2]
+
+
+def test_related_nonadjacent_page_is_provisional_even_when_bound_page_is_relevant(
+    tmp_path,
+):
+    pdf_path = tmp_path / "report.pdf"
+    document = fitz.open()
+    document.new_page().insert_textbox(
+        fitz.Rect(72, 72, 520, 200),
+        "The survey says consumers reported 71% concern about data use and "
+        "52% trust in synthetic influencers in a study of consumer attitudes.",
+    )
+    document.new_page().insert_text((72, 72), "Unrelated navigation page.")
+    document.new_page().insert_textbox(
+        fitz.Rect(72, 72, 520, 280),
+        "The detailed survey of consumer attitudes reports 71% concern about "
+        "data use and 52% distrust of synthetic influencers. This detailed "
+        "finding discusses consumer responses and related advertising decisions "
+        "across the survey and identifies the relevant respondent groups and "
+        "methodology so readers can understand the reported results.",
+    )
+    document.save(pdf_path)
+    document.close()
+    digest = hashlib.sha256(pdf_path.read_bytes()).hexdigest()
+    claim = {
+        "id": "c",
+        "text": (
+            "Consumers reported 71% concern about data use and 52% trust "
+            "in synthetic influencers."
+        ),
+        "evidence_id": "f",
+        "pages": [1],
+        "_visual_replacement_policy": "strict_original_direction",
+    }
+    request, _ = build_verified_claims_shadow_request(
+        source_identity=f"source:report|pdf-sha256:{digest}",
+        pdf_path=str(pdf_path),
+        output_dir=str(tmp_path),
+        report_name="report",
+        evidence_packs={
+            "doc_map": {"sections": [{"id": "body", "pages": [2, 3]}]},
+            "findings": {"findings": []},
+        },
+        shortlisted_insights=[claim],
+        ctx=RunContext(schema_version="1.0", run_id="r", task_id="t", span_id="s"),
+        recovery_enabled=True,
+        related_section_ids_by_candidate={"c": ["body"]},
+    )
+    assert request.claims == [claim]
+    assert [row["physical_page"] for row in request.recovery_candidates["c"]] == [3]
+    assert request.recovery_candidates["c"][0]["kind"] == "context"
+    assert (
+        request.recovery_candidates["c"][0]["source_identity"]
+        == request.source_identity
+    )
+    without_navigation, _ = build_verified_claims_shadow_request(
+        source_identity=request.source_identity,
+        pdf_path=str(pdf_path),
+        output_dir=str(tmp_path),
+        report_name="report",
+        evidence_packs={"doc_map": {"sections": []}, "findings": {"findings": []}},
+        shortlisted_insights=[claim],
+        ctx=RunContext(schema_version="1.0", run_id="r", task_id="t", span_id="s"),
+        recovery_enabled=True,
+    )
+    assert without_navigation.recovery_candidates == {}
+
+
+def test_related_section_range_does_not_expand_from_unrelated_printed_label():
+    from src.generators.verified_claims_recovery import recovery_candidates_for_claim
+
+    subject = (
+        "Consumers report 71% concern about data use and 52% trust in influencers. "
+    )
+    context = {
+        "available": True,
+        "source_identity": "source:report|pdf-sha256:" + "a" * 64,
+        "doc_map": {"sections": [{"id": "body", "pages": [2, 4]}]},
+        "findings": {"findings": []},
+        "pages": [
+            {"page_number": 1, "text": "2\n" + subject * 8},
+            {"page_number": 2, "text": "2\nSection opening."},
+            {"page_number": 3, "text": "3\n" + subject * 5},
+            {"page_number": 4, "text": "4\nSection ending."},
+            {"page_number": 5, "text": "5\n" + subject * 5},
+        ],
+    }
+    claim = {"id": "c", "text": subject, "evidence_id": "f", "pages": [5]}
+    related = recovery_candidates_for_claim(
+        context=context,
+        claim=claim,
+        limit=1,
+        related_context=True,
+        related_section_id="body",
+    )
+    assert [row["physical_page"] for row in related] == [3]
+    assert related[0]["kind"] == "context"

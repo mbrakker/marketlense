@@ -91,7 +91,7 @@ def test_canary_visually_inspects_model_selected_methodology_page(tmp_path):
     def text_client(request, ctx):
         if request.prompt_namespace == "report_vs/doc_map/scope_selector":
             locator_calls.append(request)
-            payload = {"section_ids": ["method"]}
+            payload = {"section_ids": ["method"], "candidate_sections": []}
             return OpenAIResponseResult(
                 schema_version="1.0", text=json.dumps(payload), parsed_json=payload
             )

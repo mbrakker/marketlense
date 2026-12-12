@@ -3,4 +3,12 @@ text: |
   to report-wide methodology or scope. Choose none if no section is promising.
   Copy IDs exactly. Return only JSON with a section_ids array.
   Sections: {{ sections_json }}
+  {% if candidates_json|default("") %}
+  For each candidate, select up to two existing sections likely to contain
+  substantive discussion of the same finding, not merely a related topic.
+  Return candidate_sections as an array of {"candidate_id": "...", "section_ids": ["..."]}.
+  Copy IDs exactly; omit a candidate when no section is promising. These are
+  navigation hints only and cannot establish or contradict a fact.
+  Candidates: {{ candidates_json }}
+  {% endif %}
 

@@ -357,7 +357,12 @@ def _related_chart_context(
 
 
 def recovery_candidates_for_claim(
-    *, context: Mapping[str, Any], claim: Mapping[str, Any], limit: int = 3
+    *,
+    context: Mapping[str, Any],
+    claim: Mapping[str, Any],
+    limit: int = 3,
+    related_context: bool = False,
+    related_section_id: str = "",
 ) -> list[dict[str, Any]]:
     """Return bounded provisional pages from retained packs and full PDF text."""
 
@@ -384,6 +389,11 @@ def recovery_candidates_for_claim(
             section_id = str(
                 raw_section.get("id") or raw_section.get("section_id") or ""
             )
+            if related_context:
+                if section_id == related_section_id:
+                    section = raw_section
+                    break
+                continue
             if section_id == evidence_id:
                 section = raw_section
                 break
@@ -396,6 +406,10 @@ def recovery_candidates_for_claim(
                     break
             if section is not None:
                 break
+    if related_context and (
+        not section or not source_pdf_sha256(str(context.get("source_identity") or ""))
+    ):
+        return []
 
     section_id = str(section.get("id") or "") if section else evidence_id
     section_title = str(section.get("title") or "") if section else ""
@@ -483,8 +497,10 @@ def recovery_candidates_for_claim(
                 inside_section,
             )
         )
-    if len(original_pages) > 1 and any(
-        not is_divider for _, _, is_divider, _ in original_quality
+    if (
+        not related_context
+        and len(original_pages) > 1
+        and any(not is_divider for _, _, is_divider, _ in original_quality)
     ):
         return []
     retained_is_insufficient = not any(
@@ -492,7 +508,7 @@ def recovery_candidates_for_claim(
         and (tokens >= 7 or (inside_section and tokens >= 5) or quantities >= 2)
         for tokens, quantities, is_divider, inside_section in original_quality
     )
-    if not retained_is_insufficient:
+    if not related_context and not retained_is_insufficient:
         return []
     recovery_reason = (
         "retained_page_is_section_divider"
@@ -512,6 +528,30 @@ def recovery_candidates_for_claim(
         and (next_section_start is None or page_number < next_section_start)
         and page_number not in original_pages
     }
+    references = sorted(
+        {
+            page
+            for page in (section or {}).get("pages", [])
+            if type(page) is int and page > 0
+        }
+    )
+    if related_context and len(references) > 1:
+        # Match both endpoints with a consistent pagination offset; a stray
+        # printed number on a contents page must not expand the section.
+        starts = _physical_pages_for_reference(references[0], pages)
+        ends = _physical_pages_for_reference(references[-1], pages)
+        ranges = [
+            (start, end)
+            for start in starts
+            for end in ends
+            if end - start == references[-1] - references[0]
+        ]
+        body_pages = {
+            page_number
+            for page_number in page_by_number
+            if any(start <= page_number <= end for start, end in ranges)
+            and page_number not in original_pages
+        }
 
     referenced_pages: set[int] = set()
     finding_by_page: dict[int, str] = {}
@@ -535,10 +575,16 @@ def recovery_candidates_for_claim(
         if not text or page_is_likely_divider(text, section_title):
             continue
         token_overlap, quantity_overlap = _page_similarity(text, source_texts)
+        # Reuse the related-chart locator threshold.  Context candidates are
+        # inspected visually and do not become evidence by matching text.
+        if related_context and (token_overlap < 4 or quantity_overlap < 2):
+            continue
         if token_overlap < 4 and quantity_overlap == 0:
             continue
         is_finding_page = page_number in referenced_pages
         is_body_page = page_number in body_pages
+        if related_context and not is_body_page:
+            continue
         if (
             not is_finding_page
             and not is_body_page
@@ -574,6 +620,16 @@ def recovery_candidates_for_claim(
             )
         )
     ranked.sort(key=lambda item: item[0])
+    if related_context:
+        return [
+            {
+                "physical_page": item[1]["physical_page"],
+                "source_identity": context["source_identity"],
+                "kind": "context",
+                "reason": "related_source_context",
+            }
+            for item in ranked[: min(limit, _MAX_RECOVERY_CANDIDATES)]
+        ]
     return [item[1] for item in ranked[: min(limit, _MAX_RECOVERY_CANDIDATES)]]
 
 
@@ -590,6 +646,7 @@ def build_verified_claims_shadow_request(
     recovery_enabled: bool = False,
     recovery_limit: int = 3,
     context_section_ids: Sequence[str] = (),
+    related_section_ids_by_candidate: Mapping[str, Sequence[str]] | None = None,
 ) -> tuple[VisualClaimEvaluationRequest, dict[str, Any]]:
     """Build an explicit shadow request without mutating report artifacts.
 
@@ -617,6 +674,19 @@ def build_verified_claims_shadow_request(
                 ).strip()
                 if candidate_id:
                     related = _related_chart_context(context=context, claim=claim)
+                    if not related:
+                        for section_id in (related_section_ids_by_candidate or {}).get(
+                            candidate_id, ()
+                        ):
+                            related = recovery_candidates_for_claim(
+                                context=context,
+                                claim=claim,
+                                limit=1,
+                                related_context=True,
+                                related_section_id=section_id,
+                            )
+                            if related:
+                                break
                     if related:
                         recovery_candidates.setdefault(candidate_id, []).extend(related)
                 if (

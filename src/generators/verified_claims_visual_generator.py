@@ -1394,10 +1394,25 @@ def _source_comparison_attempt(
     payload = _response_json(response)
     request_id, model = _response_metadata(response, model_request)
     outcome = payload.get("outcome") if isinstance(payload, Mapping) else None
+    consistency = (
+        payload.get("source_consistency") if isinstance(payload, Mapping) else None
+    )
+    consistency_outcome = (
+        consistency.get("outcome") if isinstance(consistency, Mapping) else None
+    )
+    consistency_explanation = (
+        consistency.get("explanation") if isinstance(consistency, Mapping) else None
+    )
     if isinstance(outcome, str) and outcome in {"contradicted", "unresolved"}:
         status = outcome
-    elif isinstance(payload, Mapping) and source_assessment_matches_binding(
-        payload, supporting_pages, reading_digest
+    elif outcome == "supported" and consistency_outcome in {"conflict", "uncertain"}:
+        status = "unresolved"
+    elif (
+        isinstance(payload, Mapping)
+        and source_assessment_matches_binding(payload, supporting_pages, reading_digest)
+        and consistency_outcome == "clear"
+        and isinstance(consistency_explanation, str)
+        and consistency_explanation.strip()
     ):
         status = "supported"
     else:

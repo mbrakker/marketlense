@@ -319,6 +319,10 @@ def _dependencies(responses, render_calls, requests):
             parsed_json={
                 "outcome": "supported",
                 "explanation": "The source reading supports the verified claim.",
+                "source_consistency": {
+                    "outcome": "clear",
+                    "explanation": "The source pages agree on this claim.",
+                },
                 "source_reading_digest": binding["source_reading_digest"],
                 "supporting_physical_pages": binding["supporting_physical_pages"],
             },

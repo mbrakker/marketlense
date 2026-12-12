@@ -13,6 +13,10 @@ class DocMapScopeSelection:
             )
         }
     )
+    candidate_sections: dict[str, tuple[str, ...]] = field(
+        default_factory=dict,
+        metadata={"doc": "Candidate IDs mapped to navigation-only DocMap section IDs."},
+    )
     schema_version: str = field(
         default="1.0", metadata={"doc": "Selection contract version."}
     )

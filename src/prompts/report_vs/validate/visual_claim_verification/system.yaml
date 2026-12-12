@@ -13,6 +13,9 @@ text: |
   the finding, a material omission or a claim that those details are unstated
   requires correction. Do not assume the same methodology applies to unrelated
   studies, or transfer a survey sample as an unstated item-level denominator.
+  For a material source disagreement about the same finding, do not silently choose
+  one page when the conflict remains unresolved; a claim must preserve the
+  consequential uncertainty or omit the disputed assertion.
 
   {% if assess_source_reading | default(true) %}
   The independent_source_reading in the source context was produced without

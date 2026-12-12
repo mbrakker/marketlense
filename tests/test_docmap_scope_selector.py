@@ -150,3 +150,52 @@ def test_rejects_malformed_or_ambiguous_raw_json(text):
     )
     with pytest.raises(AppError):
         run(Provider(result))
+
+
+def test_selector_binds_candidate_navigation_to_existing_ids():
+    sections = [
+        DocMapSection(id="method", title="Methodology", summary="", pages=[8]),
+        DocMapSection(id="ai", title="AI and consumer trust", summary="", pages=[3, 7]),
+    ]
+    provider = Provider(
+        response(
+            {
+                "section_ids": ["method"],
+                "candidate_sections": [{"candidate_id": "c1", "section_ids": ["ai"]}],
+            }
+        )
+    )
+    ctx = RunContext(schema_version="1.0", run_id="r", task_id="t", span_id="s")
+    result = select_scope_sections(
+        sections,
+        settings(),
+        ctx,
+        openai_client=provider,
+        candidate_claims=[{"id": "c1", "text": "Consumers' trust in AI"}],
+    )
+    assert result.section_ids == ("method",)
+    assert result.candidate_sections == {"c1": ("ai",)}
+    assert '"id": "c1"' in provider.requests[0].user_prompt
+
+
+def test_selector_rejects_candidate_navigation_with_unknown_identity():
+    sections = [DocMapSection(id="ai", title="AI", summary="", pages=[3])]
+    provider = Provider(
+        response(
+            {
+                "section_ids": [],
+                "candidate_sections": [
+                    {"candidate_id": "invented", "section_ids": ["ai"]}
+                ],
+            }
+        )
+    )
+    ctx = RunContext(schema_version="1.0", run_id="r", task_id="t", span_id="s")
+    with pytest.raises(AppError):
+        select_scope_sections(
+            sections,
+            settings(),
+            ctx,
+            openai_client=provider,
+            candidate_claims=[{"id": "c1", "text": "Consumer trust"}],
+        )
