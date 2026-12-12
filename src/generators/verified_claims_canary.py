@@ -17,6 +17,7 @@ from src.contracts.run_budget import RunBudget
 from src.contracts.verified_claims import (
     VisualClaimEvaluationResponse,
     source_assessment_matches_binding,
+    source_comparison_consistency_is_clear,
     source_reading_matches_binding,
     visual_fact_comparison_content,
 )
@@ -704,6 +705,7 @@ def _verified_fact_from_result(
         not source_assessment_matches_binding(
             source_comparison, supporting_pages, sha256_json(source_reading)
         )
+        or not source_comparison_consistency_is_clear(source_comparison)
         or source_comparison.get("claim_digest")
         != sha256_json(_result_field(result, "final_claim"))
         or source_comparison.get("fact_content_digest")

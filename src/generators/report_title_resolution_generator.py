@@ -70,6 +70,11 @@ _DATE_BYLINE = re.compile(
     r"november|december)\s+\d{1,2},?\s+)(?:19|20)\d{2}\b",
     re.IGNORECASE,
 )
+_MONTH_YEAR_ONLY = re.compile(
+    r"^(?:january|february|march|april|may|june|july|august|september|"
+    r"october|november|december)\s+(?:19|20)\d{2}$",
+    re.IGNORECASE,
+)
 _FILENAME_TRAILING_DATE_OR_LABEL = re.compile(
     r"(?:\s+(?:(?:19|20)\d{2}\s+\d{1,2}\s+\d{1,2}|"
     r"(?:january|february|march|april|may|june|july|august|september|"
@@ -100,7 +105,11 @@ _SOURCE_BACKED_TITLE_SOURCES = frozenset(
 
 def is_generic_report_title(value: object) -> bool:
     normalized = _normalized(value)
-    if not normalized or normalized in _GENERIC_TITLES:
+    if (
+        not normalized
+        or normalized in _GENERIC_TITLES
+        or _MONTH_YEAR_ONLY.fullmatch(normalized)
+    ):
         return True
     return bool(
         _IDENTIFIER_ONLY.fullmatch(normalized)
@@ -383,7 +392,10 @@ def _cover_text_may_be_interleaved(text: str, publisher_name: str) -> bool:
         and len(lines[0].split()) >= 2
         and not _looks_like_cover_title(lines[0])
         and _looks_like_cover_title(lines[1])
-        and any(re.match(r"[a-z]", line) and _YEAR.search(line) for line in lines[2:])
+        and (
+            any(re.match(r"[a-z]", line) and _YEAR.search(line) for line in lines[2:])
+            or (_edition(lines[1]) and is_generic_report_title(lines[2]))
+        )
     )
 
 

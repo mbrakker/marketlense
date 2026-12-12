@@ -13160,6 +13160,9 @@
               "type": "null"
             }
           ]
+        },
+        "usage_db_path": {
+          "type": "string"
         }
       },
       "required": [
@@ -20341,6 +20344,15 @@
     "src.contracts.docmap_scope_selection.DocMapScopeSelection": {
       "additionalProperties": false,
       "properties": {
+        "candidate_sections": {
+          "additionalProperties": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "type": "object"
+        },
         "schema_version": {
           "type": "string"
         },

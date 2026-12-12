@@ -4371,23 +4371,48 @@ def generate_artifacts(
                 or not original_error.context.get("material_gaps")
             ):
                 raise
-            response = coverage_gap_challenger(
-                EditorialCoverageChallengeRequest(
-                    schema_version="1.0",
-                    original_assessment=deepcopy(assessment),
-                    editorial_plan=deepcopy(editorial_plan),
-                    final_insights=deepcopy(insights_final),
-                    candidate_insights=deepcopy(insights_candidates),
-                    verified_facts=deepcopy(relevant_verified_facts),
-                    original_essential_obligations=deepcopy(
-                        original_essential_obligations
-                    ),
-                    require_original_obligation_assessment=require_original_obligation_assessment,
-                    ctx=child_context(
-                        ctx, task_id=f"{ctx.task_id}:{stage}:coverage_challenge"
-                    ),
+            try:
+                response = coverage_gap_challenger(
+                    EditorialCoverageChallengeRequest(
+                        schema_version="1.0",
+                        original_assessment=deepcopy(assessment),
+                        editorial_plan=deepcopy(editorial_plan),
+                        final_insights=deepcopy(insights_final),
+                        candidate_insights=deepcopy(insights_candidates),
+                        verified_facts=deepcopy(relevant_verified_facts),
+                        original_essential_obligations=deepcopy(
+                            original_essential_obligations
+                        ),
+                        require_original_obligation_assessment=require_original_obligation_assessment,
+                        ctx=child_context(
+                            ctx, task_id=f"{ctx.task_id}:{stage}:coverage_challenge"
+                        ),
+                    )
                 )
-            )
+            except StructuredOutputFailure as challenge_error:
+                if (
+                    challenge_error.code != "artifact_structured_output_invalid"
+                    or challenge_error.context.get("original_error_class")
+                    != "editorial_coverage_challenge_invalid"
+                ):
+                    raise
+                entry: Dict[str, Any] = {
+                    "schema_version": "1.0",
+                    "original_assessment_sha256": sha256_json(assessment),
+                    "effective_assessment_sha256": sha256_json(assessment),
+                    "challenge_response_sha256": "",
+                    "verdicts": [],
+                    "verdict_details": [],
+                    "request_id": "",
+                    "prompt_identity": {},
+                    "failure_code": "editorial_coverage_challenge_invalid",
+                }
+                coverage_challenge_history.append(entry)
+                coverage_challenge_audit = {
+                    **entry,
+                    "history": deepcopy(coverage_challenge_history),
+                }
+                return assessment
             if (
                 not isinstance(response, EditorialCoverageChallengeResponse)
                 or response.schema_version != "1.0"

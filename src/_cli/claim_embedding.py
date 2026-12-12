@@ -232,6 +232,9 @@ def embedding_queue_run(
     api_key = ""
     model_pricing: dict[str, Any] = {}
     state_db = ""
+    cost_ledger_path = "./out/cost-ledger.jsonl"
+    cost_daily_path = "./out/cost-daily.json"
+    usage_db_path = "./state/llm_usage.sqlite"
     if not dry_run:
         settings = load_settings(ConfigLoadRequest(schema_version="1.0", path=""), ctx)
         if not settings.openai_api_key:
@@ -241,6 +244,9 @@ def embedding_queue_run(
         api_key = settings.openai_api_key
         model_pricing = getattr(settings, "model_pricing", {})
         state_db = settings.state_db
+        cost_ledger_path = settings.cost_ledger_path
+        cost_daily_path = settings.cost_daily_path
+        usage_db_path = settings.usage_db_path
     response = run_claim_embedding_workflow(
         ClaimEmbeddingWorkflowRequest(
             schema_version=PROJECTION_SCHEMA_VERSION,
@@ -254,6 +260,9 @@ def embedding_queue_run(
             limit=max_rows,
             timeout_seconds=None,
             ctx=ctx,
+            cost_ledger_path=cost_ledger_path,
+            cost_daily_path=cost_daily_path,
+            usage_db_path=usage_db_path,
             model_pricing=model_pricing,
             max_reports=max_reports,
             max_estimated_tokens=max_estimated_tokens,

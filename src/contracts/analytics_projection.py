@@ -624,6 +624,10 @@ class ClaimEmbeddingWorkflowRequest:
         default="",
         metadata={"doc": "Optional canonical remediation-ledger state database."},
     )
+    usage_db_path: str = field(
+        default="./state/llm_usage.sqlite",
+        metadata={"doc": "Canonical SQLite usage ledger for provider calls."},
+    )
 
 
 @dataclass(frozen=True)

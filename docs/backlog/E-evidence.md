@@ -5768,3 +5768,52 @@ calls costing $0.028544; the navigation integration ledger contains 14 calls
 costing $0.022558 across its executions. Further independently reviewed cohort
 outputs are required, including evaluation of whether the additional context
 causes avoidable coverage loss. Existing approvals are unchanged.
+
+**Broader frozen-cohort investigation — `b470b103`:** Three fresh isolated
+executions are retained at `C:/v80/fr-fm283cw3`. KPMG failed before HTML when
+an independently challenged coverage assessment returned an invalid binding:
+132 Luna calls, estimated $0.208089, 1,032.859 seconds. The exact rejected
+response was not retained. Reuters and Adjust passed automated readiness after
+one repair each, but independent cover inspection found wrong public titles:
+Reuters displayed `JANUARY 2026` and Adjust displayed `2026 edition REPORT`.
+Their four and eight insight headings respectively contained 762–1,330 and
+362–737 characters. Thus neither automated pass establishes independent
+publication-quality acceptance. Reuters' reviewed source charts and the
+repaired Adjust CPI implication were source-consistent in the portions checked;
+the complete HTML remains incompletely audited. No WordPress write occurred.
+The earlier Capgemini HTML also retained `unannounced` in distribution copy
+where its source says `without clear notice`: grounding rejected that stronger
+wording in the summary but a separate semantic verdict accepted it in the
+distribution sentence. This is a confirmed inconsistency between semantic
+assessments, and remains open for retained-input investigation with controls.
+An existing source comparator accepted the unsupported sentence twice and a
+source-faithful control twice. A focused page-only comparison with an explicit
+counterexample instruction rejected the unsupported sentence twice and
+accepted the control twice; with the full retained fact and reading, the same
+instruction accepted it once and returned unresolved once, while both controls
+passed. Sixteen Luna calls across these probes cost an estimated $0.008419.
+The focused result is insufficient to change production validation or claim
+that the factual defect is resolved.
+
+The source-title resolver now excludes a standalone month-and-year as a title
+and routes an ambiguous sentence-case cover fragment followed by an edition and
+generic label to the existing visual identity resolver. On retained PDFs,
+Reuters resolves deterministically to its actual cover title; one Luna visual
+replay resolved Adjust correctly (one Luna call, estimated $0.000568). These
+focused results do not replace fresh
+end-to-end runs. The optional KPMG coverage challenge now preserves its
+original incomplete assessment when that specific structured binding fails;
+the existing repair and validation paths still decide the outcome. Visual
+admission rechecks the comparison's source-consistency field and invalidates
+the prior admission cache version.
+
+Reuters' isolated usage database recorded 217 Luna calls and estimated
+$0.617110; a separately attributed embedding call cost $0.000050. Its exported
+JSONL was overwritten with unrelated records because claim embedding forwarded
+the isolated export paths but defaulted to a different usage database. The
+workflow now propagates the configured usage-database path alongside both
+export paths. Existing historical approvals and unrelated state were not
+rewritten. The `b470b103` hosted run failed its stale schema snapshot gate;
+the snapshot is regenerated with the contract changes. This work remains
+**PARTIAL** until focused regression, fresh cohort runs, independent source
+review and full hosted CI establish the required behavior.

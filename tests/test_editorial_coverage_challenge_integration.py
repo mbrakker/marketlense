@@ -8,6 +8,8 @@ from src.generators._artifact_generator.generation import generate_artifacts
 from src.orchestrators._report_analysis_orchestrator.coverage_challenge import (
     challenge_editorial_coverage,
 )
+from src.utils.errors import AppError
+from src.utils.structured_output import StructuredOutputFailure
 from tests._test_artifact_generator._shared import (
     CapturingPromptClient,
     FakeAnalysisStore,
@@ -132,7 +134,10 @@ def test_bound_refutation_skips_unnecessary_repair_and_keeps_original_review(
     }
 
 
-def test_challenge_after_targeted_repair_preserves_both_reviews(tmp_path):
+@pytest.mark.parametrize("invalid_first", [False, True, "provider"])
+def test_challenge_after_targeted_repair_preserves_both_reviews(
+    tmp_path, invalid_first
+):
     candidates = [_insight(f"f{i}", score=1 - i / 100) for i in range(1, 6)]
     final = [
         {**deepcopy(item), "evidence_id": f"verified-fact:{item['id']}"}
@@ -168,6 +173,21 @@ def test_challenge_after_targeted_repair_preserves_both_reviews(tmp_path):
 
     def challenge(request):
         requests.append(request)
+        if invalid_first == "provider" and len(requests) == 1:
+            raise AppError(
+                code="budget_exhausted", message="budget exhausted", retryable=False
+            )
+        if invalid_first is True and len(requests) == 1:
+            raise StructuredOutputFailure(
+                code="artifact_structured_output_invalid",
+                message="invalid challenge",
+                artifact_family="verdicts",
+                response_text="{}",
+                error_class="deterministic_repair_invalid",
+                failure_context={
+                    "original_error_class": "editorial_coverage_challenge_invalid"
+                },
+            )
         verdict = {
             "gap_index": 0,
             "verdict": "confirmed",
@@ -186,21 +206,29 @@ def test_challenge_after_targeted_repair_preserves_both_reviews(tmp_path):
             schema_version="1.0", verdicts=[verdict], request_id=str(len(requests))
         )
 
-    result = generate_artifacts(
-        report_id="repair-challenge",
-        report_name="Repair challenge",
-        doc_map=_doc_map(5),
-        evidence_packs=_generation_evidence(5),
-        settings=_settings(tmp_path),
-        ctx=_ctx(),
-        openai_client=FakeOpenAI(responses),
-        prompt_client=CapturingPromptClient(),
-        analysis_store=FakeAnalysisStore(),
-        visual_authority_admitter=lambda shortlisted: _verified_admission(
-            shortlisted, digest="t" * 64
-        ),
-        coverage_gap_challenger=challenge,
-    )
+    def run():
+        return generate_artifacts(
+            report_id="repair-challenge",
+            report_name="Repair challenge",
+            doc_map=_doc_map(5),
+            evidence_packs=_generation_evidence(5),
+            settings=_settings(tmp_path),
+            ctx=_ctx(),
+            openai_client=FakeOpenAI(responses),
+            prompt_client=CapturingPromptClient(),
+            analysis_store=FakeAnalysisStore(),
+            visual_authority_admitter=lambda shortlisted: _verified_admission(
+                shortlisted, digest="t" * 64
+            ),
+            coverage_gap_challenger=challenge,
+        )
+
+    if invalid_first == "provider":
+        with pytest.raises(AppError) as error:
+            run()
+        assert error.value.code == "budget_exhausted"
+        return
+    result = run()
     assert len(requests) == 2
     assert requests[0].ctx.task_id != requests[1].ctx.task_id
     assert not requests[1].require_original_obligation_assessment
@@ -210,7 +238,7 @@ def test_challenge_after_targeted_repair_preserves_both_reviews(tmp_path):
     assert final_coverage["semantic_repair"]["status"] == "succeeded"
     assert [
         entry["verdicts"] for entry in final_coverage["coverage_challenge"]["history"]
-    ] == [["confirmed"], ["refuted"]]
+    ] == ([[], ["refuted"]] if invalid_first else [["confirmed"], ["refuted"]])
 
 
 @pytest.mark.parametrize("after_repair", [False, True])

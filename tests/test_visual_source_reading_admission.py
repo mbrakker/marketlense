@@ -53,6 +53,10 @@ def _admit(
                 "outcome": "supported",
                 "supporting_physical_pages": supporting_pages or [5],
                 "explanation": "The source reading covers the final claim.",
+                "source_consistency": {
+                    "outcome": "clear",
+                    "explanation": "The source pages agree on this claim.",
+                },
                 "source_reading_digest": sha256_json(source_reading),
                 "claim_digest": sha256_json(candidate["text"]),
                 "fact_content_digest": sha256_json(fact_content),

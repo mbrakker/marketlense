@@ -209,6 +209,7 @@ def _claim_embedding_handler(
             ctx=ctx,
             cost_ledger_path=app.cost_ledger_path,
             cost_daily_path=app.cost_daily_path,
+            usage_db_path=app.usage_db_path,
             model_pricing=getattr(app, "model_pricing", {}),
             max_reports=max_reports,
             max_estimated_tokens=max_estimated_tokens,

@@ -426,6 +426,7 @@ def _run_claim_embedding_workflow(
                     timeout_seconds=request.timeout_seconds,
                     cost_ledger_path=request.cost_ledger_path,
                     cost_daily_path=request.cost_daily_path,
+                    usage_db_path=request.usage_db_path,
                     model_pricing=request.model_pricing,
                     publisher_name=str(first_row.metadata.get("publisher") or ""),
                     report_id=str(first_row.report_id),

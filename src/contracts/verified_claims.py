@@ -7,7 +7,7 @@ from typing import Any, Dict, List, Mapping, Sequence
 
 VERIFIED_CLAIMS_VISUAL_SCHEMA_VERSION = "1.1"
 VERIFIED_FACT_SCHEMA_VERSION = "1.0"
-VISUAL_ADMISSION_POLICY_VERSION = "blind-visual-source-comparison-v16"
+VISUAL_ADMISSION_POLICY_VERSION = "blind-visual-source-comparison-v17"
 
 
 def source_reading_matches_binding(
@@ -78,6 +78,19 @@ def source_assessment_matches_binding(
                 or set(pages).issubset(supporting_pages)
             )
         )
+    )
+
+
+def source_comparison_consistency_is_clear(comparison: Mapping[str, Any]) -> bool:
+    """Require the independent comparison to resolve material source conflicts."""
+    consistency = comparison.get("source_consistency")
+    if not isinstance(consistency, Mapping):
+        return False
+    explanation = consistency.get("explanation")
+    return bool(
+        consistency.get("outcome") == "clear"
+        and isinstance(explanation, str)
+        and explanation.strip()
     )
 
 

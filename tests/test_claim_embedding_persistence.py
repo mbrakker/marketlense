@@ -8,11 +8,11 @@ from dataclasses import replace
 import pytest
 
 from src.contracts.analytics_projection import (
+    PROJECTION_SCHEMA_VERSION,
     AnalyticsProjectionUpsertRequest,
     ClaimEmbeddingPendingReadRequest,
     ClaimEmbeddingReadRequest,
     ClaimEmbeddingWorkflowRequest,
-    PROJECTION_SCHEMA_VERSION,
 )
 from src.contracts.openai import OpenAIEmbeddingResponse
 from src.contracts.run_context import RunContext
@@ -21,8 +21,8 @@ from src.orchestrators.claim_embedding_orchestrator import (
     run_claim_embedding_workflow,
 )
 from src.services.analytics_store_service import (
-    read_pending_claim_embedding_rows,
     read_claim_embeddings,
+    read_pending_claim_embedding_rows,
     upsert_projection,
 )
 from src.utils.errors import AppError
@@ -63,6 +63,42 @@ def _fetch_one(db_path: str, sql: str, params: tuple = ()) -> sqlite3.Row:
         row = conn.execute(sql, params).fetchone()
     assert row is not None
     return row
+
+
+def test_embedding_workflow_forwards_isolated_usage_database(
+    ingest_settings, run_context, tmp_path
+):
+    upsert_projection(
+        AnalyticsProjectionUpsertRequest(
+            schema_version=PROJECTION_SCHEMA_VERSION,
+            db_path=ingest_settings.reports_db,
+            batch=_batch(ingest_settings, run_context),
+        ),
+        run_context,
+    )
+    calls = []
+
+    def embed(request, ctx):
+        calls.append(request)
+        return OpenAIEmbeddingResponse(
+            schema_version="1.0",
+            embeddings=[[0.11] * request.dimensions for _ in request.inputs],
+            model=request.model,
+            dimensions=request.dimensions,
+            request_id="isolated",
+            input_tokens=1,
+            total_tokens=1,
+        )
+
+    usage_path = str(tmp_path / "isolated-usage.sqlite")
+    request = replace(
+        _workflow_request(ingest_settings.reports_db, run_context),
+        usage_db_path=usage_path,
+    )
+    run_claim_embedding_workflow(
+        request, dependencies=ClaimEmbeddingDependencies(create_embeddings=embed)
+    )
+    assert calls and calls[0].usage_db_path == usage_path
 
 
 def test_claim_embedding_workflow_persists_vectors_and_skips_unchanged_reruns(

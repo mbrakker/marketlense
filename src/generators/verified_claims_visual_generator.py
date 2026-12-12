@@ -26,6 +26,7 @@ from src.contracts.verified_claims import (
     VisualClaimEvaluationResult,
     VisualClaimVerificationAttempt,
     source_assessment_matches_binding,
+    source_comparison_consistency_is_clear,
     source_reading_matches_binding,
     visual_fact_comparison_content,
 )
@@ -1400,9 +1401,6 @@ def _source_comparison_attempt(
     consistency_outcome = (
         consistency.get("outcome") if isinstance(consistency, Mapping) else None
     )
-    consistency_explanation = (
-        consistency.get("explanation") if isinstance(consistency, Mapping) else None
-    )
     if isinstance(outcome, str) and outcome in {"contradicted", "unresolved"}:
         status = outcome
     elif outcome == "supported" and consistency_outcome in {"conflict", "uncertain"}:
@@ -1410,9 +1408,7 @@ def _source_comparison_attempt(
     elif (
         isinstance(payload, Mapping)
         and source_assessment_matches_binding(payload, supporting_pages, reading_digest)
-        and consistency_outcome == "clear"
-        and isinstance(consistency_explanation, str)
-        and consistency_explanation.strip()
+        and source_comparison_consistency_is_clear(payload)
     ):
         status = "supported"
     else:

@@ -35,6 +35,53 @@ def test_explicit_cover_title_beats_generic_powerpoint_metadata():
     assert resolution.explicit_source_title == "AdEx Benchmark 2025 Report"
 
 
+def test_standalone_month_year_is_not_the_cover_title():
+    resolution = _resolve(
+        file_name="Trends_and_Predictions_2026.pdf",
+        source_report_name="Trends and Predictions 2026",
+        publisher_name="Reuters Institute",
+        pages=[
+            (
+                1,
+                "DIGITAL NEWS PROJECT\nJANUARY 2026\nJournalism and Technology\n"
+                "Trends and Predictions 2026\nNic Newman\n",
+            )
+        ],
+    )
+    assert (
+        source_backed_title(resolution)
+        == "Journalism and Technology Trends and Predictions 2026"
+    )
+
+
+def test_month_year_with_actual_title_is_not_discarded():
+    resolution = _resolve(pages=[(1, "January 2026 Retail Outlook\n")])
+    assert source_backed_title(resolution) == "January 2026 Retail Outlook"
+
+
+def test_sentence_case_cover_title_precedes_edition_and_report_label():
+    kwargs = {
+        "file_name": "mobile-app-trends-2026.pdf",
+        "publisher_name": "Adjust",
+        "pages": [
+            (
+                1,
+                "Mobile app trends:\n2026 edition\nREPORT\n"
+                "A global benchmark of\napp performance\n",
+            )
+        ],
+    }
+    assert source_backed_title(_resolve(**kwargs)) == ""
+    resolution = _resolve(
+        **kwargs,
+        identity_resolver=lambda _: {
+            "title": "Mobile app trends: 2026 edition",
+            "confidence": "high",
+        },
+    )
+    assert source_backed_title(resolution) == "Mobile app trends: 2026 edition"
+
+
 def test_bain_sentence_case_cover_title_beats_filename_slug():
     resolution = _resolve(
         file_name="tech-tonic-shifts.pdf",
