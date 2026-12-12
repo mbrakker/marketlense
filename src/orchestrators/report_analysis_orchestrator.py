@@ -247,11 +247,16 @@ def _category_fit_repair_code(category_state: Any) -> str:
         return "category_fit_empty"
     if getattr(getattr(category_state, "category_assignment", None), "categories", ()):
         return ""
-    return (
-        "category_fit_contradiction"
-        if _category_fit_ambiguity_ids(category_state)
-        else ""
-    )
+    if _category_fit_ambiguity_ids(category_state):
+        return "category_fit_contradiction"
+    if any(
+        fit.decision != "reject"
+        or fit.semantic_rule_status != "rejected"
+        or not str(fit.why_not_fit or "").strip()
+        for fit in fits
+    ):
+        return "category_fit_incomplete"
+    return ""
 
 
 def _abstain_unresolved_category_fits(
@@ -860,10 +865,16 @@ def run_report_analysis(
         )
         category_repair_code = _category_fit_repair_code(context_category_state)
         if category_repair_code:
-            if category_repair_code == "category_fit_contradiction":
-                category_reclassification_candidates = (
-                    _category_fit_reclassification_candidates(context_category_state)
-                )
+            if category_repair_code in {
+                "category_fit_contradiction",
+                "category_fit_incomplete",
+            }:
+                if category_repair_code == "category_fit_contradiction":
+                    category_reclassification_candidates = (
+                        _category_fit_reclassification_candidates(
+                            context_category_state
+                        )
+                    )
                 category_repair_response = json.dumps(
                     _serialize_context_category_fit_payload(
                         context_category_state.fit_response
@@ -873,7 +884,7 @@ def run_report_analysis(
                 )
             raise AppError(
                 code=category_repair_code,
-                message="Category fit did not select one supported category",
+                message="Category fit did not resolve its category decision",
                 retryable=False,
                 context={
                     "category_ids": _category_fit_ambiguity_ids(context_category_state)
@@ -883,6 +894,7 @@ def run_report_analysis(
         if exc.code not in {
             "category_fit_empty",
             "category_fit_contradiction",
+            "category_fit_incomplete",
         }:
             raise
         logger.info(
@@ -948,7 +960,7 @@ def run_report_analysis(
             raise AppError(
                 code=category_repair_code,
                 message=(
-                    "Targeted category repair did not select one supported category"
+                    "Targeted category repair did not resolve its category decision"
                 ),
                 retryable=False,
                 context={

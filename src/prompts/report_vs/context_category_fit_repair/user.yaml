@@ -24,7 +24,12 @@ text: |
         "decision": "primary",
         "why_fit": "Short evidence-based sentence.",
         "why_not_fit": "Short caveat or rejection sentence.",
-        "evidence_sections": ["Section title"]
+        "evidence_sections": ["Section title"],
+        "semantic_rule_status": "supported",
+        "supported_topic_rule_ids": ["category_id:include:stable_rule_hash"],
+        "rejected_topic_rule_ids": [],
+        "rule_evidence_sections": ["Section title"],
+        "centrality_evidence_sections": ["Section title"]
       }
     ]
   }

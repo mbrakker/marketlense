@@ -11,3 +11,7 @@ text: |
   rejected_topic_rule_ids. Evidence-section and rule-evidence references must
   be labels from the supplied report context. Do not invent rule IDs or
   evidence sections.
+  Evaluate the applicable category rules and return their semantic statuses;
+  when rejecting every category, explain each rejection and use `rejected`
+  only when the report context supports that conclusion. Leave a genuinely
+  unresolved rule judgment `ambiguous` rather than inventing support.

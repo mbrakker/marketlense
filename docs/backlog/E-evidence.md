@@ -5892,3 +5892,30 @@ focused replay using that text and the original PDF resolved
 split title controls pass. This is a focused source-boundary result, not a new
 end-to-end acceptance or evidence that the larger discovery pool improves
 editorial quality.
+
+**KPMG fresh execution — `9f48c874`:** `C:/v85/fr-m9mgdfo4` produced HTML
+and passed factual/editorial validation, but failed publication readiness
+because no canonical category or accepted explicit abstention was retained.
+It used 161 Luna calls, estimated $0.336506, 1,210.703 seconds and no automatic
+repair. The production source checkpoint resolved the complete cover title.
+Five of six provisional candidates were visually admitted and one was
+quarantined. The five finding headings are 579–895 characters long, the core
+signal is repeated, and the article remains short of independent premium
+editorial acceptance. A partial source check confirmed the report-wide survey
+scope on physical page 4 and the 2025 momentum and 2026 expectations on pages
+5 and 7. Visual inspection also confirmed the corporate/PE mean-deal mapping
+on page 15 and the qualitative manufacturing and AI claims on pages 35 and
+39. The article omits the page 8 finding that 56% expected a higher 2026
+pipeline, limiting its quantitative depth; a complete material-claim audit
+remains outstanding. No WordPress write occurred.
+
+The category model rejected its five proposed categories with explanations but
+left every rule status `not_evaluated`. The orchestrator treated that as a
+completed empty selection; readiness correctly required a supported category
+or an explicitly evaluated abstention. Incomplete no-category decisions now
+enter the existing one-attempt category repair, whose prompt requests the same
+semantic rule fields as the initial fit. A still-incomplete result fails closed;
+an evaluated all-rejected result uses the existing audited abstention. A
+retained-context Luna replay made one call (12,393 input and 965 output tokens,
+estimated $0.001722) and returned five explained, evaluated rejections. This
+focused replay does not establish end-to-end readiness or editorial quality.
