@@ -242,7 +242,7 @@ def test_verified_grounding_recovery_uses_the_same_fact_checking_policy():
             vector_store_id=None,
             policy_namespace="report_vs/validate/grounding/verified",
         )
-        assert bundle.resolved_model == "gpt-6-astra"
+        assert bundle.resolved_model == "gpt-6-luna"
         assert bundle.effective_reasoning_effort == "high"
         assert bundle.namespace == (
             "report_vs/structured_output/repair"

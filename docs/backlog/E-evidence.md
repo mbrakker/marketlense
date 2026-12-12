@@ -5711,3 +5711,36 @@ untouched candidate was identical. Visual admission cache policy advances to v15
 Existing historical approvals are unchanged. The issue fixes have focused tests
 and provider-backed controls, but fresh integrated acceptance and same-SHA
 Activate/Capgemini runs remain open; the objective remains **PARTIAL**.
+
+**Same-revision Luna cross-report run — `fe47da4b`:** Fresh isolated Activate
+and Capgemini executions are retained under `C:/v79/fr-ds8s6449`. Activate
+failed readiness after one repair (593 calls, 3,390,944 input / 647,610 output
+tokens, $0.628765, 3,535.593 seconds). Initial issues included an incomplete
+report-wide period, an insufficiently supported cross-forecast relationship,
+and two weak or unsupported implications. The repair candidate fixed targeted
+items but was rolled back after revalidation newly flagged an unchanged summary
+sentence and an unchanged implication; other article context had changed, so
+those differences require investigation rather than automatic attribution to
+model variability. No Activate HTML was produced.
+
+Capgemini reached automated readiness after one repair (244 calls, 4,081,608
+input / 537,451 output tokens, $0.623724, 1,951.704 seconds); HTML is retained
+at `C:/v79/fr-ds8s6449/members/r1/ia-8m7109rq/output/final-web-version-report-consumer-trends-2026-pdf.html`.
+The first grounding pass correctly caught a stronger `unannounced` formulation
+and an omitted synthetic-influencer subject. An independent source check found a
+material unresolved conflict: physical page 5 says trust in synthetic influencers
+`remains low at 52%`, while physical page 36 says 52% do not trust them. The
+admitted fact cited pages 5 and 64, and the HTML repeats page 5's ambiguous
+statement without the conflicting detailed-page qualification. Automated
+readiness therefore does not establish independent factual acceptance. The HTML
+also repeats the lead finding on several surfaces; assess editorial quality and
+all remaining claims after resolving the source conflict. The prior 12%/7%
+delivery comparison was not present in the visible candidate roster, so this
+run does not exercise that exact fix. No WordPress publication occurred.
+
+Hosted CI for this commit passed both mutation partitions but failed three
+stale test expectations requiring Astra; release evidence consequently failed.
+The production configuration intentionally routes the two affected tasks and
+their recovery to Luna at high reasoning. Tests must assert the new route
+without dropping recovery, reasoning or pricing checks. Overall cross-report
+acceptance remains **PARTIAL**.

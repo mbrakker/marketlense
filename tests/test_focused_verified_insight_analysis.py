@@ -76,7 +76,7 @@ def test_focused_analysis_uses_the_evaluated_high_reasoning_policy():
         default_timeout_seconds=settings.openai_timeout_seconds,
         require_registered_namespace=True,
     )
-    assert decision.policy.model == "gpt-6-astra"
+    assert decision.policy.model == "gpt-6-luna"
     assert decision.policy.reasoning_effort == "high"
     assert decision.policy.max_output_tokens == 12000
 

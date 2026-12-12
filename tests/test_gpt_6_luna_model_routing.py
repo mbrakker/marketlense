@@ -44,24 +44,17 @@ def test_canonical_configuration_uses_only_approved_model_routes() -> None:
         config["llm_execution_policies"]["claim_embedding/generate"]["dimensions"]
         == 1024
     )
-    astra_routes = {
+    report_routes = {
         "report_vs/artifacts/insight_analysis",
         "report_vs/validate/grounding/verified",
     }
-    assert all(config["openai_models"][name] == "gpt-6-astra" for name in astra_routes)
+    assert all(config["openai_models"][name] == LUNA_MODEL for name in report_routes)
     for model_path, model in configured_models.items():
         if model_path == "workflow_control.concurrency.model":
             continue
-        if model_path in {
-            f"llm_execution_policies.{route}.model" for route in astra_routes
-        }:
-            assert model == "gpt-6-astra"
-        else:
-            assert model in {LUNA_MODEL, OPENROUTER_LUNA_MODEL, EMBEDDING_MODEL}
+        assert model in {LUNA_MODEL, OPENROUTER_LUNA_MODEL, EMBEDDING_MODEL}
     assert all(
-        policy["model"] == ("gpt-6-astra" if name in astra_routes else LUNA_MODEL)
-        and policy["pricing_key"]
-        == ("gpt-6-astra" if name in astra_routes else LUNA_MODEL)
+        policy["model"] == LUNA_MODEL and policy["pricing_key"] == LUNA_MODEL
         for name, policy in config["llm_execution_policies"].items()
         if name != "claim_embedding/generate"
     )
