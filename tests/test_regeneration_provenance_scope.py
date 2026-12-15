@@ -200,6 +200,97 @@ def test_explicit_family_repair_accepts_verified_changed_claim_rows():
     assert scope.status == "pass"
 
 
+def test_scoped_claim_split_preserves_unchanged_siblings_and_provenance():
+    first = "The first finding remains unchanged."
+    target = "The original combined finding needs correction."
+    sibling = "The final finding remains unchanged."
+    replacements = ["The corrected finding is specific.", "Its condition is retained."]
+    before = {
+        "summary": {"executive_summary": " ".join([first, target, sibling])},
+        "soft_copy_claim_provenance": {
+            "claims": [
+                _soft_copy_claim(family="summary", text=text)
+                for text in (first, target, sibling)
+            ]
+        },
+    }
+    after = deepcopy(before)
+    after["summary"]["executive_summary"] = " ".join([first, *replacements, sibling])
+    after["soft_copy_claim_provenance"]["claims"] = [
+        _soft_copy_claim(family="summary", text=text)
+        for text in (first, *replacements, sibling)
+    ]
+    plan = SimpleNamespace(
+        targets=[
+            SimpleNamespace(allowed_paths=["summary.executive_summary[claim_index=1]"])
+        ]
+    )
+    scope = _scope_validation_report(
+        before=before,
+        after=after,
+        plan=plan,
+        verified_derived_roots=frozenset({"soft_copy_claim_provenance"}),
+    )
+    assert scope.status == "pass"
+
+    tampered = deepcopy(after)
+    tampered["summary"]["executive_summary"] = " ".join(
+        [first, *replacements, "A changed sibling."]
+    )
+    tampered["soft_copy_claim_provenance"]["claims"][-1] = _soft_copy_claim(
+        family="summary", text="A changed sibling."
+    )
+    assert (
+        _scope_validation_report(
+            before=before,
+            after=tampered,
+            plan=plan,
+            verified_derived_roots=frozenset({"soft_copy_claim_provenance"}),
+        ).status
+        == "fail"
+    )
+
+    inserted = deepcopy(before)
+    inserted["summary"]["executive_summary"] = " ".join(
+        [first, "An unapproved insertion.", target, sibling]
+    )
+    inserted["soft_copy_claim_provenance"]["claims"].insert(
+        1, _soft_copy_claim(family="summary", text="An unapproved insertion.")
+    )
+    assert (
+        _scope_validation_report(
+            before=before,
+            after=inserted,
+            plan=plan,
+            verified_derived_roots=frozenset({"soft_copy_claim_provenance"}),
+        ).status
+        == "fail"
+    )
+
+    ambiguous = deepcopy(before)
+    ambiguous["summary"]["executive_summary"] = " ".join([first, target, first])
+    ambiguous["soft_copy_claim_provenance"]["claims"][-1] = _soft_copy_claim(
+        family="summary", text=first
+    )
+    ambiguous_after = deepcopy(ambiguous)
+    ambiguous_after["summary"]["executive_summary"] = " ".join(
+        [first, *replacements, first]
+    )
+    ambiguous_after["soft_copy_claim_provenance"]["claims"] = [
+        _soft_copy_claim(family="summary", text=text)
+        for text in (first, *replacements, first)
+    ]
+    assert (
+        _scope_validation_report(
+            before=ambiguous,
+            after=ambiguous_after,
+            plan=plan,
+            verified_derived_roots=frozenset({"soft_copy_claim_provenance"}),
+        ).status
+        == "fail"
+    )
+
+
 def test_summary_scope_uses_combined_canonical_sentence_grid():
     before = {
         "summary": {

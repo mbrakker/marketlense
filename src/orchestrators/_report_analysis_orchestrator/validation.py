@@ -2934,9 +2934,57 @@ def _bounded_payload_overrides(overrides: object) -> Dict[str, str]:
 def _scope_changed_paths(
     before: Dict[str, Any], after: Dict[str, Any], allowed_paths: set[str]
 ) -> set[str]:
-    """Align one explicitly scoped, unambiguous summary-map removal."""
+    """Align scoped claim replacements and unambiguous summary-map removals."""
 
     changed = _artifact_diff_paths(before, after)
+    for field in _SOFT_COPY_DIFF_PATHS:
+        prefix = f"{field}[claim_index="
+        if not any(path.startswith(prefix) for path in allowed_paths):
+            continue
+        if not any(path.startswith(prefix) for path in changed):
+            continue
+        family, _, key = field.partition(".")
+        values = []
+        try:
+            for artifacts in (before, after):
+                value = artifacts.get(family)
+                if key:
+                    value = value.get(key) if isinstance(value, dict) else ""
+                text = value if isinstance(value, str) else ""
+                provenance = artifacts.get("soft_copy_claim_provenance")
+                if provenance is None:
+                    values.append(soft_copy_material_sentences(text))
+                else:
+                    claims = soft_copy_claim_provenance_from_payload(provenance)
+                    values.append(
+                        resolve_soft_copy_public_text_partition(
+                            text=text,
+                            retained_claims=[
+                                claim
+                                for claim in claims
+                                if claim.artifact_family == family
+                            ],
+                        )
+                    )
+        except AppError:
+            changed = {path for path in changed if not path.startswith(prefix)}
+            changed.add(field)
+            continue
+        changed = {path for path in changed if not path.startswith(prefix)}
+        if any(len(set(sentences)) != len(sentences) for sentences in values):
+            changed.add(field)
+            continue
+        for operation, old_start, old_end, _new_start, _new_end in SequenceMatcher(
+            a=values[0], b=values[1], autojunk=False
+        ).get_opcodes():
+            if operation == "equal":
+                continue
+            if operation == "insert":
+                changed.add(field)
+            else:
+                changed.update(
+                    f"{prefix}{index}]" for index in range(old_start, old_end)
+                )
     before_summary = before.get("summary")
     after_summary = after.get("summary")
     if not isinstance(before_summary, dict) or not isinstance(after_summary, dict):
@@ -3650,11 +3698,14 @@ def _scoped_soft_copy_provenance_paths(
             if family == "summary":
                 summary_changed = True
             indices = (range(old_start, old_end), range(new_start, new_end))
-            paths = {f"{field}[claim_index={i}]" for group in indices for i in group}
-            if not paths or not (
+            paths = {f"{field}[claim_index={i}]" for i in indices[0]}
+            if not (
                 field in allowed_paths
                 or family in declared_family_roots
-                or all(_path_is_declared(path, allowed_paths) for path in paths)
+                or (
+                    paths
+                    and all(_path_is_declared(path, allowed_paths) for path in paths)
+                )
             ):
                 if family == "summary":
                     summary_changes_scoped = False
