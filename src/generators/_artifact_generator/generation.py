@@ -222,6 +222,21 @@ def _classify_verified_semantic_recovery(
     return "fail_closed"
 
 
+def _validate_verified_optional_soft_copy(payload: Dict[str, Any], family: str) -> None:
+    """Apply the final verified-copy coverage contract during bounded recovery."""
+    if not soft_copy_claim_bindings_match_public_text_grid(
+        artifact_family=family,
+        public_output=payload.get(family),
+        claim_bindings=payload.get("claim_provenance"),
+    ):
+        raise AppError(
+            code="soft_copy_claim_provenance_coverage_invalid",
+            message="Soft-copy claim provenance must cover the public prose",
+            retryable=False,
+            context={"artifact_family": family},
+        )
+
+
 def _verified_limitation_evidence_ids(
     verified_facts: Sequence[Dict[str, Any]],
 ) -> list[str]:
@@ -2185,6 +2200,8 @@ def generate_artifacts(
 
             def payload_validator(payload: Dict[str, Any]) -> None:
                 validate_soft_copy_provenance_references(payload, task.ctx)
+                if visual_authority_admitter is not None:
+                    _validate_verified_optional_soft_copy(payload, task.step_name)
 
         elif task.step_name == "cover_semantics":
 
@@ -2396,6 +2413,14 @@ def generate_artifacts(
                     and isinstance(public_output, dict)
                     else {root_key: public_output}
                 )
+                if (
+                    visual_authority_admitter is not None
+                    and soft_copy_family in {"expert_comment", "linkedin_post"}
+                    and retained_soft_copy is not None
+                ):
+                    cached_payload["claim_provenance"] = [
+                        dict(binding) for binding in retained_soft_copy.claim_provenance
+                    ]
                 try:
                     payload_validator(cached_payload)
                 except AppError as error:

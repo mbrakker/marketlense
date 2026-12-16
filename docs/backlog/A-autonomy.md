@@ -983,6 +983,8 @@ Commit and push the scoped change, including the necessary backlog evidence upda
   - Stage results identify first-pass, internally repaired, retried, operator-requeued, and permanently held outcomes separately with exact calls/tokens/cost/duration; no successful retry rewrites the original first-attempt result.
   - Each promoted fix improves the compatible cohort's first-attempt conversion or cost/time-to-terminal without reducing source fidelity, editorial P6 scores, E15 crop acceptance/coverage, acquisition recall, or publication safeguards; the final evidence is bound to one exact SHA and the release surface.
 
+- **Current scoped evidence — 2026-12-16:** The fresh Activate/Capgemini pair on `dd73ff65d0f007d52d4640737220708855b89799` ended 0/2 publication-ready, with 808 provider calls, estimated $1.055929 and 5,792.281 seconds combined. Activate exhausted repair after a successful optional-period removal was discarded with a rejected multi-target candidate; Capgemini stopped when a structured-output repair supplied paraphrased provenance instead of exact public-text bindings. The original source and retained candidate replays identify the respective handovers; neither automated readiness nor independent quality acceptance is established. These findings do not close A21.
+
 ### Luna implementation prompt — A21
 
 ```text

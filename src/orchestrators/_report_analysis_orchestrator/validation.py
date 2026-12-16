@@ -2809,6 +2809,51 @@ def _append_candidate_hash_repeat_issue(
     )
 
 
+def _planned_rejected_strategy_keys(
+    plan,
+    delta: RepairDelta,
+    *,
+    payload_overrides: Dict[str, str],
+    candidate_evaluated: bool,
+) -> set[str]:
+    """Keep resolved optional-period removal available after rollback."""
+    resolved = {item.key for item in delta.resolved}
+    rejected: set[str] = set()
+    for target in plan.targets:
+        resolved_period_removal = (
+            candidate_evaluated
+            and target.target_section == "report_identity"
+            and target.repair_action == "REMOVE_CLAIM"
+            and target.repair_strategy == "safe_removal"
+            and "time_period" in payload_overrides
+            and payload_overrides["time_period"] == ""
+            and bool(target.issues)
+            and all(
+                issue.affected_section.strip().lower() == "metadata.time_period"
+                and issue.failure_fingerprint in resolved
+                for issue in target.issues
+            )
+        )
+        if resolved_period_removal:
+            continue
+        rejected.add(
+            repair_strategy_fingerprint(
+                [issue.failure_fingerprint for issue in target.issues],
+                target.repair_strategy,
+                target.selected_evidence_ids,
+            )
+        )
+        rejected.add(
+            _stable_target_strategy_fingerprint(
+                target.target_section,
+                target.repair_strategy,
+                target.selected_evidence_ids,
+                target.allowed_paths,
+            )
+        )
+    return rejected
+
+
 def _plan_strategy_fingerprint(plan) -> str:
     fingerprints = [
         issue.failure_fingerprint
@@ -5822,27 +5867,19 @@ def _run_validation_regeneration_loop(
             input_sha256=candidate_input_sha256,
             validator_identity=validator_identity,
         )
-        # The planner reasons over planned strategy/evidence keys, while the
-        # audit records what the attempt actually used. Both are retained so a
-        # rejected candidate rules out its planned combination for every later
-        # attempt regardless of which evidence the generator finally selected.
-        planned_strategy_keys: set[str] = set()
-        for target in plan.targets:
-            planned_strategy_keys.add(
-                repair_strategy_fingerprint(
-                    [issue.failure_fingerprint for issue in target.issues],
-                    target.repair_strategy,
-                    target.selected_evidence_ids,
-                )
-            )
-            planned_strategy_keys.add(
-                _stable_target_strategy_fingerprint(
-                    target.target_section,
-                    target.repair_strategy,
-                    target.selected_evidence_ids,
-                    target.allowed_paths,
-                )
-            )
+        # Reject the attempted combination and failed target strategies.
+        # A validated optional-period removal that resolved its own issue may
+        # be reapplied alongside a different target after atomic rollback.
+        planned_strategy_keys = _planned_rejected_strategy_keys(
+            plan,
+            repair_delta,
+            payload_overrides=payload_overrides,
+            candidate_evaluated=(
+                not deterministic_candidate_rejection
+                and not scope_failed
+                and not evidence_lineage_failed
+            ),
+        )
         if editorial_path:
             evidence_paths[
                 f"public_editorial_quality_regen_attempt_{attempt_index}"

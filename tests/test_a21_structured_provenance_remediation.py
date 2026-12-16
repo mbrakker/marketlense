@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import json
 
+import pytest
+
 from src.contracts.openai import OpenAIResponseResult
 from src.generators._artifact_generator.rendering import render_artifact_json_model
 from src.generators.evidence_pack_generator import generate_evidence_packs
@@ -178,3 +180,97 @@ def test_empty_limitations_is_canonical_optional_pack_abstention(tmp_path) -> No
     assert packs["limitations"]["limitations"] == []
     assert packs["limitations"]["not_found_reason"] == "limitations_not_found"
     assert packs["limitations"]["family_status"]["status"] == "abstained"
+
+
+@pytest.mark.parametrize("eventually_fixed", [True, False])
+def test_verified_optional_copy_recovery_rejects_paraphrased_bindings(
+    tmp_path, eventually_fixed
+):
+    from src.generators._artifact_generator.generation import (
+        _validate_verified_optional_soft_copy,
+    )
+
+    class Client:
+        def __init__(self):
+            self.requests = []
+
+        def openai_chat_json(self, request, ctx):
+            del ctx
+            self.requests.append(request)
+            if len(self.requests) == 1:
+                return OpenAIResponseResult(
+                    schema_version="1.0",
+                    text='{"expert_comment":',
+                    parsed_json=None,
+                    model=request.model,
+                    finish_reason="length",
+                    incomplete_reason="length",
+                )
+            text = "The survey shows 50% expect growth."
+            binding = (
+                text
+                if eventually_fixed and len(self.requests) > 2
+                else "Half of respondents expect growth."
+            )
+            payload = {
+                "expert_comment": text,
+                "claim_provenance": [
+                    {
+                        "claim": binding,
+                        "classification": "factual",
+                        "evidence_ids": ["finding-1"],
+                    }
+                ],
+            }
+            return OpenAIResponseResult(
+                schema_version="1.0",
+                text=json.dumps(payload),
+                parsed_json=payload,
+                input_tokens=0,
+                output_tokens=0,
+                tool_calls=0,
+                model=request.model,
+            )
+
+    client = Client()
+
+    def render():
+        return render_artifact_json_model(
+            namespace="report_vs/artifacts/expert_comment",
+            variables={"doc_map_json": "{}"},
+            settings=artifact_settings(tmp_path),
+            ctx=artifact_ctx(),
+            openai_client=client,
+            prompt_client=ArtifactPromptClient(),
+            allow_vector_store=False,
+            vector_store_id=None,
+            payload_validator=lambda payload: _validate_verified_optional_soft_copy(
+                payload, "expert_comment"
+            ),
+        )
+
+    if not eventually_fixed:
+        from src.utils.errors import AppError
+
+        with pytest.raises(AppError):
+            render()
+        assert len(client.requests) == 3
+        return
+    result = render()
+    assert len(client.requests) == 3
+    assert result["expert_comment"] == "The survey shows 50% expect growth."
+    assert result["_soft_copy_claim_bindings"][0]["claim"] == result["expert_comment"]
+
+
+def test_verified_optional_copy_rejects_missing_bindings():
+    from src.generators._artifact_generator.generation import (
+        _validate_verified_optional_soft_copy,
+    )
+    from src.utils.errors import AppError
+
+    with pytest.raises(AppError) as error:
+        _validate_verified_optional_soft_copy(
+            {"expert_comment": "A factual sentence.", "claim_provenance": []},
+            "expert_comment",
+        )
+    assert error.value.code == "soft_copy_claim_provenance_coverage_invalid"

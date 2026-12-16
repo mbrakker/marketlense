@@ -501,3 +501,79 @@ def test_verified_loop_routes_rolled_back_findings_from_promoted_artifacts(tmp_p
         "The denominator is not supported.",
         "The base population is too broad.",
     }
+
+
+def test_resolved_period_removal_remains_available_after_other_issue_rolls_back():
+    from src.contracts.validation import ValidationReport
+    from src.orchestrators._report_analysis_orchestrator.validation import (
+        _planned_rejected_strategy_keys,
+        _repair_delta,
+    )
+
+    artifacts = _case()
+    metadata = ValidationIssue(
+        rule_id="grounding",
+        severity="error",
+        affected_section="metadata.time_period",
+        message="The optional period is unsupported.",
+    )
+    summary = _issue("summary.card_tldr_compact")
+    new_issue = _issue("summary.executive_summary")
+    before = ValidationReport(
+        schema_version="1.1",
+        status="fail",
+        severity="error",
+        issues=[metadata, summary],
+    )
+    after = ValidationReport(
+        schema_version="1.1", status="fail", severity="error", issues=[new_issue]
+    )
+    first = _build_regeneration_plan(
+        issues=before.issues,
+        artifacts=artifacts,
+        broad_retry_available=False,
+        verified_mode=True,
+    )
+    delta = _repair_delta(before, after)
+    rejected = _planned_rejected_strategy_keys(
+        first,
+        delta,
+        payload_overrides={"time_period": ""},
+        candidate_evaluated=True,
+    )
+    second = _build_regeneration_plan(
+        issues=[*before.issues, new_issue],
+        artifacts=artifacts,
+        broad_retry_available=False,
+        rejected_strategy_keys=rejected,
+        verified_mode=True,
+    )
+    identity = next(
+        target
+        for target in second.targets
+        if target.target_section == "report_identity"
+    )
+    assert (identity.repair_action, identity.repair_strategy) == (
+        "REMOVE_CLAIM",
+        "safe_removal",
+    )
+
+    # An unevaluated candidate or an override that was never applied retains
+    # the existing fail-closed retry memory.
+    for overrides, evaluated in (({"time_period": ""}, False), ({}, True)):
+        rejected = _planned_rejected_strategy_keys(
+            first, delta, payload_overrides=overrides, candidate_evaluated=evaluated
+        )
+        plan = _build_regeneration_plan(
+            issues=before.issues,
+            artifacts=artifacts,
+            broad_retry_available=False,
+            rejected_strategy_keys=rejected,
+            verified_mode=True,
+        )
+        identity = next(
+            target
+            for target in plan.targets
+            if target.target_section == "report_identity"
+        )
+        assert identity.repair_action != "REMOVE_CLAIM"
