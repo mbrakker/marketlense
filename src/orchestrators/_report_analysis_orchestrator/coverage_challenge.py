@@ -23,6 +23,26 @@ from src.utils.cache_utils import sha256_json
 from src.utils.errors import AppError
 
 
+def _without_duplicate_fact_evidence(
+    insights: list[dict[str, Any]], facts: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """Keep the canonical fact once when an insight embeds an exact JSON copy."""
+    fact_hashes = {sha256_json(fact) for fact in facts}
+    result = []
+    for insight in insights:
+        item = dict(insight)
+        evidence = item.get("evidence")
+        if isinstance(evidence, str):
+            try:
+                embedded = json.loads(evidence)
+            except (TypeError, ValueError):
+                embedded = None
+            if isinstance(embedded, dict) and sha256_json(embedded) in fact_hashes:
+                item.pop("evidence")
+        result.append(item)
+    return result
+
+
 def challenge_editorial_coverage(
     request: EditorialCoverageChallengeRequest,
     *,
@@ -47,7 +67,11 @@ def challenge_editorial_coverage(
             request.editorial_plan, ensure_ascii=False, sort_keys=True
         ),
         "final_insights_json": json.dumps(
-            request.final_insights, ensure_ascii=False, sort_keys=True
+            _without_duplicate_fact_evidence(
+                request.final_insights, request.verified_facts
+            ),
+            ensure_ascii=False,
+            sort_keys=True,
         ),
         "verified_facts_json": json.dumps(
             request.verified_facts, ensure_ascii=False, sort_keys=True

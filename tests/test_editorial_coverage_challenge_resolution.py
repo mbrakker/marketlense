@@ -50,6 +50,30 @@ def test_refuted_gap_can_use_existing_coverage_validator_without_mutating_review
     assert effective["theme_coverage"] == original["theme_coverage"]
 
 
+def test_contextually_immaterial_gap_requires_bound_public_sentence():
+    plan, candidates, insights, original, challenge = _context()
+    insights[0]["text"] = (
+        "The online survey reported fewer impulse purchases; "
+        "the item-level base was not stated."
+    )
+    original["material_gaps"][0]["explanation"] = (
+        "The insight omits the study-wide directional guidance qualification."
+    )
+    verdict = challenge["verdicts"][0]
+    verdict["explanation"] = (
+        "In this context the survey wording and unstated-base qualification "
+        "make the general caveat immaterial."
+    )
+    verdict["supporting_quote"] = insights[0]["text"]
+    assert (
+        _resolve(plan, candidates, insights, original, challenge)["report_completeness"]
+        == "complete"
+    )
+    verdict["supporting_quote"] = "The study findings are directional."
+    with pytest.raises(AppError):
+        _resolve(plan, candidates, insights, original, challenge)
+
+
 def test_omission_without_nominated_insight_can_be_refuted_by_bound_insight():
     plan, candidates, insights, original, challenge = _context()
     original["material_gaps"][0]["final_insight_ids"] = []

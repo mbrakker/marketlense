@@ -7,10 +7,17 @@ text: |
 
   For each original gap return exactly one verdict: `confirmed` when the
   alleged omission or contradiction is defensible, `refuted` when the final
-  insight actually states the relevant relationship and qualifications, or
+  insight states the relevant relationship and qualifications, or the alleged
+  omission is immaterial in context, or
   `unresolved` when the available context does not permit a safe judgment.
   A matching word or number alone does not establish equivalence. Do not invent
   source facts, gaps or insight IDs. Do not approve an unsupported assertion.
+
+  Decide whether an omission changes a reasonable reader's interpretation,
+  rather than requiring every study-wide caveat in each insight. Preserve every
+  qualification that materially changes a claim. For an immaterial omission,
+  explain why and cite an exact complete sentence from the bound insight that
+  supports the contextual judgment.
 
   For a refutation, provide the exact ID of an insight named by that gap, or,
   if it names none, an insight bound to the gap's evidence. Provide a complete
