@@ -25,6 +25,8 @@ from src.contracts.verified_claims import (
     VisualClaimEvaluationResponse,
     VisualClaimEvaluationResult,
     VisualClaimVerificationAttempt,
+    VisualSourceReadingRequest,
+    VisualSourceReadingResponse,
     source_assessment_matches_binding,
     source_comparison_consistency_is_clear,
     source_reading_matches_binding,
@@ -253,7 +255,7 @@ def _source_pdf_sha256(source_identity: str) -> str:
 
 def _verify_source_pdf_identity(
     *,
-    request: VisualClaimEvaluationRequest,
+    request: VisualClaimEvaluationRequest | VisualSourceReadingRequest,
     ctx: RunContext,
     dependencies: VerifiedClaimsVisualDependencies,
 ) -> None:
@@ -903,7 +905,7 @@ def _record_result(
 
 def _source_reading_attempt(
     *,
-    request: VisualClaimEvaluationRequest,
+    request: VisualClaimEvaluationRequest | VisualSourceReadingRequest,
     image_paths: list[str],
     inspected_physical_pages: list[int],
     settings: Any,
@@ -982,6 +984,105 @@ def _source_reading_attempt(
     ):
         return {}
     return reading
+
+
+def read_visual_source_pages(
+    request: VisualSourceReadingRequest,
+    settings: Any,
+    ctx: RunContext,
+    dependencies: VerifiedClaimsVisualDependencies,
+) -> VisualSourceReadingResponse:
+    """Read full original pages as provisional discovery context, never facts."""
+
+    pages = request.physical_pages
+    if (
+        request.schema_version != "1.0"
+        or not _PDF_SHA256_PATTERN.search(request.source_identity)
+        or not request.pdf_path.strip()
+        or not request.output_dir.strip()
+        or not pages
+        or any(type(page) is not int or page <= 0 for page in pages)
+        or len(set(pages)) != len(pages)
+        or type(request.dpi) is not int
+        or request.dpi <= 0
+    ):
+        raise AppError(
+            code="visual_source_reading_request_invalid",
+            message="Visual source reading requires a source identity and mapped pages",
+            retryable=False,
+        )
+    _verify_source_pdf_identity(request=request, ctx=ctx, dependencies=dependencies)
+    images: list[str] = []
+    for page in pages:
+        rendered = dependencies.render_page_for_crop_refine(
+            CropRefinePageRenderRequest(
+                schema_version="1.1",
+                pdf_path=request.pdf_path,
+                out_dir=request.output_dir,
+                report_name=request.report_name,
+                page=page - 1,
+                dpi=request.dpi,
+            ),
+            child_context(ctx, task_id=f"{ctx.task_id}:render:{page}"),
+        )
+        path = _rendered_image_path(rendered, request.output_dir)
+        if not path:
+            raise AppError(
+                code="visual_source_page_render_empty",
+                message="Full source page rendering returned no image",
+                retryable=False,
+                context={"physical_page": page},
+            )
+        if path in images:
+            raise AppError(
+                code="visual_source_page_render_conflict",
+                message="Different source pages resolved to the same rendered image",
+                retryable=False,
+                context={"physical_page": page},
+            )
+        images.append(path)
+    hashes = dependencies.hash_file_bundle(
+        FileBundleHashRequest(schema_version="1.0", paths=images), ctx
+    )
+    file_hashes = getattr(hashes, "file_sha256", None)
+    if isinstance(hashes, dict):
+        file_hashes = hashes.get("file_sha256")
+    if not isinstance(file_hashes, dict) or any(
+        not re.fullmatch(r"[0-9a-fA-F]{64}", _text(file_hashes.get(path)))
+        for path in images
+    ):
+        raise AppError(
+            code="visual_source_image_hash_missing",
+            message="Full source page image digests are incomplete",
+            retryable=False,
+        )
+    bundle = _bundle(
+        namespace=SOURCE_READING_NAMESPACE,
+        variables={"image_page_map": _image_page_map_text(pages)},
+        settings=settings,
+        ctx=ctx,
+        dependencies=dependencies,
+    )
+    reading = _source_reading_attempt(
+        request=request,
+        image_paths=images,
+        inspected_physical_pages=pages,
+        settings=settings,
+        ctx=ctx,
+        dependencies=dependencies,
+        bundle=bundle,
+    )
+    return VisualSourceReadingResponse(
+        schema_version="1.0",
+        source_reading=reading,
+        prompt_content_hash=bundle.prompt_content_hash,
+        execution_identity=bundle.execution_identity.execution_identity,
+        image_paths={str(page): path for page, path in zip(pages, images, strict=True)},
+        image_sha256={
+            str(page): _text(file_hashes[path]).lower()
+            for page, path in zip(pages, images, strict=True)
+        },
+    )
 
 
 def _correction_attempt(

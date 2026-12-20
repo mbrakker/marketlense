@@ -10,6 +10,41 @@ VERIFIED_FACT_SCHEMA_VERSION = "1.0"
 VISUAL_ADMISSION_POLICY_VERSION = "blind-visual-source-comparison-v17"
 
 
+@dataclass(frozen=True)
+class VisualSourceReadingRequest:
+    """Original full-page images for a source-bound, provisional visual reading."""
+
+    schema_version: str = field(metadata={"doc": "Reading request schema version."})
+    source_identity: str = field(metadata={"doc": "Original PDF SHA-256 identity."})
+    report_name: str = field(
+        metadata={"doc": "Report identifier for usage attribution."}
+    )
+    pdf_path: str = field(metadata={"doc": "Original PDF to verify and render."})
+    output_dir: str = field(metadata={"doc": "Output root for rendered full pages."})
+    physical_pages: List[int] = field(metadata={"doc": "One-based original PDF pages."})
+    dpi: int = field(default=180, metadata={"doc": "Full-page render resolution."})
+
+
+@dataclass(frozen=True)
+class VisualSourceReadingResponse:
+    """Reading and prompt identity; the reading is not a verified fact."""
+
+    schema_version: str = field(metadata={"doc": "Reading response schema version."})
+    source_reading: Dict[str, Any] = field(
+        metadata={"doc": "Bound provisional observations, or empty when unresolved."}
+    )
+    prompt_content_hash: str = field(metadata={"doc": "Canonical prompt content hash."})
+    execution_identity: str = field(
+        metadata={"doc": "Model and policy execution identity."}
+    )
+    image_paths: Dict[str, str] = field(
+        metadata={"doc": "Rendered full-page paths keyed by physical page."}
+    )
+    image_sha256: Dict[str, str] = field(
+        metadata={"doc": "Rendered image SHA-256 digests keyed by physical page."}
+    )
+
+
 def source_reading_matches_binding(
     reading: Mapping[str, Any], source_identity: str, inspected_pages: Sequence[int]
 ) -> bool:

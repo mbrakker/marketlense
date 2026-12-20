@@ -49681,6 +49681,83 @@
       ],
       "type": "object"
     },
+    "src.contracts.verified_claims.VisualSourceReadingRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "dpi": {
+          "type": "integer"
+        },
+        "output_dir": {
+          "type": "string"
+        },
+        "pdf_path": {
+          "type": "string"
+        },
+        "physical_pages": {
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "report_name": {
+          "type": "string"
+        },
+        "schema_version": {
+          "type": "string"
+        },
+        "source_identity": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "source_identity",
+        "report_name",
+        "pdf_path",
+        "output_dir",
+        "physical_pages"
+      ],
+      "type": "object"
+    },
+    "src.contracts.verified_claims.VisualSourceReadingResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "execution_identity": {
+          "type": "string"
+        },
+        "image_paths": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "image_sha256": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "prompt_content_hash": {
+          "type": "string"
+        },
+        "schema_version": {
+          "type": "string"
+        },
+        "source_reading": {
+          "additionalProperties": {},
+          "type": "object"
+        }
+      },
+      "required": [
+        "schema_version",
+        "source_reading",
+        "prompt_content_hash",
+        "execution_identity",
+        "image_paths",
+        "image_sha256"
+      ],
+      "type": "object"
+    },
     "src.contracts.wordpress.WordPressAuthSettings": {
       "additionalProperties": false,
       "properties": {

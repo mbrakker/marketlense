@@ -1,0 +1,199 @@
+from __future__ import annotations
+
+from types import SimpleNamespace
+
+import pytest
+
+from src.contracts.run_context import RunContext
+from src.contracts.verified_claims import VisualSourceReadingRequest
+from src.generators.verified_claims_visual_generator import read_visual_source_pages
+from src.services.prompt_service import load_prompt_set, render_prompt
+from src.utils.errors import AppError
+from tests._test_verified_claims_visual_generator.cases_01_visual import _settings
+
+
+def _ctx() -> RunContext:
+    return RunContext(schema_version="1.0", run_id="run", task_id="read", span_id="s")
+
+
+def test_source_reading_boundary_preserves_page_binding_and_uncertainty(tmp_path):
+    calls = []
+
+    def call(request, _ctx):
+        calls.append(request)
+        return SimpleNamespace(
+            parsed_json={
+                "status": "read",
+                "pages": [
+                    {
+                        "physical_page": 2,
+                        "observations": ["Visible 42%."],
+                        "uncertainties": ["The series legend is missing."],
+                    }
+                ],
+            },
+            request_id="request-1",
+            model=request.model,
+        )
+
+    dependencies = SimpleNamespace(
+        load_prompt_set=load_prompt_set,
+        render_prompt=render_prompt,
+        openai_chat_json_with_images=call,
+        render_page_for_crop_refine=lambda request, _ctx: SimpleNamespace(
+            image_path=f"page-{request.page + 1}.png"
+        ),
+        hash_file_bundle=lambda request, _ctx: SimpleNamespace(
+            file_sha256={
+                path: ("a" if path == "source.pdf" else "b") * 64
+                for path in request.paths
+            }
+        ),
+        run_budget=None,
+    )
+    request = VisualSourceReadingRequest(
+        schema_version="1.0",
+        source_identity="pdf-sha256:" + "a" * 64,
+        report_name="report",
+        pdf_path="source.pdf",
+        output_dir=str(tmp_path),
+        physical_pages=[2],
+    )
+    response = read_visual_source_pages(
+        request, _settings(tmp_path), _ctx(), dependencies
+    )
+    assert response.source_reading["source_identity"] == request.source_identity
+    assert response.source_reading["pages"][0]["uncertainties"] == [
+        "The series legend is missing."
+    ]
+    assert calls[0].image_paths == [str(tmp_path / "page-2.png")]
+    assert response.image_sha256 == {"2": "b" * 64}
+    assert calls[0].response_cache_enabled is False
+
+
+def test_source_reading_boundary_rejects_missing_identity_before_provider(tmp_path):
+    dependencies = SimpleNamespace(
+        load_prompt_set=load_prompt_set,
+        render_prompt=render_prompt,
+        openai_chat_json_with_images=lambda *_: pytest.fail("unexpected provider call"),
+        run_budget=None,
+    )
+    request = VisualSourceReadingRequest(
+        schema_version="1.0",
+        source_identity="",
+        report_name="report",
+        pdf_path="source.pdf",
+        output_dir=str(tmp_path),
+        physical_pages=[2],
+    )
+    with pytest.raises(AppError):
+        read_visual_source_pages(request, _settings(tmp_path), _ctx(), dependencies)
+
+
+def test_source_reading_boundary_rejects_wrong_pdf_before_render_or_provider(tmp_path):
+    dependencies = SimpleNamespace(
+        hash_file_bundle=lambda request, _ctx: SimpleNamespace(
+            file_sha256=dict.fromkeys(request.paths, "b" * 64)
+        ),
+        render_page_for_crop_refine=lambda *_: pytest.fail("unexpected render"),
+        openai_chat_json_with_images=lambda *_: pytest.fail("unexpected provider call"),
+    )
+    request = VisualSourceReadingRequest(
+        schema_version="1.0",
+        source_identity="pdf-sha256:" + "a" * 64,
+        report_name="report",
+        pdf_path="source.pdf",
+        output_dir=str(tmp_path),
+        physical_pages=[2],
+    )
+    with pytest.raises(AppError, match="does not match"):
+        read_visual_source_pages(request, _settings(tmp_path), _ctx(), dependencies)
+
+
+def test_source_reading_boundary_excludes_wrong_page_response(tmp_path):
+    dependencies = SimpleNamespace(
+        load_prompt_set=load_prompt_set,
+        render_prompt=render_prompt,
+        openai_chat_json_with_images=lambda request, _ctx: SimpleNamespace(
+            parsed_json={
+                "status": "read",
+                "pages": [
+                    {
+                        "physical_page": 3,
+                        "observations": ["Visible text."],
+                        "uncertainties": [],
+                    }
+                ],
+            },
+            request_id="request-1",
+            model=request.model,
+        ),
+        render_page_for_crop_refine=lambda request, _ctx: SimpleNamespace(
+            image_path=f"page-{request.page + 1}.png"
+        ),
+        hash_file_bundle=lambda request, _ctx: SimpleNamespace(
+            file_sha256={
+                path: ("a" if path == "source.pdf" else "b") * 64
+                for path in request.paths
+            }
+        ),
+        run_budget=None,
+    )
+    request = VisualSourceReadingRequest(
+        schema_version="1.0",
+        source_identity="pdf-sha256:" + "a" * 64,
+        report_name="report",
+        pdf_path="source.pdf",
+        output_dir=str(tmp_path),
+        physical_pages=[2],
+    )
+    response = read_visual_source_pages(
+        request, _settings(tmp_path), _ctx(), dependencies
+    )
+    assert response.source_reading == {}
+
+
+def test_source_reading_boundary_rejects_reused_image_for_distinct_pages(tmp_path):
+    dependencies = SimpleNamespace(
+        hash_file_bundle=lambda request, _ctx: SimpleNamespace(
+            file_sha256=dict.fromkeys(request.paths, "a" * 64)
+        ),
+        render_page_for_crop_refine=lambda *_: SimpleNamespace(image_path="same.png"),
+        openai_chat_json_with_images=lambda *_: pytest.fail("unexpected provider call"),
+    )
+    request = VisualSourceReadingRequest(
+        schema_version="1.0",
+        source_identity="pdf-sha256:" + "a" * 64,
+        report_name="report",
+        pdf_path="source.pdf",
+        output_dir=str(tmp_path),
+        physical_pages=[2, 3],
+    )
+    with pytest.raises(AppError, match="same rendered image"):
+        read_visual_source_pages(request, _settings(tmp_path), _ctx(), dependencies)
+
+
+@pytest.mark.parametrize("render_path, image_hash", [("", "b" * 64), ("page.png", "")])
+def test_source_reading_boundary_rejects_unbound_image(
+    tmp_path, render_path, image_hash
+):
+    dependencies = SimpleNamespace(
+        hash_file_bundle=lambda request, _ctx: SimpleNamespace(
+            file_sha256={
+                path: "a" * 64 if path == "source.pdf" else image_hash
+                for path in request.paths
+            }
+        ),
+        render_page_for_crop_refine=lambda *_: SimpleNamespace(image_path=render_path),
+        openai_chat_json_with_images=lambda *_: pytest.fail("unexpected provider call"),
+    )
+    request = VisualSourceReadingRequest(
+        schema_version="1.0",
+        source_identity="pdf-sha256:" + "a" * 64,
+        report_name="report",
+        pdf_path="source.pdf",
+        output_dir=str(tmp_path),
+        physical_pages=[2],
+    )
+    with pytest.raises(AppError):
+        read_visual_source_pages(request, _settings(tmp_path), _ctx(), dependencies)
