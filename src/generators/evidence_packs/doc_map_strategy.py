@@ -395,6 +395,12 @@ def normalize_payload(
                 sec["pages"] = resolved_pages
                 changed = True
 
+            if "physical_pages" in sec:
+                physical_pages = _docmap_pages(sec["physical_pages"])
+                if sec["physical_pages"] != physical_pages:
+                    sec["physical_pages"] = physical_pages
+                    changed = True
+
             raw_refs = sec.get("references")
             refs = raw_refs if isinstance(raw_refs, list) else []
             normalized_refs = [text(ref) for ref in refs if text(ref)]

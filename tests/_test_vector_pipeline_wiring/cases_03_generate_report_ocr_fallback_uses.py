@@ -50,6 +50,7 @@ def test_generate_report_ocr_fallback_uses_ocr_pdf_for_vector_and_original_for_v
     figure_paths: list[str] = []
     candidate_paths: list[str] = []
     vector_upload_paths: list[str] = []
+    evidence_source_paths: list[str | None] = []
 
     def _sample(req, ctx):
         if req.path == str(pdf_path):
@@ -95,6 +96,24 @@ def test_generate_report_ocr_fallback_uses_ocr_pdf_for_vector_and_original_for_v
         output_path.write_text("<html><body>Published</body></html>", encoding="utf-8")
         return RenderResponse(schema_version="1.0", html_path=str(output_path))
 
+    def _evidence(**kwargs):
+        evidence_source_paths.append(kwargs.get("source_pdf_path"))
+        return {
+            "doc_map": {
+                "doc_id": "d",
+                "title": "Doc Title",
+                "publisher": "Doc Publisher",
+                "sections": [
+                    {
+                        "id": "overview",
+                        "title": "Overview",
+                        "summary": "Overview summary.",
+                        "key_points": ["Point"],
+                    }
+                ],
+            }
+        }
+
     deps = _base_vector_report_dependencies(
         tmp_path,
         sample_pdf_text=_sample,
@@ -139,21 +158,7 @@ def test_generate_report_ocr_fallback_uses_ocr_pdf_for_vector_and_original_for_v
         extract_best_figure=_extract_best_figure,
         collect_candidates=_collect_candidates,
         vector_store_upload_file=_vector_store_upload_file,
-        generate_evidence_packs=lambda **kwargs: {
-            "doc_map": {
-                "doc_id": "d",
-                "title": "Doc Title",
-                "publisher": "Doc Publisher",
-                "sections": [
-                    {
-                        "id": "overview",
-                        "title": "Overview",
-                        "summary": "Overview summary.",
-                        "key_points": ["Point"],
-                    }
-                ],
-            }
-        },
+        generate_evidence_packs=_evidence,
         generate_artifacts=lambda **kwargs: _analysis_artifacts(),
         run_validation=lambda *args, **kwargs: ValidationReport(
             schema_version="1.1",
@@ -178,6 +183,7 @@ def test_generate_report_ocr_fallback_uses_ocr_pdf_for_vector_and_original_for_v
     assert outcome.ocr_fallback_used is True
     assert outcome.ocr_pdf_path == ocr_pdf_path
     assert vector_upload_paths == [ocr_pdf_path]
+    assert evidence_source_paths == [None]
     assert preview_paths == [str(pdf_path)]
     assert figure_paths == [str(pdf_path)]
     assert candidate_paths == [str(pdf_path)]

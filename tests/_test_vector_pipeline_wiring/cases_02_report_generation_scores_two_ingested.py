@@ -91,12 +91,14 @@ def test_report_generation_scores_two_ingested_reports_for_same_publisher(
         for file_id, title, _url in source_rows
     ]
     titles_by_file_id = {file_id: title for file_id, title, _url in source_rows}
+    evidence_source_paths = []
 
     def _generate_report(current_file, cache_path, current_settings, md5, ctx):
         title = titles_by_file_id[current_file.file_id]
         body_text = "Evidence supports a specific commercial decision. " * 20
 
         def _evidence(report_id, vector_store_id, settings, ctx, **kwargs):
+            evidence_source_paths.append((kwargs.get("source_pdf_path"), cache_path))
             return {
                 "doc_map": {
                     "docMap": {
@@ -180,6 +182,8 @@ def test_report_generation_scores_two_ingested_reports_for_same_publisher(
     )
 
     assert [outcome.status for outcome in outcomes] == ["processed", "processed"]
+    assert len(evidence_source_paths) == 2
+    assert all(actual == expected for actual, expected in evidence_source_paths)
 
     history = list_report_source_quality_history(
         ReportSourceQualityHistoryRequest(

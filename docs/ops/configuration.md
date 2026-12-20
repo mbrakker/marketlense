@@ -93,12 +93,13 @@ The cache lives under the configured `paths.cache_dir`, is keyed by the exact
 vector-store ID/content identity and retrieval prompt contract, and expires after
 seven days. Keep that directory under the same filesystem access controls as
 source PDFs and report-analysis artifacts; deleting its entry only causes the
-next request to retrieve again. Scope, methods, limitations, and taxonomy can
+next request to retrieve again. Scope, limitations, and taxonomy can
 reuse those excerpts in memory for the same report run. If results are absent,
 too large for the bounded prompt context, or unavailable from a compatible
 cache entry, those tasks retain their existing File Search path. Taxonomy and
 taxonomy repair use `retrieval_mode: inherit` so the workflow may choose JSON
 generation when shared excerpts are present and File Search when they are not.
+Methods uses its own File Search to retrieve methodology-specific source text.
 
 Evidence-constrained first-pass artifact families use exact execution-policy
 overrides rather than inheriting the broad `report_vs` policy. GPT-6 Luna uses

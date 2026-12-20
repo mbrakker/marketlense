@@ -74,6 +74,11 @@
             "description": "One-based printed page labels in the source document, not physical PDF page indexes.",
             "items": { "type": "integer", "minimum": 1 }
           },
+          "physical_pages": {
+            "type": "array",
+            "description": "One-based source-PDF page locators for navigation only; they do not establish factual support.",
+            "items": { "type": "integer", "minimum": 1 }
+          },
           "references": {
             "type": "array",
             "items": { "type": "string" }

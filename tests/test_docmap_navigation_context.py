@@ -1,0 +1,241 @@
+import hashlib
+import json
+from dataclasses import replace
+
+import pymupdf as fitz
+import pytest
+
+from src.contracts.prompt_family_materialization import PromptFamilyReuseResponse
+from src.generators.evidence_pack_generator import generate_evidence_packs
+from src.utils.errors import AppError
+from tests._test_evidence_pack_generator._shared import (
+    FakeAnalysisStore,
+    FakeOpenAIClient,
+    FakePromptClient,
+    _ctx,
+    _settings,
+    substantive_doc_map,
+)
+
+
+@pytest.fixture
+def source_pdf(tmp_path):
+    path = tmp_path / "source.pdf"
+    document = fitz.open()
+    for index in range(3):
+        page = document.new_page(width=612, height=792)
+        page.insert_text((72, 150), f"Source content {index + 1}")
+        if index < 2:
+            page.insert_text((72, 770), f"Page {index + 1}")
+    document.save(path)
+    document.close()
+    return path, hashlib.md5(path.read_bytes()).hexdigest()
+
+
+class RecordingPromptClient(FakePromptClient):
+    def __init__(self):
+        self.navigation = []
+
+    def render_prompt(self, request, ctx):
+        if "navigation_pages_json" in request.variables:
+            self.navigation.append(
+                json.loads(request.variables["navigation_pages_json"])
+            )
+        return super().render_prompt(request, ctx)
+
+
+def test_docmap_receives_source_pages_as_bounded_navigation_context(
+    tmp_path, source_pdf
+):
+    prompts = RecordingPromptClient()
+    source_spans = [
+        {"id": "source:page:3", "page": 3, "text": "Last page"},
+        {"id": "source:page:1", "page": 1, "text": "A" * 5000},
+        {"id": "source:page:1:layout:1", "page": 1, "text": "Derived chart"},
+        {"id": "other", "page": 2, "text": "Unbound text"},
+    ]
+    generate_evidence_packs(
+        report_id="r1",
+        report_name="report",
+        vector_store_id="vs_1",
+        settings=_settings(tmp_path, evidence_pack_registry=["doc_map"]),
+        ctx=_ctx(),
+        source_pdf_path=str(source_pdf[0]),
+        md5=source_pdf[1],
+        source_spans=source_spans,
+        openai_client=FakeOpenAIClient(substantive_doc_map()),
+        prompt_client=prompts,
+        analysis_store=FakeAnalysisStore(),
+    )
+
+    pages = prompts.navigation[-1]
+    assert [page["physical_page"] for page in pages] == [1, 3]
+    assert len(pages[0]["text_excerpt"]) < 5000
+    assert pages[1]["text_excerpt"] == "Last page"
+    assert pages[0]["verified_printed_label"] == "1"
+    assert pages[1]["verified_printed_label"] is None
+    assert "Derived chart" not in json.dumps(pages)
+    assert "Unbound text" not in json.dumps(pages)
+
+
+def test_changed_navigation_context_cannot_reuse_old_docmap(tmp_path, source_pdf):
+    hashes = []
+
+    def reuse_reader(request, ctx):
+        hashes.append(request.relevant_input_hash)
+        return PromptFamilyReuseResponse(
+            schema_version="1.0", reusable=False, reason="not_found"
+        )
+
+    for text in ("Original source page", "Changed source page"):
+        generate_evidence_packs(
+            report_id="r1",
+            report_name="report",
+            vector_store_id="vs_1",
+            vector_store_content_hash="source-content-v1",
+            settings=_settings(tmp_path, evidence_pack_registry=["doc_map"]),
+            ctx=replace(_ctx(), source_identity_id="source:canonical-report"),
+            source_pdf_path=str(source_pdf[0]),
+            md5=source_pdf[1],
+            source_spans=[{"id": "source:page:1", "page": 1, "text": text}],
+            openai_client=FakeOpenAIClient(substantive_doc_map()),
+            prompt_client=RecordingPromptClient(),
+            analysis_store=FakeAnalysisStore(),
+            prompt_family_reuse_reader=reuse_reader,
+            prompt_family_materializer=lambda request, ctx: None,
+        )
+
+    assert len(hashes) == 2
+    assert hashes[0] != hashes[1]
+
+
+def test_docmap_does_not_use_conflicting_page_representations(tmp_path, source_pdf):
+    prompts = RecordingPromptClient()
+    generate_evidence_packs(
+        report_id="r1",
+        report_name="report",
+        vector_store_id="vs_1",
+        settings=_settings(tmp_path, evidence_pack_registry=["doc_map"]),
+        ctx=_ctx(),
+        source_pdf_path=str(source_pdf[0]),
+        md5=source_pdf[1],
+        source_spans=[
+            {"id": "source:page:1", "page": 1, "text": "First representation"},
+            {"id": "source:page:1", "page": 1, "text": "Conflicting representation"},
+        ],
+        openai_client=FakeOpenAIClient(substantive_doc_map()),
+        prompt_client=prompts,
+        analysis_store=FakeAnalysisStore(),
+    )
+
+    assert prompts.navigation[-1] == []
+
+
+def test_unverified_physical_page_cannot_become_a_printed_label(tmp_path, source_pdf):
+    payload = substantive_doc_map()
+    payload["sections"][0]["pages"] = [1, 3]
+    payload["sections"][0]["physical_pages"] = [3, 9]
+    packs = generate_evidence_packs(
+        report_id="r1",
+        report_name="report",
+        vector_store_id="vs_1",
+        settings=_settings(tmp_path, evidence_pack_registry=["doc_map"]),
+        ctx=_ctx(),
+        source_pdf_path=str(source_pdf[0]),
+        md5=source_pdf[1],
+        source_spans=[
+            {"id": "source:page:1", "page": 1, "text": "Page 1"},
+            {"id": "source:page:3", "page": 3, "text": "Unnumbered"},
+        ],
+        openai_client=FakeOpenAIClient(payload),
+        prompt_client=RecordingPromptClient(),
+        analysis_store=FakeAnalysisStore(),
+    )
+
+    assert packs["doc_map"]["sections"][0]["pages"] == [1]
+    assert packs["doc_map"]["sections"][0]["physical_pages"] == [3]
+
+
+def test_missing_reconciliation_keeps_existing_retrieval_route(tmp_path):
+    payload = substantive_doc_map()
+    payload["sections"][0]["pages"] = [1, 3]
+    payload["sections"][0]["physical_pages"] = [3]
+    prompts = RecordingPromptClient()
+    packs = generate_evidence_packs(
+        report_id="r1",
+        report_name="report",
+        vector_store_id="vs_1",
+        settings=_settings(tmp_path, evidence_pack_registry=["doc_map"]),
+        ctx=_ctx(),
+        source_spans=[{"id": "source:page:1", "page": 1, "text": "Page 1"}],
+        openai_client=FakeOpenAIClient(payload),
+        prompt_client=prompts,
+        analysis_store=FakeAnalysisStore(),
+    )
+
+    assert prompts.navigation[-1] == []
+    assert packs["doc_map"]["sections"][0]["pages"] == [1, 3]
+    assert not packs["doc_map"]["sections"][0].get("physical_pages")
+
+
+def test_reused_docmap_is_rechecked_against_source_pages(tmp_path, source_pdf):
+    payload = substantive_doc_map()
+    payload["sections"][0]["pages"] = [1, 3]
+    payload["sections"][0]["physical_pages"] = [3, 9]
+
+    def reuse_reader(request, ctx):
+        return PromptFamilyReuseResponse(
+            schema_version="1.0",
+            reusable=True,
+            reason="reused",
+            output_payload=payload,
+        )
+
+    class NoProvider(FakeOpenAIClient):
+        def openai_respond_with_vector_store(self, req, ctx):
+            pytest.fail("A compatible retained DocMap should be reused")
+
+    packs = generate_evidence_packs(
+        report_id="r1",
+        report_name="report",
+        vector_store_id="vs_1",
+        vector_store_content_hash="source-content-v1",
+        settings=_settings(tmp_path, evidence_pack_registry=["doc_map"]),
+        ctx=replace(_ctx(), source_identity_id="source:canonical-report"),
+        source_pdf_path=str(source_pdf[0]),
+        md5=source_pdf[1],
+        source_spans=[
+            {"id": "source:page:1", "page": 1, "text": "Page 1"},
+            {"id": "source:page:3", "page": 3, "text": "Unnumbered"},
+        ],
+        openai_client=NoProvider(payload),
+        prompt_client=RecordingPromptClient(),
+        analysis_store=FakeAnalysisStore(),
+        prompt_family_reuse_reader=reuse_reader,
+        prompt_family_materializer=lambda request, ctx: None,
+    )
+
+    assert packs["doc_map"]["sections"][0]["pages"] == [1]
+    assert packs["doc_map"]["sections"][0]["physical_pages"] == [3]
+
+
+def test_mismatched_pdf_identity_rejects_navigation_context(tmp_path, source_pdf):
+    class NoProvider(FakeOpenAIClient):
+        def openai_respond_with_vector_store(self, req, ctx):
+            pytest.fail("Mismatched PDF identity must fail before provider access")
+
+    with pytest.raises(AppError) as error:
+        generate_evidence_packs(
+            report_id="r1",
+            report_name="report",
+            vector_store_id="vs_1",
+            settings=_settings(tmp_path, evidence_pack_registry=["doc_map"]),
+            ctx=_ctx(),
+            source_pdf_path=str(source_pdf[0]),
+            md5="0" * 32,
+            source_spans=[{"id": "source:page:1", "page": 1, "text": "Page 1"}],
+            openai_client=NoProvider(substantive_doc_map()),
+            prompt_client=RecordingPromptClient(),
+            analysis_store=FakeAnalysisStore(),
+        )
+    assert error.value.code == "docmap_source_identity_mismatch"

@@ -616,6 +616,18 @@ def run_report_analysis(
         ctx=mode_ctx,
         chart_identity_enricher=chart_identity_enricher,
     )
+    # Page text from an OCR replacement is not automatically bound to the
+    # original PDF's physical pages. Use source-page navigation only when the
+    # extracted pages come directly from the original source.
+    if (
+        runtime.local_pdf_path
+        and runtime.md5
+        and (
+            not source.analysis_pdf_path
+            or source.analysis_pdf_path == runtime.local_pdf_path
+        )
+    ):
+        evidence_kwargs["source_pdf_path"] = runtime.local_pdf_path
     if artifact_openai_client is not None:
         artifact_kwargs["openai_client"] = artifact_openai_client
 

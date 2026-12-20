@@ -15,7 +15,7 @@ class DocMapSection:
     )
     pages: List[int] = field(
         default_factory=list,
-        metadata={"doc": "One-based page numbers covered by the section."},
+        metadata={"doc": "One-based printed page labels covered by the section."},
     )
     references: List[str] = field(
         default_factory=list,
@@ -23,6 +23,15 @@ class DocMapSection:
     )
     schema_version: str = field(
         default="1.0", metadata={"doc": "DocMap section schema version."}
+    )
+    physical_pages: List[int] = field(
+        default_factory=list,
+        metadata={
+            "doc": (
+                "One-based source-PDF page locators for navigation only; "
+                "they do not establish factual support."
+            )
+        },
     )
 
 

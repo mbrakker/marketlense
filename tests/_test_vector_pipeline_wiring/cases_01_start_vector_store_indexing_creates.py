@@ -332,6 +332,7 @@ def test_generate_report_vector_store_with_validation(
         overlap_flags["evidence_saw_taxonomy"] = taxonomy_started.wait(1.0)
         assert settings.openai_timeout_seconds == 3600.0
         provenance["evidence"] = kwargs.get("vector_store_content_hash")
+        provenance["source_pdf_path"] = kwargs.get("source_pdf_path")
 
         class RecordingClient(FakeOpenAIClient):
             def openai_respond_with_vector_store(self, req, call_ctx):
@@ -514,6 +515,7 @@ def test_generate_report_vector_store_with_validation(
     assert provenance == {
         "taxonomy": None,
         "evidence": None,
+        "source_pdf_path": str(pdf_path),
         "doc_map": "d1",
         "artifacts": None,
         "validation": "",

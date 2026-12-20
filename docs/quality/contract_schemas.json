@@ -20420,6 +20420,12 @@
           },
           "type": "array"
         },
+        "physical_pages": {
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
+        },
         "references": {
           "items": {
             "type": "string"

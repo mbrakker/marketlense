@@ -37,7 +37,15 @@ report themes without adding per-section model calls. The projection is planning
 context only: each finding remains grounded in file-search evidence.
 
 Page fields have distinct meanings: `doc_map.sections[].pages` contains
-one-based printed page labels from the report, while `findings.findings[].pages`
+one-based printed page labels from the report. An optional
+`doc_map.sections[].physical_pages` contains one-based source-PDF page locators
+for navigation only, including pages without printed labels. Both fields are
+model-selected navigation hints, not factual evidence; a locator requires
+independent source verification before use as factual provenance. When original
+source pages and matching PDF identity are available, DocMap receives bounded
+page excerpts and source-reconciled printed labels; unsupported physical indexes
+and printed labels are excluded. Existing DocMaps without the optional field
+remain valid. `findings.findings[].pages`
 and `quote_candidates.quote_candidates[].page` contain one-based physical PDF
 page indexes. Never copy a DocMap page label into a findings or quote page
 field. Findings `evidence` must be a verbatim source-body excerpt; evidence

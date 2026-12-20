@@ -11,6 +11,7 @@ text: |
   Preserve stated geographic coverage, material study limitations and attribution
   qualifications. Identify reported sample-profile charts and their printed pages
   when available; do not infer chart values or physical PDF pages from text alone.
+  Do not assign a formal study-design label unless the report states it.
 
   Return JSON only:
   {

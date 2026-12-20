@@ -13,6 +13,11 @@ from typing import Dict, Optional, Tuple
 from src.contracts.analysis_family import AnalysisFamilyStatus
 from src.contracts.config import AppSettings
 from src.contracts.openai import OpenAIFileSearchResult
+from src.contracts.pdf_page_reconciliation import (
+    PDF_PAGE_RECONCILIATION_SCHEMA_VERSION,
+    PdfPageReconciliationRequest,
+    PdfPageReconciliationResponse,
+)
 from src.contracts.prompt_family_materialization import (
     PROMPT_FAMILY_MATERIALIZATION_SCHEMA_VERSION,
     PromptFamilyMaterializationRequest,
@@ -69,7 +74,12 @@ from src.generators.structured_output_execution import (
 )
 from src.generators.validation.relationships import period_time_pairs
 from src.generators.validation.semantic import run_semantic_validation
-from src.services import file_service, prompt_service, report_analysis_store_service
+from src.services import (
+    file_service,
+    pdf_service,
+    prompt_service,
+    report_analysis_store_service,
+)
 from src.services.prompt_family_materialization_service import (
     materialize_prompt_family,
     read_reusable_prompt_family,
@@ -115,6 +125,9 @@ _MAX_FINDINGS_TARGET_SOURCE_PAGE_CHARS = 5000
 _MAX_FINDINGS_TARGET_SOURCE_CHARS = 32000
 _MAX_PROVISIONAL_FINDINGS_SOURCE_PAGES = 24
 _MAX_PROVISIONAL_FINDINGS_SOURCE_CHARS = 64000
+_MAX_DOCMAP_NAVIGATION_PAGES = 500
+_MAX_DOCMAP_NAVIGATION_CHARS = 160000
+_MAX_DOCMAP_NAVIGATION_PAGE_CHARS = 1600
 _FINDINGS_TARGET_METADATA_TITLE = re.compile(
     r"\b(?:about the research|research methodology|survey methodology|"
     r"methodology|respondent profiles?|survey scope|foreword|authors?|"
@@ -1124,6 +1137,61 @@ def _parse_json_payload_from_text(text: str) -> Optional[object]:
     return parsed
 
 
+def _docmap_navigation_pages(
+    source_spans: list[dict[str, object]],
+    reconciliation: PdfPageReconciliationResponse,
+) -> list[dict]:
+    """Return bounded original page text as navigation hints, never evidence."""
+    pages: dict[int, str] = {}
+    conflicts: set[int] = set()
+    for span in source_spans:
+        if not isinstance(span, dict):
+            continue
+        page = span.get("page")
+        if (
+            not isinstance(page, int)
+            or isinstance(page, bool)
+            or page <= 0
+            or span.get("id") != f"source:page:{page}"
+            or not isinstance(span.get("text"), str)
+            or page > reconciliation.physical_page_count
+        ):
+            continue
+        content = str(span["text"]).strip()
+        if not content:
+            continue
+        if page in pages and pages[page] != content:
+            conflicts.add(page)
+        else:
+            pages[page] = content
+    for page in conflicts:
+        pages.pop(page, None)
+    if not pages or len(pages) > _MAX_DOCMAP_NAVIGATION_PAGES:
+        return []
+    per_page = min(
+        _MAX_DOCMAP_NAVIGATION_PAGE_CHARS,
+        _MAX_DOCMAP_NAVIGATION_CHARS // len(pages),
+    )
+    result = []
+    for page, content in sorted(pages.items()):
+        if len(content) > per_page:
+            head = per_page * 5 // 8
+            content = (
+                content[:head] + "\n[... omitted ...]\n" + content[-(per_page - head) :]
+            )
+        mapping = reconciliation.mappings[page - 1]
+        result.append(
+            {
+                "physical_page": page,
+                "verified_printed_label": (
+                    mapping.printed_label if mapping.status == "verified" else None
+                ),
+                "text_excerpt": content,
+            }
+        )
+    return result
+
+
 def generate_evidence_packs(
     report_id: str,
     report_name: str,
@@ -1137,6 +1205,7 @@ def generate_evidence_packs(
     source_text: str = "",
     source_spans: Optional[list[dict[str, object]]] = None,
     *,
+    source_pdf_path: str = "",
     openai_client=None,
     prompt_client=prompt_service,
     analysis_store=report_analysis_store_service,
@@ -1145,6 +1214,7 @@ def generate_evidence_packs(
     retrieval_results_observer=None,
     findings_retrieval_results_observer=None,
     visual_ambiguity_source_identity: str = "",
+    page_reconciler=pdf_service.reconcile_pdf_pages,
 ) -> Dict[str, dict]:
     ctx = ctx or new_run_context(task_id=f"evidence_pack:{report_id}")
     source_identity_id = str(ctx.source_identity_id or "").strip()
@@ -1190,6 +1260,52 @@ def generate_evidence_packs(
     step_name = doc_strategy.pack_name
     step_ctx = child_context(ctx, task_id=f"{ctx.task_id}:{step_name}")
     pack_contexts[step_name] = step_ctx
+    reconciliation = None
+    verified_printed_pages: Optional[set[int]] = None
+    if source_pdf_path and validated_source_spans:
+        reconciliation = page_reconciler(
+            PdfPageReconciliationRequest(
+                schema_version=PDF_PAGE_RECONCILIATION_SCHEMA_VERSION,
+                path=source_pdf_path,
+            ),
+            step_ctx,
+        )
+        if not md5 or reconciliation.input_pdf_md5 != str(md5).lower():
+            raise AppError(
+                code="docmap_source_identity_mismatch",
+                message="DocMap navigation requires the reconciled source PDF identity",
+                retryable=False,
+            )
+        labels = [
+            int(mapping.printed_label)
+            for mapping in reconciliation.mappings
+            if mapping.status == "verified"
+            and mapping.printed_label
+            and mapping.printed_label.isascii()
+            and mapping.printed_label.isdigit()
+            and int(mapping.printed_label) > 0
+        ]
+        label_counts = Counter(labels)
+        verified_printed_pages = {
+            label for label, count in label_counts.items() if count == 1
+        }
+    navigation_pages = (
+        _docmap_navigation_pages(validated_source_spans, reconciliation)
+        if reconciliation is not None
+        else []
+    )
+    logger.info(
+        log_event(
+            step_ctx,
+            role="generator",
+            event="doc_map_navigation_context_prepared",
+            module=logger.name,
+            fields={
+                "source_span_count": len(validated_source_spans),
+                "navigation_page_count": len(navigation_pages),
+            },
+        )
+    )
     retrieval_results: list = []
     retrieval_observed = False
 
@@ -1219,6 +1335,15 @@ def generate_evidence_packs(
             prompt_family_reuse_reader=prompt_family_reuse_reader,
             deferred_materializations=deferred_materializations,
             strategy=doc_strategy,
+            prompt_user_variables={
+                "navigation_pages_json": json.dumps(
+                    navigation_pages, ensure_ascii=False
+                )
+            },
+            verified_docmap_printed_pages=verified_printed_pages,
+            verified_docmap_physical_pages={
+                int(page["physical_page"]) for page in navigation_pages
+            },
             retrieval_results_observer=observe_doc_map_results,
             require_retrieval_results=shares_retrieval,
         )
@@ -1748,6 +1873,8 @@ def _generate_pack(
     strategy: EvidencePackStrategy,
     prompt_user_variables: Optional[Dict[str, str]] = None,
     source_spans: Optional[list[dict[str, object]]] = None,
+    verified_docmap_printed_pages: Optional[set[int]] = None,
+    verified_docmap_physical_pages: Optional[set[int]] = None,
     findings_retrieval_results_observer=None,
     findings_retrieval_targets: Optional[list[dict[str, object]]] = None,
     shared_retrieval_context_json: str = "",
@@ -1836,6 +1963,16 @@ def _generate_pack(
                 "vector_store_content_hash": vector_store_content_hash,
                 "prompt_user_variables": prompt_user_variables or {},
                 "shared_retrieval_context_json": shared_retrieval_context_json,
+                **(
+                    {
+                        "verified_docmap_printed_pages": sorted(
+                            verified_docmap_printed_pages
+                        )
+                    }
+                    if pack_name == "doc_map"
+                    and verified_docmap_printed_pages is not None
+                    else {}
+                ),
             }
         )
         if vector_provenance_verified
@@ -1895,8 +2032,59 @@ def _generate_pack(
             always_materialize,
         )
 
+    def apply_docmap_page_reconciliation(payload: dict) -> dict:
+        if pack_name == "doc_map":
+            removed_physical_count = 0
+            for section in payload.get("sections", []):
+                if isinstance(section, dict) and isinstance(
+                    section.get("physical_pages"), list
+                ):
+                    previous_count = len(section["physical_pages"])
+                    section["physical_pages"] = [
+                        page
+                        for page in section["physical_pages"]
+                        if page in (verified_docmap_physical_pages or set())
+                    ]
+                    removed_physical_count += previous_count - len(
+                        section["physical_pages"]
+                    )
+            if removed_physical_count:
+                logger.info(
+                    log_event(
+                        ctx,
+                        role="generator",
+                        event="doc_map_unbound_physical_pages_removed",
+                        module=logger.name,
+                        fields={"removed_page_count": removed_physical_count},
+                    )
+                )
+        if pack_name == "doc_map" and verified_docmap_printed_pages is not None:
+            removed_count = 0
+            for section in payload.get("sections", []):
+                if isinstance(section, dict) and isinstance(section.get("pages"), list):
+                    previous_count = len(section["pages"])
+                    section["pages"] = [
+                        page
+                        for page in section["pages"]
+                        if page in verified_docmap_printed_pages
+                    ]
+                    removed_count += previous_count - len(section["pages"])
+            if removed_count:
+                logger.info(
+                    log_event(
+                        ctx,
+                        role="generator",
+                        event="doc_map_unverified_printed_pages_removed",
+                        module=logger.name,
+                        fields={"removed_page_count": removed_count},
+                    )
+                )
+        return payload
+
     def normalize_and_validate_reused(payload: object) -> dict:
-        normalized = strategy.normalize_payload(payload, report_id, report_name).payload
+        normalized = apply_docmap_page_reconciliation(
+            strategy.normalize_payload(payload, report_id, report_name).payload
+        )
         validate_schema(
             SchemaValidateRequest(
                 schema_version="1.0", payload=normalized, schema_name=schema_name
@@ -2184,7 +2372,9 @@ def _generate_pack(
                 message="doc_map payload must be a JSON object",
                 retryable=False,
             )
-        normalized = strategy.normalize_payload(payload, report_id, report_name).payload
+        normalized = apply_docmap_page_reconciliation(
+            strategy.normalize_payload(payload, report_id, report_name).payload
+        )
         # A limitations pack with an explicitly empty list has a deterministic
         # meaning: no limitation was found.  Canonicalize that documented
         # optional-pack abstention before the shared bounded recovery service
