@@ -13,9 +13,11 @@ text: |
   Do not infer a category from position alone or color without a legend. Do not invent missing
   text, values, relationships, or context. Record ambiguity and illegible or
   conflicting details in uncertainties instead of guessing.
-  For a percentage, distinguish the subgroup being counted from the base of
-  the percentage. If a chart says only "total" without defining that base,
-  record the unspecified denominator; do not infer it from a nearby subgroup.
+  Do not add an aggregate count or total unless it is explicitly shown.
+  For a percentage, the group meeting a condition is the numerator, not the
+  respondent base. Quote the heading faithfully; assert the denominator only
+  when the page establishes it. If a chart says only "total" without defining
+  the base, record it as unspecified; do not infer it from a nearby subgroup.
   Preserve the named measure and population when stated in the chart title or
   caption. If footnotes or arithmetic leave the exact normalization unclear,
   describe only the unresolved normalization; do not claim the named measure
