@@ -283,8 +283,14 @@ def test_source_reader_is_claim_blind_and_sees_the_verified_page(tmp_path):
     )
     prompt = source.system_prompt + "\n" + source.user_prompt
     system_text = " ".join(source.system_prompt.split())
-    assert "distinguish the subgroup being counted from the base" in system_text
-    assert "record the unspecified denominator" in system_text
+    assert "the group meeting a condition is the numerator, not the respondent base" in (
+        system_text
+    )
+    assert "assert the denominator only when the page establishes it" in system_text
+    assert "record it as unspecified" in system_text
+    assert "do not add an aggregate count or total unless it is explicitly shown" in (
+        system_text.lower()
+    )
     verifier_system = " ".join(verifier.system_prompt.split())
     assert "do not infer the base of one measure from another's cohort" in (
         verifier_system
