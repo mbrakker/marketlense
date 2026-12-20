@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import re
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import asdict, replace
+from pathlib import Path
 from typing import Callable
 
+from src.contracts.files import FileBundleHashRequest
 from src.contracts.report_generation import ReportSourceState
 from src.contracts.verified_claims import (
     VisualSourceInventoryResponse,
@@ -13,13 +17,226 @@ from src.contracts.verified_claims import (
     VisualSourceReadingResponse,
     source_reading_matches_binding,
 )
+from src.generators.prompt_preparation import prepare_prompt_bundle
+from src.generators.verified_claims_canary import (
+    VisualAuthorityCanaryConfig,
+    default_visual_authority_output_dir,
+)
+from src.generators.verified_claims_recovery import source_pdf_sha256
 from src.generators.verified_claims_visual_generator import (
     VerifiedClaimsVisualDependencies,
     inventory_visual_source_pages,
     read_visual_source_pages,
 )
+from src.utils.cache_utils import sha256_json
 from src.utils.errors import AppError
 from src.utils.logging import child_context
+from src.utils.run_budget import report_runtime_run_budget
+
+
+def visual_source_manifest_from_payload(
+    payload: object, *, page_count: int
+) -> VisualSourceManifest | None:
+    """Restore only a structurally complete manifest; reuse needs further checks."""
+
+    if not isinstance(payload, dict) or payload.get("schema_version") != "1.0":
+        return None
+    identity = payload.get("source_identity")
+    if (
+        not isinstance(identity, str)
+        or not re.search(
+            r"(?:^|[|,; ])pdf-sha256[:=][0-9a-f]{64}(?:$|[|,; ])", identity, re.I
+        )
+        or type(page_count) is not int
+        or page_count <= 0
+        or type(payload.get("page_count")) is not int
+        or payload.get("page_count") != page_count
+        or not isinstance(payload.get("inventories"), list)
+        or not isinstance(payload.get("readings"), list)
+    ):
+        return None
+    try:
+        inventories = [
+            VisualSourceInventoryResponse(**item) for item in payload["inventories"]
+        ]
+        readings = [VisualSourceReadingResponse(**item) for item in payload["readings"]]
+    except (TypeError, ValueError):
+        return None
+    outcomes: dict[str, str] = {}
+    image_hashes: dict[str, str] = {}
+    for batch in inventories:
+        if (
+            batch.schema_version != "1.0"
+            or batch.source_identity != identity
+            or not isinstance(batch.outcomes, dict)
+            or not batch.outcomes
+            or not isinstance(batch.image_paths, dict)
+            or not isinstance(batch.image_sha256, dict)
+            or set(batch.outcomes) != set(batch.image_paths)
+            or set(batch.outcomes) != set(batch.image_sha256)
+            or set(batch.outcomes) & set(outcomes)
+            or not isinstance(batch.prompt_content_hash, str)
+            or not re.fullmatch(r"[0-9a-fA-F]{64}", batch.prompt_content_hash)
+            or not isinstance(batch.execution_identity, str)
+            or not re.fullmatch(r"[0-9a-fA-F]{64}", batch.execution_identity)
+        ):
+            return None
+        for page, outcome in batch.outcomes.items():
+            if (
+                not isinstance(page, str)
+                or not page.isascii()
+                or not page.isdigit()
+                or str(int(page)) != page
+                or not 1 <= int(page) <= page_count
+                or not isinstance(outcome, str)
+                or outcome not in {"chart_or_table", "no_chart_or_table", "unresolved"}
+                or not isinstance(batch.image_paths[page], str)
+                or not batch.image_paths[page]
+                or not isinstance(batch.image_sha256[page], str)
+                or not re.fullmatch(r"[0-9a-fA-F]{64}", batch.image_sha256[page])
+            ):
+                return None
+        outcomes.update(batch.outcomes)
+        image_hashes.update(batch.image_sha256)
+    if set(outcomes) != {str(page) for page in range(1, page_count + 1)}:
+        return None
+    selected = {
+        page for page, outcome in outcomes.items() if outcome != "no_chart_or_table"
+    }
+    seen: set[str] = set()
+    for reading in readings:
+        if (
+            reading.schema_version != "1.0"
+            or not isinstance(reading.image_paths, dict)
+            or len(reading.image_paths) != 1
+            or not isinstance(reading.image_sha256, dict)
+            or set(reading.image_paths) != set(reading.image_sha256)
+            or not isinstance(reading.prompt_content_hash, str)
+            or not re.fullmatch(r"[0-9a-fA-F]{64}", reading.prompt_content_hash)
+            or not isinstance(reading.execution_identity, str)
+            or not re.fullmatch(r"[0-9a-fA-F]{64}", reading.execution_identity)
+        ):
+            return None
+        page = next(iter(reading.image_paths))
+        if (
+            page not in selected
+            or page in seen
+            or not isinstance(reading.image_paths[page], str)
+            or not reading.image_paths[page]
+            or reading.image_sha256[page] != image_hashes[page]
+            or not isinstance(reading.source_reading, dict)
+            or not source_reading_matches_binding(
+                reading.source_reading, identity, [int(page)]
+            )
+        ):
+            return None
+        seen.add(page)
+    if selected != seen:
+        return None
+    return VisualSourceManifest(
+        schema_version="1.0",
+        source_identity=identity,
+        page_count=page_count,
+        inventories=inventories,
+        readings=readings,
+    )
+
+
+def visual_source_manifest_is_reusable(
+    manifest: VisualSourceManifest,
+    *,
+    source: ReportSourceState,
+    source_identity: str,
+    dependencies: VerifiedClaimsVisualDependencies,
+) -> bool:
+    """Check complete retained data against source bytes and current model policy."""
+
+    if (
+        not isinstance(manifest, VisualSourceManifest)
+        or manifest.source_identity != source_identity
+        or visual_source_manifest_from_payload(
+            asdict(manifest), page_count=source.info_response.page_count
+        )
+        is None
+    ):
+        return False
+    expected_source = source_pdf_sha256(source_identity)
+    if not expected_source:
+        return False
+    runtime = source.runtime
+    bundles = {}
+    for namespace in (
+        "report_vs/validate/visual_source_inventory",
+        "report_vs/validate/visual_source_reading",
+    ):
+        bundle = prepare_prompt_bundle(
+            namespace=namespace,
+            settings=runtime.settings,
+            ctx=runtime.ctx,
+            prompt_client=dependencies,
+            user_variables={"image_page_map": "image 1 = physical PDF page 1"},
+        )
+        if (
+            not bundle.resolved_model.lower()
+            .removeprefix("openai/")
+            .startswith("gpt-6-luna")
+            or bundle.effective_reasoning_effort.lower() != "high"
+        ):
+            return False
+        bundles[namespace] = bundle
+    inventory = bundles["report_vs/validate/visual_source_inventory"]
+    reading = bundles["report_vs/validate/visual_source_reading"]
+    if any(
+        item.prompt_content_hash != inventory.prompt_content_hash
+        or item.execution_identity != inventory.execution_identity.execution_identity
+        for item in manifest.inventories
+    ) or any(
+        item.prompt_content_hash != reading.prompt_content_hash
+        or item.execution_identity != reading.execution_identity.execution_identity
+        for item in manifest.readings
+    ):
+        return False
+    source_hash = dependencies.hash_file_bundle(
+        FileBundleHashRequest(schema_version="1.0", paths=[runtime.local_pdf_path]),
+        runtime.ctx,
+    )
+    if (
+        getattr(source_hash, "file_sha256", {}).get(runtime.local_pdf_path, "").lower()
+        != expected_source
+    ):
+        raise AppError(
+            code="verified_claims_source_pdf_hash_mismatch",
+            message="Source PDF hash does not match the expected source identity",
+            retryable=False,
+        )
+    expected_images: dict[str, str] = {}
+    items: list[VisualSourceInventoryResponse | VisualSourceReadingResponse] = [
+        *manifest.inventories,
+        *manifest.readings,
+    ]
+    for item in items:
+        for page, path in item.image_paths.items():
+            digest = item.image_sha256[page].lower()
+            if path in expected_images and expected_images[path] != digest:
+                return False
+            expected_images[path] = digest
+    paths = list(expected_images)
+    for offset in range(0, len(paths), 12):
+        batch = paths[offset : offset + 12]
+        try:
+            hashes = dependencies.hash_file_bundle(
+                FileBundleHashRequest(schema_version="1.0", paths=batch), runtime.ctx
+            )
+        except AppError as error:
+            if error.code == "file_not_found":
+                return False
+            raise
+        actual = getattr(hashes, "file_sha256", {})
+        if not isinstance(actual, dict) or any(
+            str(actual.get(path, "")).lower() != expected_images[path] for path in batch
+        ):
+            return False
+    return True
 
 
 def prepare_visual_source_manifest(
@@ -134,4 +351,58 @@ def prepare_visual_source_manifest(
         page_count=count,
         inventories=inventories,
         readings=readings,
+    )
+
+
+def ensure_visual_source_manifest(
+    source: ReportSourceState,
+    *,
+    source_identity: str,
+    output_dir: str,
+    dependencies: VerifiedClaimsVisualDependencies,
+) -> ReportSourceState:
+    """Reuse a compatible source manifest or rebuild it for this processing run."""
+
+    manifest = source.visual_manifest
+    if manifest is not None and visual_source_manifest_is_reusable(
+        manifest,
+        source=source,
+        source_identity=source_identity,
+        dependencies=dependencies,
+    ):
+        return source
+    return replace(
+        source,
+        visual_manifest=prepare_visual_source_manifest(
+            source,
+            source_identity=source_identity,
+            output_dir=output_dir,
+            dependencies=dependencies,
+        ),
+    )
+
+
+def ensure_canary_visual_source(
+    source: ReportSourceState, config: VisualAuthorityCanaryConfig
+) -> ReportSourceState:
+    """Prepare or safely reuse visual context for a verified processing run."""
+
+    runtime = source.runtime
+    dependencies = config.dependencies or VerifiedClaimsVisualDependencies.default()
+    dependencies = replace(dependencies, run_budget=report_runtime_run_budget(runtime))
+    root = config.output_dir or default_visual_authority_output_dir(
+        runtime.settings.output_dir
+    )
+    run_key = sha256_json(
+        {
+            "run_id": runtime.ctx.run_id,
+            "task_id": runtime.ctx.task_id,
+            "source_identity": config.source_identity,
+        }
+    )[:20]
+    return ensure_visual_source_manifest(
+        source,
+        source_identity=config.source_identity,
+        output_dir=str(Path(root) / run_key),
+        dependencies=dependencies,
     )

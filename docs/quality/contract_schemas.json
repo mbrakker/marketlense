@@ -38286,6 +38286,16 @@
         },
         "title_resolution": {
           "$ref": "#/$defs/src.contracts.report_identity.ReportTitleResolution"
+        },
+        "visual_manifest": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/src.contracts.verified_claims.VisualSourceManifest"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [

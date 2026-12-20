@@ -26,6 +26,10 @@ from src.contracts.pdf_text import (
 from src.contracts.prompts import PromptLoadRequest
 from src.contracts.regeneration import FailureFingerprint
 from src.contracts.report_generation import ReportRuntimeState
+from src.contracts.verified_claims import (
+    VisualSourceInventoryResponse,
+    VisualSourceManifest,
+)
 from src.generators.artifact_prompt_provenance import current_artifact_prompt_identity
 from src.generators.report_generation_dependencies import ReportGenerationDependencies
 from src.generators.report_render_generator import render_preview_asset
@@ -188,6 +192,42 @@ def test_regeneration_attempt_checkpoint_restores_typed_repair_delta() -> None:
     )
 
     assert isinstance(attempts[0].repair_delta.persisting[0], FailureFingerprint)
+
+
+def test_source_checkpoint_roundtrips_visual_manifest_and_rejects_wrong_page_count(
+    tmp_path: Path,
+) -> None:
+    runtime = _runtime(tmp_path)
+    source = _source(runtime)
+    count = source.info_response.page_count
+    source_identity = (
+        "pdf-sha256:"
+        + hashlib.sha256(Path(runtime.local_pdf_path).read_bytes()).hexdigest()
+    )
+    inventory = VisualSourceInventoryResponse(
+        schema_version="1.0",
+        source_identity=source_identity,
+        outcomes={str(page): "no_chart_or_table" for page in range(1, count + 1)},
+        request_id="inventory",
+        model="gpt-6-luna",
+        prompt_content_hash="a" * 64,
+        execution_identity="b" * 64,
+        image_paths={str(page): f"page-{page}.png" for page in range(1, count + 1)},
+        image_sha256={str(page): "c" * 64 for page in range(1, count + 1)},
+    )
+    manifest = VisualSourceManifest(
+        schema_version="1.0",
+        source_identity=source_identity,
+        page_count=count,
+        inventories=[inventory],
+        readings=[],
+    )
+    serialized = _source_checkpoint_payload(replace(source, visual_manifest=manifest))
+    restored = _source_state_from_checkpoint(runtime, serialized)
+    assert restored.visual_manifest == manifest
+
+    serialized["visual_manifest"]["page_count"] = count + 1
+    assert _source_state_from_checkpoint(runtime, serialized).visual_manifest is None
 
 
 def test_checkpoint_roundtrips_chart_provenance_and_rejects_tampered_identity(

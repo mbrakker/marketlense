@@ -70,8 +70,10 @@ from src.services.prompt_family_materialization_service import materialize_promp
 from src.services.report_store_service import record_artifact_lineage
 from src.utils.cache_utils import sha256_json
 from src.utils.errors import AppError
-from src.utils.pdf_text_layout import two_panel_chart_platform_names
 from src.utils.logging import log_event
+from src.utils.pdf_text_layout import two_panel_chart_platform_names
+
+from .visual_source import visual_source_manifest_from_payload
 
 logger = logging.getLogger("market_lense.report_generation_orchestrator")
 REPORT_PIPELINE_NAME = "report_generation"
@@ -1220,6 +1222,11 @@ def _source_checkpoint_payload(source: ReportSourceState) -> dict:
         "analysis_pdf_path": source.analysis_pdf_path,
         "ocr_fallback_used": source.ocr_fallback_used,
         "ocr_pdf_path": source.ocr_pdf_path,
+        "visual_manifest": (
+            asdict(source.visual_manifest)
+            if source.visual_manifest is not None
+            else None
+        ),
     }
 
 
@@ -1464,6 +1471,9 @@ def _source_state_from_checkpoint(
         ocr_pdf_path=str(raw_source.get("ocr_pdf_path") or ""),
         pdf_context=None,
         pdf_context_for_tasks=None,
+        visual_manifest=visual_source_manifest_from_payload(
+            raw_source.get("visual_manifest"), page_count=int(info_raw["page_count"])
+        ),
     )
 
 

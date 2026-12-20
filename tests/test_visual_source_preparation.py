@@ -1,18 +1,27 @@
 from __future__ import annotations
 
+from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
 
+from src.contracts.pdf_text import PdfTextExtractResponse, PdfTextPage
 from src.contracts.run_context import RunContext
 from src.contracts.verified_claims import (
     VisualSourceInventoryResponse,
     VisualSourceReadingResponse,
 )
+from src.generators.prompt_preparation import prepare_prompt_bundle
+from src.orchestrators._report_analysis_orchestrator.source_evidence import (
+    build_findings_source_spans,
+)
 from src.orchestrators._report_generation_orchestrator.visual_source import (
     prepare_visual_source_manifest,
+    visual_source_manifest_is_reusable,
 )
+from src.services.prompt_service import load_prompt_set, render_prompt
 from src.utils.errors import AppError
+from tests._test_verified_claims_visual_generator.cases_01_visual import _settings
 
 
 def _source(tmp_path):
@@ -67,7 +76,7 @@ def _reading(request, _settings, _ctx, _dependencies):
                 {
                     "physical_page": page,
                     "observations": ["Visible text."],
-                    "uncertainties": [],
+                    "uncertainties": ["The legend is unclear."] if page == 2 else [],
                 }
             ],
         },
@@ -160,3 +169,136 @@ def test_visual_preparation_rejects_inventory_reading_image_mismatch(tmp_path):
             inventory_fn=_inventory,
             reading_fn=mismatched,
         )
+
+
+def test_visual_manifest_reuse_checks_current_prompt_and_source_images(tmp_path):
+    source = _source(tmp_path)
+    source.runtime.settings = _settings(tmp_path)
+    source_identity = "pdf-sha256:" + "a" * 64
+    dependencies = SimpleNamespace(
+        load_prompt_set=load_prompt_set,
+        render_prompt=render_prompt,
+        hash_file_bundle=lambda request, _ctx: SimpleNamespace(
+            file_sha256={
+                path: ("a" if path == "source.pdf" else "c") * 64
+                for path in request.paths
+            }
+        ),
+    )
+    manifest = prepare_visual_source_manifest(
+        source,
+        source_identity=source_identity,
+        output_dir=str(tmp_path),
+        dependencies=dependencies,
+        inventory_fn=_inventory,
+        reading_fn=_reading,
+    )
+
+    def bundle(namespace):
+        return prepare_prompt_bundle(
+            namespace=namespace,
+            settings=source.runtime.settings,
+            ctx=source.runtime.ctx,
+            prompt_client=dependencies,
+            user_variables={"image_page_map": "image 1 = physical PDF page 1"},
+        )
+
+    inventory = bundle("report_vs/validate/visual_source_inventory")
+    reading = bundle("report_vs/validate/visual_source_reading")
+    manifest = replace(
+        manifest,
+        inventories=[
+            replace(
+                x,
+                prompt_content_hash=inventory.prompt_content_hash,
+                execution_identity=inventory.execution_identity.execution_identity,
+            )
+            for x in manifest.inventories
+        ],
+        readings=[
+            replace(
+                x,
+                prompt_content_hash=reading.prompt_content_hash,
+                execution_identity=reading.execution_identity.execution_identity,
+            )
+            for x in manifest.readings
+        ],
+    )
+    assert visual_source_manifest_is_reusable(
+        manifest,
+        source=source,
+        source_identity=source_identity,
+        dependencies=dependencies,
+    )
+    stale = replace(
+        manifest,
+        readings=[
+            replace(manifest.readings[0], prompt_content_hash="f" * 64),
+            *manifest.readings[1:],
+        ],
+    )
+    assert not visual_source_manifest_is_reusable(
+        stale, source=source, source_identity=source_identity, dependencies=dependencies
+    )
+    dependencies.hash_file_bundle = lambda request, _ctx: SimpleNamespace(
+        file_sha256={
+            path: ("a" if path == "source.pdf" else "f") * 64 for path in request.paths
+        }
+    )
+    assert not visual_source_manifest_is_reusable(
+        manifest,
+        source=source,
+        source_identity=source_identity,
+        dependencies=dependencies,
+    )
+    dependencies.hash_file_bundle = lambda request, _ctx: SimpleNamespace(
+        file_sha256=dict.fromkeys(request.paths, "f" * 64)
+    )
+    with pytest.raises(AppError, match="Source PDF hash"):
+        visual_source_manifest_is_reusable(
+            manifest,
+            source=source,
+            source_identity=source_identity,
+            dependencies=dependencies,
+        )
+
+
+def test_source_evidence_keeps_visual_readings_provisional_and_page_bound(tmp_path):
+    source = _source(tmp_path)
+    source.runtime.md5 = "source-md5"
+    pages = [PdfTextPage(page_number=i, text=f"Native page {i}") for i in range(1, 14)]
+    text = " ".join(page.text for page in pages)
+    source.text_response = PdfTextExtractResponse(
+        schema_version="1.0",
+        text=text,
+        pages_extracted=13,
+        char_count=len(text),
+        text_density=len(text) / 13,
+        pages=pages,
+    )
+    source.analysis_pdf_path = "source.pdf"
+    source.pdf_context_for_tasks = None
+    source_identity = "pdf-sha256:" + "a" * 64
+    manifest = prepare_visual_source_manifest(
+        source,
+        source_identity=source_identity,
+        output_dir=str(tmp_path),
+        dependencies=SimpleNamespace(),
+        inventory_fn=_inventory,
+        reading_fn=_reading,
+    )
+    spans = build_findings_source_spans(
+        source,
+        extract_pdf_text=lambda *_: pytest.fail("unexpected extraction"),
+        ctx=source.runtime.ctx,
+        visual_manifest=manifest,
+        visual_source_identity=source_identity,
+    )
+    visual = [span for span in spans if span.get("visual_kind") == "full_page_reading"]
+    assert [span["page"] for span in visual] == [2, 13]
+    assert all(span["source_pack"] == "source_pdf_visual" for span in visual)
+    assert all(span["verbatim"] is False for span in visual)
+    assert all(span["evidence_kind"] == "visual_model_transcription" for span in visual)
+    assert all(span["source_identity"] == source_identity for span in visual)
+    assert all("Visible text." in span["text"] for span in visual)
+    assert "Source uncertainty: The legend is unclear." in visual[0]["text"]

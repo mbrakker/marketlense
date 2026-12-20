@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from dataclasses import asdict
 from typing import Callable
 
 from src.contracts.pdf_text import (
@@ -10,6 +11,10 @@ from src.contracts.pdf_text import (
 )
 from src.contracts.report_generation import ReportSourceState
 from src.contracts.run_context import RunContext
+from src.contracts.verified_claims import VisualSourceManifest
+from src.orchestrators._report_generation_orchestrator.visual_source import (
+    visual_source_manifest_from_payload,
+)
 from src.utils.errors import AppError
 from src.utils.logging import child_context, log_event
 from src.utils.pdf_text_layout import (
@@ -30,6 +35,8 @@ def build_findings_source_spans(
     ],
     ctx: RunContext,
     chart_identity_enricher: Callable[[PdfTextPage], PdfTextPage] | None = None,
+    visual_manifest: VisualSourceManifest | None = None,
+    visual_source_identity: str = "",
 ) -> list[dict[str, object]]:
     """Reuse prompt-context pages and load remaining pages for evidence checks."""
 
@@ -233,4 +240,50 @@ def build_findings_source_spans(
                 "prompt_sha256": evidence.prompt_sha256,
             }
         )
+    if visual_manifest is not None:
+        if (
+            not isinstance(visual_manifest, VisualSourceManifest)
+            or visual_manifest.source_identity != visual_source_identity
+            or visual_source_manifest_from_payload(
+                asdict(visual_manifest), page_count=page_count
+            )
+            is None
+        ):
+            raise AppError(
+                code="visual_source_manifest_invalid",
+                message="Visual source manifest is incomplete or source-mismatched",
+                retryable=False,
+            )
+        for reading in visual_manifest.readings:
+            page_data = reading.source_reading["pages"][0]
+            page_number = page_data["physical_page"]
+            key = str(page_number)
+            observations = list(page_data["observations"])
+            uncertainties = list(page_data["uncertainties"])
+            text = "\n".join(
+                [
+                    "Model-derived provisional visual transcription; "
+                    "not native PDF text or a verified fact.",
+                    *observations,
+                    *[f"Source uncertainty: {item}" for item in uncertainties],
+                ]
+            )
+            source_spans.append(
+                {
+                    "id": f"source:page:{page_number}:visual:full",
+                    "page": page_number,
+                    "text": text,
+                    "source_pack": "source_pdf_visual",
+                    "evidence_kind": "visual_model_transcription",
+                    "visual_kind": "full_page_reading",
+                    "verbatim": False,
+                    "source_identity": visual_source_identity,
+                    "image_path": reading.image_paths[key],
+                    "image_sha256": reading.image_sha256[key],
+                    "model": reading.source_reading.get("model", ""),
+                    "request_id": reading.source_reading.get("request_id", ""),
+                    "prompt_sha256": reading.prompt_content_hash,
+                    "execution_identity": reading.execution_identity,
+                }
+            )
     return source_spans

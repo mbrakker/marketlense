@@ -131,6 +131,7 @@ from .checkpoints import (
     _vector_indexing_state_from_checkpoint,
     _write_stage_checkpoint,
 )
+from .visual_source import ensure_canary_visual_source
 
 logger = logging.getLogger("market_lense.report_generation_orchestrator")
 REPORT_PIPELINE_NAME = "report_generation"
@@ -1929,6 +1930,19 @@ def _resume_from_source_checkpoint(
     )
     _log_semantic_restart(runtime, checkpoint, checkpoint_path)
     source = _source_state_from_checkpoint(runtime, checkpoint.payload.get("source"))
+    if visual_authority_canary is not None:
+        prepared_source = ensure_canary_visual_source(source, visual_authority_canary)
+        if prepared_source is not source:
+            source = prepared_source
+            _write_stage_checkpoint(
+                runtime,
+                stage_name=STAGE_SOURCE_PREPARED,
+                artifact_refs=dict(checkpoint.artifact_refs),
+                payload={
+                    **dict(checkpoint.payload),
+                    "source": _source_checkpoint_payload(source),
+                },
+            )
     vector_state = start_vector_store_indexing(runtime, source, dependencies.analysis)
     selection = select_report_figures(
         runtime,
@@ -2016,6 +2030,19 @@ def _resume_from_selection_checkpoint(
     checkpoint_payload = checkpoint.payload
     _log_semantic_restart(runtime, checkpoint, checkpoint_path)
     source = _source_state_from_checkpoint(runtime, checkpoint_payload.get("source"))
+    if visual_authority_canary is not None:
+        prepared_source = ensure_canary_visual_source(source, visual_authority_canary)
+        if prepared_source is not source:
+            source = prepared_source
+            _write_stage_checkpoint(
+                runtime,
+                stage_name=STAGE_SELECTION_COMPLETE,
+                artifact_refs=dict(checkpoint.artifact_refs),
+                payload={
+                    **dict(checkpoint_payload),
+                    "source": _source_checkpoint_payload(source),
+                },
+            )
     selection = _selection_state_from_checkpoint(
         runtime, source, checkpoint_payload.get("selection")
     )

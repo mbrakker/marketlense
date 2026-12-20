@@ -77,6 +77,7 @@ from .resume import (
     _score_ingested_report_source,
     _select_latest_safe_restart_stage,
 )
+from .visual_source import ensure_canary_visual_source
 
 logger = logging.getLogger("market_lense.report_generation_orchestrator")
 REPORT_PIPELINE_NAME = "report_generation"
@@ -719,6 +720,8 @@ def run_report_generation(
             ocr_openai_client=source_openai_client,
             identity_openai_client=source_openai_client,
         )
+        if visual_authority_canary is not None:
+            source = ensure_canary_visual_source(source, visual_authority_canary)
         analysis_checkpoint_path = _write_stage_checkpoint(
             runtime,
             stage_name=STAGE_SOURCE_PREPARED,

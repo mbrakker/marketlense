@@ -62,6 +62,9 @@ from src.generators.verified_claims_canary import (
     VisualAuthorityCanaryConfig,
     build_visual_authority_admitter,
 )
+from src.generators.verified_claims_visual_generator import (
+    VerifiedClaimsVisualDependencies,
+)
 from src.orchestrators._report_analysis_orchestrator.artifact_batches import (
     ArtifactStepTaskScheduler,
     ArtifactTaskRenderer,
@@ -115,6 +118,9 @@ from src.orchestrators._report_analysis_orchestrator.vector_store import (
     VECTOR_STORE_READY_STATUSES,
     _await_vector_store_indexing,
     _is_vector_store_ready,
+)
+from src.orchestrators._report_generation_orchestrator.visual_source import (
+    visual_source_manifest_is_reusable,
 )
 from src.services import file_service, report_analysis_store_service
 from src.utils.cache_utils import sha256_json
@@ -610,11 +616,41 @@ def run_report_analysis(
                 llm_client=source_openai_client,
             )
 
+    if visual_authority_canary is not None:
+        manifest = source.visual_manifest
+        if manifest is None:
+            raise AppError(
+                code="visual_source_manifest_missing",
+                message="Verified discovery requires prepared visual source context",
+                retryable=False,
+            )
+        if not visual_source_manifest_is_reusable(
+            manifest,
+            source=source,
+            source_identity=visual_authority_canary.source_identity,
+            dependencies=(
+                visual_authority_canary.dependencies
+                or VerifiedClaimsVisualDependencies.default()
+            ),
+        ):
+            raise AppError(
+                code="visual_source_manifest_stale",
+                message="Verified discovery requires current visual source context",
+                retryable=False,
+            )
     source_spans = build_findings_source_spans(
         source,
         extract_pdf_text=dependencies.extract_pdf_text,
         ctx=mode_ctx,
         chart_identity_enricher=chart_identity_enricher,
+        visual_manifest=(
+            source.visual_manifest if visual_authority_canary is not None else None
+        ),
+        visual_source_identity=(
+            visual_authority_canary.source_identity
+            if visual_authority_canary is not None
+            else ""
+        ),
     )
     # Page text from an OCR replacement is not automatically bound to the
     # original PDF's physical pages. Use source-page navigation only when the

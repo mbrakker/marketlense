@@ -19,6 +19,7 @@ from src.contracts.report_store import (
 )
 from src.contracts.run_context import RunContext
 from src.contracts.validation import ValidationReport
+from src.contracts.verified_claims import VisualSourceManifest
 from src.utils.errors import AppError
 
 
@@ -238,6 +239,10 @@ class ReportSourceState:
     pdf_context_for_tasks: Any = field(
         default=None,
         metadata={"doc": "PDF context visible to concurrent PDF-only tasks."},
+    )
+    visual_manifest: Optional[VisualSourceManifest] = field(
+        default=None,
+        metadata={"doc": "Provisional source-bound visual inventory and readings."},
     )
 
 
