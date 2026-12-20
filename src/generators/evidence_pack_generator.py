@@ -1201,8 +1201,7 @@ def generate_evidence_packs(
             retrieval_results_observer(retrieval_results)
 
     shares_retrieval = any(
-        strategy.pack_name in {"scope", "methods", "limitations"}
-        for strategy in strategies[1:]
+        strategy.pack_name in {"scope", "limitations"} for strategy in strategies[1:]
     )
     try:
         results[step_name] = _generate_pack(
@@ -1347,7 +1346,7 @@ def generate_evidence_packs(
                     disable_findings_reuse=bool(visual_ambiguity_source_identity),
                     shared_retrieval_context_json=(
                         serialize_shared_retrieval_context(retrieval_results)
-                        if strategy.pack_name in {"scope", "methods", "limitations"}
+                        if strategy.pack_name in {"scope", "limitations"}
                         else ""
                     ),
                     prompt_user_variables=(
@@ -1429,7 +1428,7 @@ def generate_evidence_packs(
                 disable_findings_reuse=bool(visual_ambiguity_source_identity),
                 shared_retrieval_context_json=(
                     serialize_shared_retrieval_context(retrieval_results)
-                    if strategy.pack_name in {"scope", "methods", "limitations"}
+                    if strategy.pack_name in {"scope", "limitations"}
                     else ""
                 ),
                 prompt_user_variables=(
