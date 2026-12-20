@@ -49734,6 +49734,40 @@
       ],
       "type": "object"
     },
+    "src.contracts.verified_claims.VisualSourceManifest": {
+      "additionalProperties": false,
+      "properties": {
+        "inventories": {
+          "items": {
+            "$ref": "#/$defs/src.contracts.verified_claims.VisualSourceInventoryResponse"
+          },
+          "type": "array"
+        },
+        "page_count": {
+          "type": "integer"
+        },
+        "readings": {
+          "items": {
+            "$ref": "#/$defs/src.contracts.verified_claims.VisualSourceReadingResponse"
+          },
+          "type": "array"
+        },
+        "schema_version": {
+          "type": "string"
+        },
+        "source_identity": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "source_identity",
+        "page_count",
+        "inventories",
+        "readings"
+      ],
+      "type": "object"
+    },
     "src.contracts.verified_claims.VisualSourceReadingRequest": {
       "additionalProperties": false,
       "properties": {

@@ -64,6 +64,21 @@ class VisualSourceInventoryResponse:
     )
 
 
+@dataclass(frozen=True)
+class VisualSourceManifest:
+    """Complete provisional visual preparation for an original PDF."""
+
+    schema_version: str = field(metadata={"doc": "Visual source manifest version."})
+    source_identity: str = field(metadata={"doc": "Original PDF SHA-256 identity."})
+    page_count: int = field(metadata={"doc": "Original physical PDF page count."})
+    inventories: List[VisualSourceInventoryResponse] = field(
+        metadata={"doc": "Complete, source-bound page inventory batches."}
+    )
+    readings: List[VisualSourceReadingResponse] = field(
+        metadata={"doc": "Provisional readings for selected or uncertain pages."}
+    )
+
+
 def source_reading_matches_binding(
     reading: Mapping[str, Any], source_identity: str, inspected_pages: Sequence[int]
 ) -> bool:
