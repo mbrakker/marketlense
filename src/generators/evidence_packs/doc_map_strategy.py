@@ -57,6 +57,35 @@ _CONTROL_TERMS = frozenset(
     }
 )
 _WORD_PATTERN = re.compile(r"[A-Za-z]+(?:['’-][A-Za-z]+)?")
+_PAGE_RANGE = re.compile(r"^(\d{1,6})\s*[-–—]\s*(\d{1,6})$")
+_MAX_PAGE_RANGE_SIZE = 1000
+
+
+def _docmap_pages(value: object) -> list[int]:
+    """Normalize explicit printed-page ranges without changing evidence bindings."""
+    items = value if isinstance(value, list) else [value]
+    result: list[int] = []
+    seen: set[int] = set()
+    for item in items:
+        parts = re.split(r"[,;|]", item) if isinstance(item, str) else [item]
+        for part in parts:
+            match = (
+                _PAGE_RANGE.fullmatch(part.strip()) if isinstance(part, str) else None
+            )
+            if match:
+                start, end = map(int, match.groups())
+                numbers = (
+                    list(range(start, end + 1))
+                    if start > 0 and 0 <= end - start < _MAX_PAGE_RANGE_SIZE
+                    else []
+                )
+            else:
+                numbers = coerce_pages(part)
+            for number in numbers:
+                if number not in seen:
+                    seen.add(number)
+                    result.append(number)
+    return result
 
 
 def build_empty_payload(reason: str) -> dict[str, object]:
@@ -361,7 +390,7 @@ def normalize_payload(
                 changed = True
 
             raw_pages = sec.get("pages")
-            resolved_pages = coerce_pages(raw_pages) or coerce_pages(sec.get("page"))
+            resolved_pages = _docmap_pages(raw_pages) or _docmap_pages(sec.get("page"))
             if raw_pages != resolved_pages or ("pages" not in sec and resolved_pages):
                 sec["pages"] = resolved_pages
                 changed = True

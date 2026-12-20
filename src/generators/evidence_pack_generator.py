@@ -1000,7 +1000,7 @@ def _prompt_namespace_for_strategy(strategy: EvidencePackStrategy) -> str:
 def _prompt_family_processing_version(pack_name: str) -> str:
     if pack_name == "findings":
         return "report_generation_checkpoint_v5"
-    if pack_name == "quote_candidates":
+    if pack_name in {"doc_map", "quote_candidates"}:
         return "report_generation_checkpoint_v3"
     return "report_generation_checkpoint_v2"
 
