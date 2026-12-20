@@ -1,0 +1,5 @@
+text: |
+  Examine each complete original PDF page image. The attachment-to-page mapping
+  below uses one-based physical PDF pages, not numbers printed on the pages:
+  {{ image_page_map }}
+  Return the page inventory in the required JSON structure.

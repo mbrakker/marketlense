@@ -45,6 +45,25 @@ class VisualSourceReadingResponse:
     )
 
 
+@dataclass(frozen=True)
+class VisualSourceInventoryResponse:
+    """Provisional per-page visual inventory bound to rendered original pages."""
+
+    schema_version: str = field(metadata={"doc": "Inventory response schema version."})
+    source_identity: str = field(metadata={"doc": "Original PDF SHA-256 identity."})
+    outcomes: Dict[str, str] = field(metadata={"doc": "Inventory outcome by page."})
+    request_id: str = field(
+        metadata={"doc": "Provider request identity, when returned."}
+    )
+    model: str = field(metadata={"doc": "Model used for the inventory."})
+    prompt_content_hash: str = field(metadata={"doc": "Prompt content hash."})
+    execution_identity: str = field(metadata={"doc": "Model and policy identity."})
+    image_paths: Dict[str, str] = field(metadata={"doc": "Rendered path by page."})
+    image_sha256: Dict[str, str] = field(
+        metadata={"doc": "Rendered image hash by page."}
+    )
+
+
 def source_reading_matches_binding(
     reading: Mapping[str, Any], source_identity: str, inspected_pages: Sequence[int]
 ) -> bool:

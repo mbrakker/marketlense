@@ -25,6 +25,7 @@ from src.contracts.verified_claims import (
     VisualClaimEvaluationResponse,
     VisualClaimEvaluationResult,
     VisualClaimVerificationAttempt,
+    VisualSourceInventoryResponse,
     VisualSourceReadingRequest,
     VisualSourceReadingResponse,
     source_assessment_matches_binding,
@@ -47,6 +48,7 @@ LOGGER = logging.getLogger("market_lense.verified_claims_visual_generator")
 CORRECTION_NAMESPACE = "report_vs/validate/visual_claim_correction"
 VERIFICATION_NAMESPACE = "report_vs/validate/visual_claim_verification"
 SOURCE_READING_NAMESPACE = "report_vs/validate/visual_source_reading"
+SOURCE_INVENTORY_NAMESPACE = "report_vs/validate/visual_source_inventory"
 SOURCE_COMPARISON_NAMESPACE = "report_vs/validate/visual_source_comparison"
 _CORRECTION_STATUSES = frozenset({"corrected", "unresolved", "failed"})
 _VERIFICATION_OUTCOMES = frozenset({"verified", "rejected", "unresolved"})
@@ -986,13 +988,11 @@ def _source_reading_attempt(
     return reading
 
 
-def read_visual_source_pages(
+def _render_visual_source_pages(
     request: VisualSourceReadingRequest,
-    settings: Any,
     ctx: RunContext,
     dependencies: VerifiedClaimsVisualDependencies,
-) -> VisualSourceReadingResponse:
-    """Read full original pages as provisional discovery context, never facts."""
+) -> tuple[list[str], dict[str, str]]:
 
     pages = request.physical_pages
     if (
@@ -1056,6 +1056,19 @@ def read_visual_source_pages(
             message="Full source page image digests are incomplete",
             retryable=False,
         )
+    return images, {path: _text(file_hashes[path]).lower() for path in images}
+
+
+def read_visual_source_pages(
+    request: VisualSourceReadingRequest,
+    settings: Any,
+    ctx: RunContext,
+    dependencies: VerifiedClaimsVisualDependencies,
+) -> VisualSourceReadingResponse:
+    """Read full original pages as provisional discovery context, never facts."""
+
+    pages = request.physical_pages
+    images, file_hashes = _render_visual_source_pages(request, ctx, dependencies)
     bundle = _bundle(
         namespace=SOURCE_READING_NAMESPACE,
         variables={"image_page_map": _image_page_map_text(pages)},
@@ -1080,6 +1093,100 @@ def read_visual_source_pages(
         image_paths={str(page): path for page, path in zip(pages, images, strict=True)},
         image_sha256={
             str(page): _text(file_hashes[path]).lower()
+            for page, path in zip(pages, images, strict=True)
+        },
+    )
+
+
+def inventory_visual_source_pages(
+    request: VisualSourceReadingRequest,
+    settings: Any,
+    ctx: RunContext,
+    dependencies: VerifiedClaimsVisualDependencies,
+) -> VisualSourceInventoryResponse:
+    """Classify a bounded set of full source pages for provisional reading."""
+
+    pages = request.physical_pages
+    if len(pages) > 12:
+        raise AppError(
+            code="visual_source_inventory_batch_too_large",
+            message="Visual source inventory accepts at most 12 pages per batch",
+            retryable=False,
+        )
+    images, file_hashes = _render_visual_source_pages(request, ctx, dependencies)
+    bundle = _bundle(
+        namespace=SOURCE_INVENTORY_NAMESPACE,
+        variables={"image_page_map": _image_page_map_text(pages)},
+        settings=settings,
+        ctx=ctx,
+        dependencies=dependencies,
+    )
+    model_request = replace(
+        _request(
+            bundle=bundle,
+            settings=settings,
+            image_paths=images,
+            report_name=request.report_name,
+            user_prompt=bundle.user_prompt,
+            namespace=SOURCE_INVENTORY_NAMESPACE,
+            run_budget=dependencies.run_budget,
+        ),
+        response_cache_enabled=False,
+    )
+    response = dependencies.openai_chat_json_with_images(model_request, ctx)
+    incomplete_reason = (
+        response.get("incomplete_reason")
+        if isinstance(response, Mapping)
+        else getattr(response, "incomplete_reason", "")
+    )
+    if incomplete_reason:
+        raise AppError(
+            code="visual_source_inventory_output_incomplete",
+            message="Visual source inventory returned an incomplete response",
+            retryable=incomplete_reason in {"length", "max_output_tokens"},
+            context={"incomplete_reason": str(incomplete_reason)},
+        )
+    payload = _response_json(response)
+    rows = payload.get("pages") if payload else None
+    outcomes: dict[str, str] = {}
+    valid_outcomes = {"chart_or_table", "no_chart_or_table", "unresolved"}
+    if isinstance(rows, list):
+        for row in rows:
+            if not isinstance(row, dict):
+                break
+            page = row.get("physical_page")
+            outcome = row.get("outcome")
+            if (
+                type(page) is not int
+                or page not in pages
+                or str(page) in outcomes
+                or not isinstance(outcome, str)
+                or outcome not in valid_outcomes
+            ):
+                break
+            outcomes[str(page)] = outcome
+    if (
+        len(outcomes) != len(pages)
+        or not isinstance(rows, list)
+        or len(rows) != len(pages)
+    ):
+        raise AppError(
+            code="visual_source_inventory_invalid",
+            message="Visual source inventory has incomplete or invalid page outcomes",
+            retryable=False,
+        )
+    request_id, model = _response_metadata(response, model_request)
+    return VisualSourceInventoryResponse(
+        schema_version="1.0",
+        source_identity=request.source_identity,
+        outcomes=outcomes,
+        request_id=request_id,
+        model=model,
+        prompt_content_hash=bundle.prompt_content_hash,
+        execution_identity=bundle.execution_identity.execution_identity,
+        image_paths={str(page): path for page, path in zip(pages, images, strict=True)},
+        image_sha256={
+            str(page): file_hashes[path]
             for page, path in zip(pages, images, strict=True)
         },
     )

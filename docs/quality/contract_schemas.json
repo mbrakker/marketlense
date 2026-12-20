@@ -49681,6 +49681,59 @@
       ],
       "type": "object"
     },
+    "src.contracts.verified_claims.VisualSourceInventoryResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "execution_identity": {
+          "type": "string"
+        },
+        "image_paths": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "image_sha256": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "model": {
+          "type": "string"
+        },
+        "outcomes": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "prompt_content_hash": {
+          "type": "string"
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "schema_version": {
+          "type": "string"
+        },
+        "source_identity": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "source_identity",
+        "outcomes",
+        "request_id",
+        "model",
+        "prompt_content_hash",
+        "execution_identity",
+        "image_paths",
+        "image_sha256"
+      ],
+      "type": "object"
+    },
     "src.contracts.verified_claims.VisualSourceReadingRequest": {
       "additionalProperties": false,
       "properties": {

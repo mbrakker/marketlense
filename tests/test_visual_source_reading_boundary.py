@@ -6,7 +6,10 @@ import pytest
 
 from src.contracts.run_context import RunContext
 from src.contracts.verified_claims import VisualSourceReadingRequest
-from src.generators.verified_claims_visual_generator import read_visual_source_pages
+from src.generators.verified_claims_visual_generator import (
+    inventory_visual_source_pages,
+    read_visual_source_pages,
+)
 from src.services.prompt_service import load_prompt_set, render_prompt
 from src.utils.errors import AppError
 from tests._test_verified_claims_visual_generator.cases_01_visual import _settings
@@ -197,3 +200,106 @@ def test_source_reading_boundary_rejects_unbound_image(
     )
     with pytest.raises(AppError):
         read_visual_source_pages(request, _settings(tmp_path), _ctx(), dependencies)
+
+
+def test_visual_page_inventory_preserves_unresolved_pages(tmp_path):
+    calls = []
+
+    def call(request, _ctx):
+        calls.append(request)
+        return SimpleNamespace(
+            parsed_json={
+                "pages": [
+                    {"physical_page": 1, "outcome": "no_chart_or_table"},
+                    {"physical_page": 2, "outcome": "chart_or_table"},
+                    {"physical_page": 3, "outcome": "unresolved"},
+                ]
+            },
+            request_id="inventory-1",
+            model=request.model,
+        )
+
+    dependencies = SimpleNamespace(
+        load_prompt_set=load_prompt_set,
+        render_prompt=render_prompt,
+        openai_chat_json_with_images=call,
+        render_page_for_crop_refine=lambda request, _ctx: SimpleNamespace(
+            image_path=f"page-{request.page + 1}.png"
+        ),
+        hash_file_bundle=lambda request, _ctx: SimpleNamespace(
+            file_sha256={
+                path: ("a" if path == "source.pdf" else "b") * 64
+                for path in request.paths
+            }
+        ),
+        run_budget=None,
+    )
+    request = VisualSourceReadingRequest(
+        schema_version="1.0",
+        source_identity="pdf-sha256:" + "a" * 64,
+        report_name="report",
+        pdf_path="source.pdf",
+        output_dir=str(tmp_path),
+        physical_pages=[1, 2, 3],
+    )
+    result = inventory_visual_source_pages(
+        request, _settings(tmp_path), _ctx(), dependencies
+    )
+    assert result.outcomes == {
+        "1": "no_chart_or_table",
+        "2": "chart_or_table",
+        "3": "unresolved",
+    }
+    assert result.request_id == "inventory-1"
+    assert len(calls) == 1
+    assert calls[0].response_cache_enabled is False
+
+
+@pytest.mark.parametrize(
+    "rows",
+    [
+        [{"physical_page": 1, "outcome": "chart_or_table"}],
+        [
+            {"physical_page": 1, "outcome": "chart_or_table"},
+            {"physical_page": 1, "outcome": "no_chart_or_table"},
+        ],
+        [
+            {"physical_page": 1, "outcome": "chart_or_table"},
+            {"physical_page": 2, "outcome": "unknown"},
+        ],
+        [
+            {"physical_page": 1, "outcome": "chart_or_table"},
+            {"physical_page": 2, "outcome": []},
+        ],
+    ],
+)
+def test_visual_page_inventory_fails_closed_on_incomplete_response(tmp_path, rows):
+    dependencies = SimpleNamespace(
+        load_prompt_set=load_prompt_set,
+        render_prompt=render_prompt,
+        openai_chat_json_with_images=lambda request, _ctx: SimpleNamespace(
+            parsed_json={"pages": rows}, request_id="inventory-1", model=request.model
+        ),
+        render_page_for_crop_refine=lambda request, _ctx: SimpleNamespace(
+            image_path=f"page-{request.page + 1}.png"
+        ),
+        hash_file_bundle=lambda request, _ctx: SimpleNamespace(
+            file_sha256={
+                path: ("a" if path == "source.pdf" else "b") * 64
+                for path in request.paths
+            }
+        ),
+        run_budget=None,
+    )
+    request = VisualSourceReadingRequest(
+        schema_version="1.0",
+        source_identity="pdf-sha256:" + "a" * 64,
+        report_name="report",
+        pdf_path="source.pdf",
+        output_dir=str(tmp_path),
+        physical_pages=[1, 2],
+    )
+    with pytest.raises(AppError, match="inventory"):
+        inventory_visual_source_pages(
+            request, _settings(tmp_path), _ctx(), dependencies
+        )
