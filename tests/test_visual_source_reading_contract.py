@@ -283,8 +283,9 @@ def test_source_reader_is_claim_blind_and_sees_the_verified_page(tmp_path):
     )
     prompt = source.system_prompt + "\n" + source.user_prompt
     system_text = " ".join(source.system_prompt.split())
-    assert "the group meeting a condition is the numerator, not the respondent base" in (
-        system_text
+    assert (
+        "the group meeting a condition is the numerator, not the respondent base"
+        in system_text
     )
     assert "assert the denominator only when the page establishes it" in system_text
     assert "record it as unspecified" in system_text
