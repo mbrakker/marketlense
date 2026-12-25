@@ -6,7 +6,9 @@ import pymupdf as fitz
 import pytest
 
 from src.contracts.prompt_family_materialization import PromptFamilyReuseResponse
+from src.contracts.prompts import PromptLoadRequest
 from src.generators.evidence_pack_generator import generate_evidence_packs
+from src.services.prompt_service import load_prompt_set
 from src.utils.errors import AppError
 from tests._test_evidence_pack_generator._shared import (
     FakeAnalysisStore,
@@ -42,6 +44,16 @@ class RecordingPromptClient(FakePromptClient):
                 json.loads(request.variables["navigation_pages_json"])
             )
         return super().render_prompt(request, ctx)
+
+
+def test_docmap_prompt_preserves_population_and_measure_for_percentages():
+    prompt = load_prompt_set(
+        PromptLoadRequest(schema_version="1.0", namespace="report_vs/doc_map"), _ctx()
+    )
+    text = " ".join(prompt.user.text.lower().split())
+    assert "measured population and outcome" in text
+    assert "share of respondents" in text
+    assert "share of transactions" in text
 
 
 def test_docmap_receives_source_pages_as_bounded_navigation_context(

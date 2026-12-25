@@ -51,4 +51,7 @@ text: |
     adjacent values. Include chart title/axis period and all supporting printed
     pages for numeric key points; use printed, not PDF, page numbers. Omit any
     numeric pair not established by the source layout.
+  - For percentages, explicitly name the measured population and outcome and
+    preserve the source denominator. A share of respondents reporting a behavior
+    is not a share of transactions; do not make those measures interchangeable.
   - Output JSON only (no markdown, no commentary).
