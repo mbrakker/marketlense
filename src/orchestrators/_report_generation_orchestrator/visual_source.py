@@ -187,7 +187,8 @@ def visual_source_manifest_is_reusable(
     inventory = bundles["report_vs/validate/visual_source_inventory"]
     reading = bundles["report_vs/validate/visual_source_reading"]
     if any(
-        item.prompt_content_hash != inventory.prompt_content_hash
+        len(item.outcomes) != 1
+        or item.prompt_content_hash != inventory.prompt_content_hash
         or item.execution_identity != inventory.execution_identity.execution_identity
         for item in manifest.inventories
     ) or any(
@@ -295,10 +296,7 @@ def prepare_visual_source_manifest(
             )
         return result
 
-    batches = [
-        list(range(start, min(start + 12, count + 1)))
-        for start in range(1, count + 1, 12)
-    ]
+    batches = [[page] for page in range(1, count + 1)]
     with ThreadPoolExecutor(max_workers=workers) as executor:
         inventories: list[VisualSourceInventoryResponse] = []
         for offset in range(0, len(batches), workers):

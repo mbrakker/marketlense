@@ -38,6 +38,9 @@ text: |
     specific 1-2 sentence summary, 2-4 concise key points when available, the
     full inclusive page span through continuation pages, and all explicit
     printed-page references. Keep ranges intact; never infer endpoints.
+    When the source identifies a section divider separately from its first
+    substantive page, include both verified locations in the section navigation;
+    distinguish the divider from the substantive content in the summary.
   - Key points prioritize distinctive, exact body outcomes. Where a section
     shows materially different groups, retain the strongest labeled subgroup
     comparison or counter-direction even alongside aggregates; preserve paired

@@ -53,6 +53,7 @@ class RecordingPromptClient(FakePromptClient):
 
 def test_methods_receive_only_source_bound_native_page_context(tmp_path, source_pdf):
     prompts = RecordingPromptClient()
+    identity = "pdf-sha256:" + hashlib.sha256(source_pdf[0].read_bytes()).hexdigest()
     generate_evidence_packs(
         report_id="r1",
         report_name="report",
@@ -61,18 +62,31 @@ def test_methods_receive_only_source_bound_native_page_context(tmp_path, source_
         ctx=_ctx(),
         source_pdf_path=str(source_pdf[0]),
         md5=source_pdf[1],
-        visual_ambiguity_source_identity=(
-            "pdf-sha256:" + hashlib.sha256(source_pdf[0].read_bytes()).hexdigest()
-        ),
+        visual_ambiguity_source_identity=identity,
         source_spans=[
             {"id": "source:page:1", "page": 1, "text": "Survey base N=6000"},
             {"id": "other", "page": 2, "text": "Unbound invented base"},
+            {
+                "id": "source:page:1:visual:full",
+                "page": 1,
+                "text": "Left panel N=6000; right panel N=820",
+                "source_identity": identity,
+                "source_pack": "source_pdf_visual",
+                "evidence_kind": "visual_model_transcription",
+                "visual_kind": "full_page_reading",
+                "verbatim": False,
+                "image_sha256": "a" * 64,
+            },
         ],
         openai_client=FakeOpenAIClient(substantive_doc_map()),
         prompt_client=prompts,
         analysis_store=FakeAnalysisStore(),
     )
     assert prompts.methods_pages[-1][0]["text_excerpt"] == "Survey base N=6000"
+    assert (
+        "Left panel N=6000"
+        in prompts.methods_pages[-1][0]["provisional_visual_reading"]
+    )
     assert "Unbound invented base" not in json.dumps(prompts.methods_pages[-1])
 
 
@@ -146,6 +160,52 @@ def test_methods_preserve_source_note_inside_long_page(tmp_path, source_pdf):
         analysis_store=FakeAnalysisStore(),
     )
     assert "Source: N=6000" in prompts.methods_pages[-1][0]["text_excerpt"]
+
+
+def test_methods_retain_later_source_bound_visual_context(tmp_path):
+    pdf = tmp_path / "many-pages.pdf"
+    document = fitz.open()
+    for _ in range(25):
+        document.new_page()
+    document.save(pdf)
+    document.close()
+    identity = "pdf-sha256:" + hashlib.sha256(pdf.read_bytes()).hexdigest()
+    spans = []
+    for page in range(1, 26):
+        spans.extend(
+            [
+                {"id": f"source:page:{page}", "page": page, "text": "Native text"},
+                {
+                    "id": f"source:page:{page}:visual:full",
+                    "page": page,
+                    "text": f"Page {page} reading " + "x" * 5500,
+                    "source_identity": identity,
+                    "source_pack": "source_pdf_visual",
+                    "evidence_kind": "visual_model_transcription",
+                    "visual_kind": "full_page_reading",
+                    "verbatim": False,
+                    "image_sha256": "a" * 64,
+                },
+            ]
+        )
+    prompts = RecordingPromptClient()
+    generate_evidence_packs(
+        report_id="r1",
+        report_name="report",
+        vector_store_id="vs_1",
+        settings=_settings(tmp_path, evidence_pack_registry=["doc_map", "methods"]),
+        ctx=_ctx(),
+        source_pdf_path=str(pdf),
+        md5=hashlib.md5(pdf.read_bytes()).hexdigest(),
+        visual_ambiguity_source_identity=identity,
+        source_spans=spans,
+        openai_client=FakeOpenAIClient(substantive_doc_map()),
+        prompt_client=prompts,
+        analysis_store=FakeAnalysisStore(),
+    )
+    assert prompts.methods_pages[-1][-1]["provisional_visual_reading"].startswith(
+        "Page 25 reading"
+    )
 
 
 def test_docmap_prompt_preserves_population_and_measure_for_percentages():
@@ -254,7 +314,7 @@ def test_docmap_excludes_conflicting_or_wrong_source_visual_readings(
         report_id="r1",
         report_name="report",
         vector_store_id="vs_1",
-        settings=_settings(tmp_path, evidence_pack_registry=["doc_map"]),
+        settings=_settings(tmp_path, evidence_pack_registry=["doc_map", "methods"]),
         ctx=_ctx(),
         source_pdf_path=str(source_pdf[0]),
         md5=source_pdf[1],
@@ -275,6 +335,8 @@ def test_docmap_excludes_conflicting_or_wrong_source_visual_readings(
     )
     assert "provisional_visual_reading" not in prompts.navigation[-1][0]
     assert prompts.navigation[-1][0]["visual_reading_status"] == "conflicting"
+    assert "provisional_visual_reading" not in prompts.methods_pages[-1][0]
+    assert prompts.methods_pages[-1][0]["visual_reading_status"] == "conflicting"
 
 
 def test_docmap_does_not_truncate_a_long_visual_reading(tmp_path, source_pdf):

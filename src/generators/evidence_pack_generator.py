@@ -1146,6 +1146,7 @@ def _docmap_navigation_pages(
     visual_source_identity: str = "",
     max_page_chars: int = _MAX_DOCMAP_NAVIGATION_PAGE_CHARS,
     max_total_chars: int = _MAX_DOCMAP_NAVIGATION_CHARS,
+    max_visual_chars: int = _MAX_DOCMAP_VISUAL_READING_CHARS,
     compact_whitespace: bool = False,
 ) -> list[dict]:
     """Return bounded original page text as navigation hints, never evidence."""
@@ -1224,7 +1225,7 @@ def _docmap_navigation_pages(
         if (
             len(candidates) == 1
             and len(candidates[0]) <= _MAX_DOCMAP_VISUAL_PAGE_CHARS
-            and visual_chars + len(candidates[0]) <= _MAX_DOCMAP_VISUAL_READING_CHARS
+            and visual_chars + len(candidates[0]) <= max_visual_chars
         ):
             item["provisional_visual_reading"] = candidates[0]
             visual_chars += len(candidates[0])
@@ -1462,8 +1463,10 @@ def generate_evidence_packs(
             _docmap_navigation_pages(
                 validated_source_spans,
                 reconciliation,
+                visual_source_identity=visual_ambiguity_source_identity,
                 max_page_chars=6000,
                 max_total_chars=240000,
+                max_visual_chars=240000,
                 compact_whitespace=True,
             )
             if visual_ambiguity_source_identity and reconciliation is not None

@@ -98,10 +98,28 @@ def test_visual_preparation_reads_charts_and_uncertain_pages(tmp_path):
         reading_fn=_reading,
     )
     assert manifest.page_count == 13
-    assert len(manifest.inventories) == 2
+    assert len(manifest.inventories) == 13
     assert [
         r.source_reading["pages"][0]["physical_page"] for r in manifest.readings
     ] == [2, 13]
+
+
+def test_visual_preparation_inventories_each_page_independently(tmp_path):
+    calls = []
+
+    def record(request, settings, ctx, dependencies):
+        calls.append(request.physical_pages)
+        return _inventory(request, settings, ctx, dependencies)
+
+    prepare_visual_source_manifest(
+        _source(tmp_path),
+        source_identity="pdf-sha256:" + "a" * 64,
+        output_dir=str(tmp_path),
+        dependencies=SimpleNamespace(),
+        inventory_fn=record,
+        reading_fn=_reading,
+    )
+    assert calls == [[page] for page in range(1, 14)]
 
 
 def test_visual_preparation_rejects_missing_reading(tmp_path):
@@ -145,7 +163,7 @@ def test_visual_preparation_stops_after_inventory_failure(tmp_path):
             inventory_fn=fail,
             reading_fn=_reading,
         )
-    assert calls == [list(range(1, 13))]
+    assert calls == [[1]]
 
 
 def test_visual_preparation_rejects_inventory_reading_image_mismatch(tmp_path):
@@ -226,6 +244,22 @@ def test_visual_manifest_reuse_checks_current_prompt_and_source_images(tmp_path)
     )
     assert visual_source_manifest_is_reusable(
         manifest,
+        source=source,
+        source_identity=source_identity,
+        dependencies=dependencies,
+    )
+    first, second = manifest.inventories[:2]
+    legacy_batch = replace(
+        first,
+        outcomes={**first.outcomes, **second.outcomes},
+        image_paths={**first.image_paths, **second.image_paths},
+        image_sha256={**first.image_sha256, **second.image_sha256},
+    )
+    legacy_manifest = replace(
+        manifest, inventories=[legacy_batch, *manifest.inventories[2:]]
+    )
+    assert not visual_source_manifest_is_reusable(
+        legacy_manifest,
         source=source,
         source_identity=source_identity,
         dependencies=dependencies,

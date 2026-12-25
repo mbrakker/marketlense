@@ -3,8 +3,14 @@ text: |
   Retrieved source excerpts:
   {{ shared_retrieval_context_json }}
 
-  Source-bound native page excerpts (possibly incomplete):
+  Source-bound page excerpts (possibly incomplete):
   {{ methods_source_pages_json }}
+
+  A provisional_visual_reading is an unverified model transcription, not a
+  source quotation or independently verified fact. Use it only to understand
+  native page layout and source text; preserve its uncertainties. If a panel,
+  population or base remains unclear or conflicts with the native text, state
+  the uncertainty rather than inventing an association.
 
   When the supplied excerpts are empty, use file_search evidence. Capture only explicit
   methods, data sources, sampling notes, and analysis/validation approach. Treat source
@@ -21,6 +27,8 @@ text: |
   Preserve materially different figure-specific bases with their figure or page
   references, including when a source does not explain the difference. Do not infer
   a reason for a reduced base.
+  If a source gives separate bases for different panels, retain each base and its
+  explicit panel label; do not apply one panel's base to the whole figure or section.
   Do not assign a formal study-design label unless the report states it.
 
   Return JSON only:

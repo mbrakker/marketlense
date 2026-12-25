@@ -158,6 +158,46 @@ def test_artifact_prompt_keeps_complete_evidence_and_instructions(
     assert sent.user_prompt == prompt
 
 
+def test_methods_route_keeps_bounded_page_context_without_compaction() -> None:
+    import logging
+
+    from src.contracts.llm import LLMContextCompactionPolicy
+    from src.contracts.openai import OpenAIJSONPromptRequest
+    from src.contracts.run_context import RunContext
+    from src.services._llm_service.context_compaction import (
+        compact_prompt_request_if_needed,
+    )
+
+    config = yaml.safe_load(Path("src/config/app.yaml").read_text(encoding="utf-8"))
+    policies = routing_policies_from_config(
+        config["llm_routing"], model_overrides=config["openai_models"]
+    )
+    route = resolve_routing_policy(
+        "report_vs/evidence_packs/methods", policies, default_model="gpt-6-luna"
+    )
+    prompt = "first source page\n" + "source text " * 24_000 + "\nlast source page"
+    request = OpenAIJSONPromptRequest(
+        schema_version="1.0",
+        system_prompt="system",
+        user_prompt=prompt,
+        model=route.model,
+        temperature=None,
+        api_key="fixture",
+        context_compaction_policy=LLMContextCompactionPolicy(
+            schema_version="1.0",
+            enabled=route.compaction_enabled,
+            max_input_tokens=route.max_input_tokens,
+        ),
+    )
+    sent, _ = compact_prompt_request_if_needed(
+        request=request,
+        ctx=RunContext("1.0", "fixture", "fixture", "fixture"),
+        operation="fixture",
+        logger=logging.getLogger(__name__),
+    )
+    assert sent.user_prompt == prompt
+
+
 def test_execution_policy_uses_longest_prefix_and_changes_identity() -> None:
     policies = execution_policies_from_config(
         {
