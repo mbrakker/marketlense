@@ -29,6 +29,9 @@ text: |
   a reason for a reduced base.
   If a source gives separate bases for different panels, retain each base and its
   explicit panel label; do not apply one panel's base to the whole figure or section.
+  Treat each figure and its stated base independently: do not assign a base to a
+  range of pages unless every cited figure supports it. Record material unexplained
+  source footnotes or missing bases as unresolved, without inventing their meaning.
   Do not assign a formal study-design label unless the report states it.
 
   Return JSON only:
