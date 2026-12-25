@@ -10,7 +10,8 @@ def normalize_methods(raw_methods: object) -> list[object]:
     methods: list[object] = []
     for entry in coerce_pack_items(raw_methods):
         if isinstance(entry, dict):
-            methods.append(entry)
+            if entry:
+                methods.append(entry)
             continue
         text_value = text(entry)
         if text_value:

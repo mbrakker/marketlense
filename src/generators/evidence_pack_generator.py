@@ -1120,6 +1120,8 @@ def _scalar_or_list_pack_confidence(payload: dict, *, root_key: str) -> float:
                 str(v or "").strip() for v in item.values()
             ):
                 substantive += 1
+        if not substantive:
+            return 0.0
         ratio = substantive / max(1, len(value))
         return max(0.0, min(1.0, round(0.4 + (0.5 * ratio), 3)))
     if isinstance(value, dict):
@@ -2291,6 +2293,10 @@ def _generate_pack(
     )
     not_found_reason = ""
     output_schema = provider_output_schema(schema_name)
+    if pack_name == "methods":
+        # Open-ended canonical objects project to empty objects in strict provider
+        # schemas. Generate strings while retaining legacy stored-object support.
+        output_schema["properties"]["methods"]["items"] = {"type": "string"}
 
     recovery_attempted = False
     doc_map_retrieval_results: list[OpenAIFileSearchResult] = []
@@ -2365,7 +2371,9 @@ def _generate_pack(
             report_name=report_name,
             source_url=source_url,
             output_schema=output_schema,
-            output_schema_identity=f"{pack_name}_v1",
+            output_schema_identity=(
+                "methods_v2" if pack_name == "methods" else f"{pack_name}_v1"
+            ),
             repair_attempt={"primary": 0, "model_repair": 1, "regeneration": 2}.get(
                 mode, 0
             ),

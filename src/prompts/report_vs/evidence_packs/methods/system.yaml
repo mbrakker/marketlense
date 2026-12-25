@@ -6,7 +6,7 @@ text: |
   Required output schema:
   {
     "methods": [
-      "string or object"
+      "string"
     ],
     "not_found_reason": "string (optional)"
   }
@@ -14,5 +14,5 @@ text: |
   Rules:
   - Extract concrete methodology signals: study design, sample frame, data source, model/forecast approach, validation method.
   - Keep each method concise and evidence-grounded.
-  - Prefer strings; objects are allowed when method metadata is explicitly structured in the source.
+  - Return each method as a substantive string, preserving source-specific details.
   - If no methods are grounded in evidence, return an empty array and set "not_found_reason".
