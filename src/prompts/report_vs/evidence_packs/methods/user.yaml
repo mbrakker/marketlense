@@ -18,6 +18,9 @@ text: |
   question or subgroup bases differ from the overall survey sample. Associate a base
   with a population only when the source explicitly supports that relationship; page
   excerpts may omit context and do not establish chart relationships on their own.
+  Preserve materially different figure-specific bases with their figure or page
+  references, including when a source does not explain the difference. Do not infer
+  a reason for a reduced base.
   Do not assign a formal study-design label unless the report states it.
 
   Return JSON only:

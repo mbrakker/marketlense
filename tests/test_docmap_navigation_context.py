@@ -117,6 +117,37 @@ def test_methods_context_changes_reuse_identity_and_legacy_receives_no_pages(
     assert prompts.methods_pages[-1] == []
 
 
+def test_methods_preserve_source_note_inside_long_page(tmp_path, source_pdf):
+    prompts = RecordingPromptClient()
+    generate_evidence_packs(
+        report_id="r1",
+        report_name="report",
+        vector_store_id="vs_1",
+        settings=_settings(tmp_path, evidence_pack_registry=["doc_map", "methods"]),
+        ctx=_ctx(),
+        source_pdf_path=str(source_pdf[0]),
+        md5=source_pdf[1],
+        visual_ambiguity_source_identity=(
+            "pdf-sha256:" + hashlib.sha256(source_pdf[0].read_bytes()).hexdigest()
+        ),
+        source_spans=[
+            {
+                "id": "source:page:1",
+                "page": 1,
+                "text": "Introduction "
+                + " " * 1800
+                + "Source: N=6000"
+                + " " * 1800
+                + "Footer",
+            }
+        ],
+        openai_client=FakeOpenAIClient(substantive_doc_map()),
+        prompt_client=prompts,
+        analysis_store=FakeAnalysisStore(),
+    )
+    assert "Source: N=6000" in prompts.methods_pages[-1][0]["text_excerpt"]
+
+
 def test_docmap_prompt_preserves_population_and_measure_for_percentages():
     prompt = load_prompt_set(
         PromptLoadRequest(schema_version="1.0", namespace="report_vs/doc_map"), _ctx()

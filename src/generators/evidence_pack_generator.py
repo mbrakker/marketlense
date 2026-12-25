@@ -1144,6 +1144,9 @@ def _docmap_navigation_pages(
     reconciliation: PdfPageReconciliationResponse,
     *,
     visual_source_identity: str = "",
+    max_page_chars: int = _MAX_DOCMAP_NAVIGATION_PAGE_CHARS,
+    max_total_chars: int = _MAX_DOCMAP_NAVIGATION_CHARS,
+    compact_whitespace: bool = False,
 ) -> list[dict]:
     """Return bounded original page text as navigation hints, never evidence."""
     pages: dict[int, str] = {}
@@ -1162,6 +1165,8 @@ def _docmap_navigation_pages(
         ):
             continue
         content = str(span["text"]).strip()
+        if compact_whitespace:
+            content = re.sub(r"[^\S\r\n]+", " ", content)
         if not content:
             continue
         if page in pages and pages[page] != content:
@@ -1173,8 +1178,8 @@ def _docmap_navigation_pages(
     if not pages or len(pages) > _MAX_DOCMAP_NAVIGATION_PAGES:
         return []
     per_page = min(
-        _MAX_DOCMAP_NAVIGATION_PAGE_CHARS,
-        _MAX_DOCMAP_NAVIGATION_CHARS // len(pages),
+        max_page_chars,
+        max_total_chars // len(pages),
     )
     visual_by_page: dict[int, list[str]] = {}
     if visual_source_identity:
@@ -1454,15 +1459,14 @@ def generate_evidence_packs(
     parallel_strategies = strategies[1:]
     methods_prompt_user_variables = {
         "methods_source_pages_json": json.dumps(
-            [
-                {
-                    key: value
-                    for key, value in page.items()
-                    if key != "provisional_visual_reading"
-                }
-                for page in navigation_pages
-            ]
-            if visual_ambiguity_source_identity
+            _docmap_navigation_pages(
+                validated_source_spans,
+                reconciliation,
+                max_page_chars=6000,
+                max_total_chars=240000,
+                compact_whitespace=True,
+            )
+            if visual_ambiguity_source_identity and reconciliation is not None
             else [],
             ensure_ascii=False,
         )
