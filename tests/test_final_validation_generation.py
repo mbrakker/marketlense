@@ -1,6 +1,8 @@
+import hashlib
 import json
 from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -13,12 +15,20 @@ from src.contracts.validation import ValidationReport
 from src.generators.claim_validation_generator import claim_validation_package_hash
 from src.generators.report_analysis_generator import VectorStoreIndexingState
 from src.generators.verified_claims_canary import VisualAuthorityCanaryConfig
+from src.generators.verified_claims_visual_generator import (
+    VerifiedClaimsVisualDependencies,
+)
 from src.orchestrators import report_analysis_orchestrator as orchestrator
 from src.orchestrators._report_analysis_orchestrator.validation import (
     _load_promoted_claim_validation_for_reuse,
     _run_validation_regeneration_loop,
 )
+from src.orchestrators._report_generation_orchestrator.visual_source import (
+    prepare_visual_source_manifest,
+)
 from src.services import report_analysis_store_service as store
+from src.services.file_service import hash_file_bundle
+from src.services.prompt_service import load_prompt_set, render_prompt
 from src.utils.cache_utils import sha256_json
 from src.utils.errors import AppError
 from tests._test_report_analysis_generator._shared import (
@@ -29,6 +39,7 @@ from tests._test_report_analysis_generator._shared import (
     _source,
     run_report_analysis,
 )
+from tests._test_verified_claims_visual_generator.cases_01_visual import _settings
 
 
 def _commit(runtime, packs, expected=""):
@@ -237,9 +248,87 @@ def test_no_promotion_commits_and_subsequent_analysis_advances_generation(tmp_pa
     assert calls == ["evidence", "evidence"]
 
 
-def test_verified_analysis_rejects_missing_provisional_handover(tmp_path):
+def test_verified_analysis_rejects_missing_visual_manifest(tmp_path):
     runtime = _runtime(tmp_path)
     source = _source(runtime)
+    indexing = VectorStoreIndexingState(
+        vector_store_id="vs_1",
+        openai_file_id="file_1",
+        vector_store_status="completed",
+        indexed_at_utc="2026-01-01T00:00:00Z",
+        last_error=None,
+    )
+    with pytest.raises(AppError) as exc:
+        run_report_analysis(
+            runtime,
+            source,
+            _selection(runtime, source),
+            indexing,
+            _deps(),
+            visual_authority_canary=VisualAuthorityCanaryConfig(
+                source_identity="report|pdf-sha256:" + "a" * 64
+            ),
+        )
+    assert exc.value.code == "visual_source_manifest_missing"
+
+
+def test_verified_analysis_rejects_missing_provisional_handover(tmp_path):
+    runtime = _runtime(tmp_path)
+    policy_settings = _settings(tmp_path)
+    runtime = replace(
+        runtime,
+        settings=replace(
+            runtime.settings,
+            openai_model="gpt-6-luna",
+            openai_models=policy_settings.openai_models,
+            llm_routing=policy_settings.llm_routing,
+            llm_execution_policies=policy_settings.llm_execution_policies,
+        ),
+    )
+    pdf = Path(runtime.local_pdf_path)
+    pdf.write_bytes(b"source-pdf")
+    source_identity = (
+        "report|pdf-sha256:" + hashlib.sha256(pdf.read_bytes()).hexdigest()
+    )
+
+    def render_page(request, _ctx):
+        path = Path(request.out_dir) / f"page-{request.page}.png"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(f"page-{request.page}".encode())
+        return SimpleNamespace(image_path=str(path))
+
+    def inventory(request, _ctx):
+        pages = [
+            int(Path(path).stem.split("-")[-1]) + 1 for path in request.image_paths
+        ]
+        return SimpleNamespace(
+            parsed_json={
+                "pages": [
+                    {"physical_page": page, "outcome": "no_chart_or_table"}
+                    for page in pages
+                ]
+            },
+            request_id="inventory",
+            model=request.model,
+        )
+
+    visual_deps = VerifiedClaimsVisualDependencies(
+        load_prompt_set=load_prompt_set,
+        render_prompt=render_prompt,
+        render_page_for_crop_refine=render_page,
+        openai_chat_json_with_images=inventory,
+        hash_file_bundle=hash_file_bundle,
+    )
+    source = _source(runtime)
+    source = replace(
+        source,
+        visual_manifest=prepare_visual_source_manifest(
+            source,
+            source_identity=source_identity,
+            output_dir=str(tmp_path / "visual"),
+            dependencies=visual_deps,
+        ),
+    )
     calls = []
     deps = _deps(
         generate_evidence_packs=lambda **kwargs: {
@@ -263,7 +352,8 @@ def test_verified_analysis_rejects_missing_provisional_handover(tmp_path):
             indexing,
             deps,
             visual_authority_canary=VisualAuthorityCanaryConfig(
-                source_identity="report|pdf-sha256:" + "a" * 64
+                source_identity=source_identity,
+                dependencies=visual_deps,
             ),
         )
     assert exc.value.code == "provisional_evidence_handover_missing"
