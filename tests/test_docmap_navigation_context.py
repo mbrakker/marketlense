@@ -78,6 +78,124 @@ def test_docmap_receives_source_pages_as_bounded_navigation_context(
     assert "Unbound text" not in json.dumps(pages)
 
 
+def test_docmap_receives_bound_visual_reading_as_provisional_context(
+    tmp_path, source_pdf
+):
+    prompts = RecordingPromptClient()
+    source_identity = (
+        "pdf-sha256:" + hashlib.sha256(source_pdf[0].read_bytes()).hexdigest()
+    )
+    visual = {
+        "id": "source:page:1:visual:full",
+        "page": 1,
+        "text": (
+            "Model-derived provisional visual transcription; Overall 35%; Country 45%."
+        ),
+        "source_identity": source_identity,
+        "source_pack": "source_pdf_visual",
+        "evidence_kind": "visual_model_transcription",
+        "visual_kind": "full_page_reading",
+        "verbatim": False,
+        "image_sha256": "a" * 64,
+    }
+    generate_evidence_packs(
+        report_id="r1",
+        report_name="report",
+        vector_store_id="vs_1",
+        settings=_settings(tmp_path, evidence_pack_registry=["doc_map"]),
+        ctx=_ctx(),
+        source_pdf_path=str(source_pdf[0]),
+        md5=source_pdf[1],
+        source_spans=[
+            {"id": "source:page:1", "page": 1, "text": "Native text"},
+            visual,
+        ],
+        visual_ambiguity_source_identity=source_identity,
+        openai_client=FakeOpenAIClient(substantive_doc_map()),
+        prompt_client=prompts,
+        analysis_store=FakeAnalysisStore(),
+    )
+    page = prompts.navigation[-1][0]
+    assert page["text_excerpt"] == "Native text"
+    assert "Overall 35%; Country 45%" in page["provisional_visual_reading"]
+
+
+def test_docmap_excludes_conflicting_or_wrong_source_visual_readings(
+    tmp_path, source_pdf
+):
+    prompts = RecordingPromptClient()
+    identity = "pdf-sha256:" + hashlib.sha256(source_pdf[0].read_bytes()).hexdigest()
+    base = {
+        "id": "source:page:1:visual:full",
+        "page": 1,
+        "source_identity": identity,
+        "source_pack": "source_pdf_visual",
+        "evidence_kind": "visual_model_transcription",
+        "visual_kind": "full_page_reading",
+        "verbatim": False,
+        "image_sha256": "a" * 64,
+    }
+    generate_evidence_packs(
+        report_id="r1",
+        report_name="report",
+        vector_store_id="vs_1",
+        settings=_settings(tmp_path, evidence_pack_registry=["doc_map"]),
+        ctx=_ctx(),
+        source_pdf_path=str(source_pdf[0]),
+        md5=source_pdf[1],
+        source_spans=[
+            {"id": "source:page:1", "page": 1, "text": "Native text"},
+            {**base, "text": "First visual reading"},
+            {**base, "text": "Conflicting visual reading"},
+            {
+                **base,
+                "source_identity": "pdf-sha256:" + "b" * 64,
+                "text": "Wrong source",
+            },
+        ],
+        visual_ambiguity_source_identity=identity,
+        openai_client=FakeOpenAIClient(substantive_doc_map()),
+        prompt_client=prompts,
+        analysis_store=FakeAnalysisStore(),
+    )
+    assert "provisional_visual_reading" not in prompts.navigation[-1][0]
+    assert prompts.navigation[-1][0]["visual_reading_status"] == "conflicting"
+
+
+def test_docmap_does_not_truncate_a_long_visual_reading(tmp_path, source_pdf):
+    prompts = RecordingPromptClient()
+    identity = "pdf-sha256:" + hashlib.sha256(source_pdf[0].read_bytes()).hexdigest()
+    generate_evidence_packs(
+        report_id="r1",
+        report_name="report",
+        vector_store_id="vs_1",
+        settings=_settings(tmp_path, evidence_pack_registry=["doc_map"]),
+        ctx=_ctx(),
+        source_pdf_path=str(source_pdf[0]),
+        md5=source_pdf[1],
+        source_spans=[
+            {"id": "source:page:1", "page": 1, "text": "Native text"},
+            {
+                "id": "source:page:1:visual:full",
+                "page": 1,
+                "text": "x" * 6001,
+                "source_identity": identity,
+                "source_pack": "source_pdf_visual",
+                "evidence_kind": "visual_model_transcription",
+                "visual_kind": "full_page_reading",
+                "verbatim": False,
+                "image_sha256": "a" * 64,
+            },
+        ],
+        visual_ambiguity_source_identity=identity,
+        openai_client=FakeOpenAIClient(substantive_doc_map()),
+        prompt_client=prompts,
+        analysis_store=FakeAnalysisStore(),
+    )
+    assert prompts.navigation[-1][0]["visual_reading_status"] == "omitted_due_to_limit"
+    assert "provisional_visual_reading" not in prompts.navigation[-1][0]
+
+
 def test_changed_navigation_context_cannot_reuse_old_docmap(tmp_path, source_pdf):
     hashes = []
 
@@ -105,6 +223,51 @@ def test_changed_navigation_context_cannot_reuse_old_docmap(tmp_path, source_pdf
             prompt_family_materializer=lambda request, ctx: None,
         )
 
+    assert len(hashes) == 2
+    assert hashes[0] != hashes[1]
+
+
+def test_changed_visual_context_cannot_reuse_old_docmap(tmp_path, source_pdf):
+    hashes = []
+    identity = "pdf-sha256:" + hashlib.sha256(source_pdf[0].read_bytes()).hexdigest()
+
+    def reuse_reader(request, ctx):
+        hashes.append(request.relevant_input_hash)
+        return PromptFamilyReuseResponse(
+            schema_version="1.0", reusable=False, reason="not_found"
+        )
+
+    for text in ("Visible overall: 35%", "Visible overall: 45%"):
+        generate_evidence_packs(
+            report_id="r1",
+            report_name="report",
+            vector_store_id="vs_1",
+            vector_store_content_hash="source-content-v1",
+            settings=_settings(tmp_path, evidence_pack_registry=["doc_map"]),
+            ctx=replace(_ctx(), source_identity_id="source:canonical-report"),
+            source_pdf_path=str(source_pdf[0]),
+            md5=source_pdf[1],
+            source_spans=[
+                {"id": "source:page:1", "page": 1, "text": "Native text"},
+                {
+                    "id": "source:page:1:visual:full",
+                    "page": 1,
+                    "text": text,
+                    "source_identity": identity,
+                    "source_pack": "source_pdf_visual",
+                    "evidence_kind": "visual_model_transcription",
+                    "visual_kind": "full_page_reading",
+                    "verbatim": False,
+                    "image_sha256": "a" * 64,
+                },
+            ],
+            visual_ambiguity_source_identity=identity,
+            openai_client=FakeOpenAIClient(substantive_doc_map()),
+            prompt_client=RecordingPromptClient(),
+            analysis_store=FakeAnalysisStore(),
+            prompt_family_reuse_reader=reuse_reader,
+            prompt_family_materializer=lambda request, ctx: None,
+        )
     assert len(hashes) == 2
     assert hashes[0] != hashes[1]
 

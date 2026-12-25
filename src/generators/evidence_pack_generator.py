@@ -128,6 +128,8 @@ _MAX_PROVISIONAL_FINDINGS_SOURCE_CHARS = 64000
 _MAX_DOCMAP_NAVIGATION_PAGES = 500
 _MAX_DOCMAP_NAVIGATION_CHARS = 160000
 _MAX_DOCMAP_NAVIGATION_PAGE_CHARS = 1600
+_MAX_DOCMAP_VISUAL_READING_CHARS = 120000
+_MAX_DOCMAP_VISUAL_PAGE_CHARS = 6000
 _FINDINGS_TARGET_METADATA_TITLE = re.compile(
     r"\b(?:about the research|research methodology|survey methodology|"
     r"methodology|respondent profiles?|survey scope|foreword|authors?|"
@@ -1140,6 +1142,8 @@ def _parse_json_payload_from_text(text: str) -> Optional[object]:
 def _docmap_navigation_pages(
     source_spans: list[dict[str, object]],
     reconciliation: PdfPageReconciliationResponse,
+    *,
+    visual_source_identity: str = "",
 ) -> list[dict]:
     """Return bounded original page text as navigation hints, never evidence."""
     pages: dict[int, str] = {}
@@ -1172,7 +1176,31 @@ def _docmap_navigation_pages(
         _MAX_DOCMAP_NAVIGATION_PAGE_CHARS,
         _MAX_DOCMAP_NAVIGATION_CHARS // len(pages),
     )
+    visual_by_page: dict[int, list[str]] = {}
+    if visual_source_identity:
+        for span in source_spans:
+            if not isinstance(span, dict):
+                continue
+            page = span.get("page")
+            text = span.get("text")
+            image_sha256 = span.get("image_sha256")
+            if (
+                type(page) is int
+                and page in pages
+                and span.get("id") == f"source:page:{page}:visual:full"
+                and span.get("source_identity") == visual_source_identity
+                and span.get("source_pack") == "source_pdf_visual"
+                and span.get("evidence_kind") == "visual_model_transcription"
+                and span.get("visual_kind") == "full_page_reading"
+                and span.get("verbatim") is False
+                and isinstance(image_sha256, str)
+                and re.fullmatch(r"[0-9a-fA-F]{64}", image_sha256)
+                and isinstance(text, str)
+                and text.strip()
+            ):
+                visual_by_page.setdefault(page, []).append(text.strip())
     result = []
+    visual_chars = 0
     for page, content in sorted(pages.items()):
         if len(content) > per_page:
             head = per_page * 5 // 8
@@ -1180,15 +1208,26 @@ def _docmap_navigation_pages(
                 content[:head] + "\n[... omitted ...]\n" + content[-(per_page - head) :]
             )
         mapping = reconciliation.mappings[page - 1]
-        result.append(
-            {
-                "physical_page": page,
-                "verified_printed_label": (
-                    mapping.printed_label if mapping.status == "verified" else None
-                ),
-                "text_excerpt": content,
-            }
-        )
+        item = {
+            "physical_page": page,
+            "verified_printed_label": (
+                mapping.printed_label if mapping.status == "verified" else None
+            ),
+            "text_excerpt": content,
+        }
+        candidates = visual_by_page.get(page, [])
+        if (
+            len(candidates) == 1
+            and len(candidates[0]) <= _MAX_DOCMAP_VISUAL_PAGE_CHARS
+            and visual_chars + len(candidates[0]) <= _MAX_DOCMAP_VISUAL_READING_CHARS
+        ):
+            item["provisional_visual_reading"] = candidates[0]
+            visual_chars += len(candidates[0])
+        elif len(candidates) == 1:
+            item["visual_reading_status"] = "omitted_due_to_limit"
+        elif len(candidates) > 1:
+            item["visual_reading_status"] = "conflicting"
+        result.append(item)
     return result
 
 
@@ -1290,7 +1329,11 @@ def generate_evidence_packs(
             label for label, count in label_counts.items() if count == 1
         }
     navigation_pages = (
-        _docmap_navigation_pages(validated_source_spans, reconciliation)
+        _docmap_navigation_pages(
+            validated_source_spans,
+            reconciliation,
+            visual_source_identity=visual_ambiguity_source_identity,
+        )
         if reconciliation is not None
         else []
     )
