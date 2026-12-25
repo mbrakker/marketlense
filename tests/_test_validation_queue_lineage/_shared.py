@@ -156,7 +156,7 @@ def _full_chain_model_response(call: dict) -> FakeOpenAIResult:
             "scope": "The report covers media planning and advertising strategy.",
             "not_found_reason": "",
         },
-        "methods_v1": {
+        "methods_v2": {
             "schema_version": "1.0",
             "methods": ["The report assesses customer demand across segments."],
             "not_found_reason": "",
