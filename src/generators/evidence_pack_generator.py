@@ -1452,6 +1452,21 @@ def generate_evidence_packs(
         )
 
     parallel_strategies = strategies[1:]
+    methods_prompt_user_variables = {
+        "methods_source_pages_json": json.dumps(
+            [
+                {
+                    key: value
+                    for key, value in page.items()
+                    if key != "provisional_visual_reading"
+                }
+                for page in navigation_pages
+            ]
+            if visual_ambiguity_source_identity
+            else [],
+            ensure_ascii=False,
+        )
+    }
     findings_prompt_user_variables: Dict[str, str] = {}
     findings_retrieval_targets: list[dict[str, object]] = []
     if any(strategy.pack_name == "findings" for strategy in parallel_strategies):
@@ -1520,6 +1535,8 @@ def generate_evidence_packs(
                     prompt_user_variables=(
                         findings_prompt_user_variables
                         if strategy.pack_name == "findings"
+                        else methods_prompt_user_variables
+                        if strategy.pack_name == "methods"
                         else {}
                     ),
                     source_spans=(
@@ -1602,6 +1619,8 @@ def generate_evidence_packs(
                 prompt_user_variables=(
                     findings_prompt_user_variables
                     if strategy.pack_name == "findings"
+                    else methods_prompt_user_variables
+                    if strategy.pack_name == "methods"
                     else {}
                 ),
                 source_spans=(

@@ -37,13 +37,84 @@ def source_pdf(tmp_path):
 class RecordingPromptClient(FakePromptClient):
     def __init__(self):
         self.navigation = []
+        self.methods_pages = []
 
     def render_prompt(self, request, ctx):
         if "navigation_pages_json" in request.variables:
             self.navigation.append(
                 json.loads(request.variables["navigation_pages_json"])
             )
+        if "methods_source_pages_json" in request.variables:
+            self.methods_pages.append(
+                json.loads(request.variables["methods_source_pages_json"])
+            )
         return super().render_prompt(request, ctx)
+
+
+def test_methods_receive_only_source_bound_native_page_context(tmp_path, source_pdf):
+    prompts = RecordingPromptClient()
+    generate_evidence_packs(
+        report_id="r1",
+        report_name="report",
+        vector_store_id="vs_1",
+        settings=_settings(tmp_path, evidence_pack_registry=["doc_map", "methods"]),
+        ctx=_ctx(),
+        source_pdf_path=str(source_pdf[0]),
+        md5=source_pdf[1],
+        visual_ambiguity_source_identity=(
+            "pdf-sha256:" + hashlib.sha256(source_pdf[0].read_bytes()).hexdigest()
+        ),
+        source_spans=[
+            {"id": "source:page:1", "page": 1, "text": "Survey base N=6000"},
+            {"id": "other", "page": 2, "text": "Unbound invented base"},
+        ],
+        openai_client=FakeOpenAIClient(substantive_doc_map()),
+        prompt_client=prompts,
+        analysis_store=FakeAnalysisStore(),
+    )
+    assert prompts.methods_pages[-1][0]["text_excerpt"] == "Survey base N=6000"
+    assert "Unbound invented base" not in json.dumps(prompts.methods_pages[-1])
+
+
+def test_methods_context_changes_reuse_identity_and_legacy_receives_no_pages(
+    tmp_path, source_pdf
+):
+    hashes = []
+    prompts = RecordingPromptClient()
+
+    def reuse_reader(request, ctx):
+        if ctx.task_id.endswith(":methods"):
+            hashes.append(request.relevant_input_hash)
+        return PromptFamilyReuseResponse(
+            schema_version="1.0", reusable=False, reason="not_found"
+        )
+
+    identity = "pdf-sha256:" + hashlib.sha256(source_pdf[0].read_bytes()).hexdigest()
+    for text, visual_identity in (
+        ("Base 100", identity),
+        ("Base 200", identity),
+        ("Base 200", ""),
+    ):
+        generate_evidence_packs(
+            report_id="r1",
+            report_name="report",
+            vector_store_id="vs_1",
+            vector_store_content_hash="source-content-v1",
+            settings=_settings(tmp_path, evidence_pack_registry=["doc_map", "methods"]),
+            ctx=replace(_ctx(), source_identity_id="source:canonical-report"),
+            source_pdf_path=str(source_pdf[0]),
+            md5=source_pdf[1],
+            visual_ambiguity_source_identity=visual_identity,
+            source_spans=[{"id": "source:page:1", "page": 1, "text": text}],
+            openai_client=FakeOpenAIClient(substantive_doc_map()),
+            prompt_client=prompts,
+            analysis_store=FakeAnalysisStore(),
+            prompt_family_reuse_reader=reuse_reader,
+            prompt_family_materializer=lambda request, ctx: None,
+        )
+    assert len(hashes) == 3
+    assert len(set(hashes)) == 3
+    assert prompts.methods_pages[-1] == []
 
 
 def test_docmap_prompt_preserves_population_and_measure_for_percentages():

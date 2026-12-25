@@ -627,6 +627,7 @@ fixtures:
     user_variables:
       shared_retrieval_context_json: >-
         [{"filename":"report.pdf","text":"The study uses a consumer survey."}]
+      methods_source_pages_json: "[]"
   - namespace: "report_vs/evidence_packs/quote_candidates"
     family: "report"
     model: "openai/gpt-5-mini"
