@@ -32,6 +32,8 @@ text: |
     - `source_organization_names` and `report_owner_name`: only when explicitly stated.
     - Each populated role needs a short exact `source_excerpt` in `evidence`.
   - Use `publisher` only for an explicitly named publisher or organization that is the publisher/publication identity. Leave it empty if source evidence is ambiguous; do not infer it from a filename, taxonomy, cited provider, or byline.
+  - When the publisher identity is unambiguous and explicitly supported, use the
+    same source-supported publisher in `publisher` and `provenance_roles.publisher_name`.
   - Capture all major sections in source order. For each, include id, title, a
     specific 1-2 sentence summary, 2-4 concise key points when available, the
     full inclusive page span through continuation pages, and all explicit

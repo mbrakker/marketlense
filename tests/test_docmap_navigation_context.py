@@ -156,6 +156,7 @@ def test_docmap_prompt_preserves_population_and_measure_for_percentages():
     assert "measured population and outcome" in text
     assert "share of respondents" in text
     assert "share of transactions" in text
+    assert "same source-supported publisher" in text
 
 
 def test_docmap_receives_source_pages_as_bounded_navigation_context(
