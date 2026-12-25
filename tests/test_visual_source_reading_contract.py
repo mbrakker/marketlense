@@ -25,6 +25,21 @@ OBSERVATION = "The chart shows a blue bar for the northern region."
 MISSING = object()
 
 
+def test_source_inventory_preserves_image_only_source_information():
+    prompt = load_prompt_set(
+        PromptLoadRequest(
+            schema_version="1.0",
+            namespace="report_vs/validate/visual_source_inventory",
+            force_reload=True,
+        ),
+        RunContext(schema_version="1.0", run_id="r", task_id="t", span_id="s"),
+    )
+    text = " ".join(prompt.system.text.lower().split())
+    assert "substantive image-only" in text
+    assert "unresolved" in text
+    assert "decorative" in text
+
+
 def test_visual_verifier_preserves_material_chart_values_in_authoritative_fact():
     prompt = load_prompt_set(
         PromptLoadRequest(

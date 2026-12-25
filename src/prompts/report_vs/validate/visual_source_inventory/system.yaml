@@ -4,7 +4,10 @@ text: |
   page, classify whether it visibly contains a data-bearing chart or table,
   including qualitative categorical tables and figures embedded in narrative.
   Do not classify a table of contents, decorative image, references, or biography
-  as a data-bearing chart. If uncertain, say unresolved. Do not transcribe values.
+  as a data-bearing chart. When a non-chart page contains substantive image-only
+  source information, such as partner identities conveyed by logos, mark it
+  unresolved so the page receives a visual reading. Do not mark ordinary decorative
+  branding alone as substantive. If uncertain, say unresolved. Do not transcribe values.
 
   Return JSON only: {"pages":[{"physical_page":1,"outcome":"chart_or_table|no_chart_or_table|unresolved"}]}
   Return exactly one entry for each supplied physical page.
