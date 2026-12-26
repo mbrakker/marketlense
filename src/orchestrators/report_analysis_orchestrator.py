@@ -77,6 +77,9 @@ from src.orchestrators._report_analysis_orchestrator.coverage_challenge import (
 from src.orchestrators._report_analysis_orchestrator.manifest import (
     record_validation_analysis_stage,
 )
+from src.orchestrators._report_analysis_orchestrator.methods_batches import (
+    execute_methods_batches,
+)
 from src.orchestrators._report_analysis_orchestrator.payload import (
     REPORT_PAYLOAD_SENTINELS,
     _attach_payload_analysis_metadata,
@@ -602,6 +605,14 @@ def run_report_analysis(
         evidence_kwargs["visual_ambiguity_source_identity"] = (
             visual_authority_canary.source_identity
         )
+        try:
+            if (
+                "methods_batch_executor"
+                in inspect.signature(dependencies.generate_evidence_packs).parameters
+            ):
+                evidence_kwargs["methods_batch_executor"] = execute_methods_batches
+        except (TypeError, ValueError):
+            pass
     chart_identity_enricher = None
     if source_openai_client is not None and source_dependencies is not None:
         source_pdf_path = source.analysis_pdf_path or runtime.local_pdf_path

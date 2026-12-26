@@ -8,7 +8,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from copy import deepcopy
 from dataclasses import asdict, replace
 from hashlib import sha256
-from typing import Dict, Optional, Tuple
+from typing import Callable, Dict, Optional, Tuple
 
 from src.contracts.analysis_family import AnalysisFamilyStatus
 from src.contracts.config import AppSettings
@@ -1015,6 +1015,8 @@ def _prompt_namespace_for_strategy(strategy: EvidencePackStrategy) -> str:
 def _prompt_family_processing_version(pack_name: str) -> str:
     if pack_name == "findings":
         return "report_generation_checkpoint_v5"
+    if pack_name == "methods":
+        return "report_generation_methods_batched_v1"
     if pack_name in {"doc_map", "quote_candidates"}:
         return "report_generation_checkpoint_v3"
     return "report_generation_checkpoint_v2"
@@ -1262,6 +1264,7 @@ def generate_evidence_packs(
     findings_retrieval_results_observer=None,
     visual_ambiguity_source_identity: str = "",
     page_reconciler=pdf_service.reconcile_pdf_pages,
+    methods_batch_executor: Optional[Callable[..., tuple[dict, int]]] = None,
 ) -> Dict[str, dict]:
     ctx = ctx or new_run_context(task_id=f"evidence_pack:{report_id}")
     source_identity_id = str(ctx.source_identity_id or "").strip()
@@ -1460,22 +1463,58 @@ def generate_evidence_packs(
         )
 
     parallel_strategies = strategies[1:]
-    methods_prompt_user_variables = {
-        "methods_source_pages_json": json.dumps(
-            _docmap_navigation_pages(
-                validated_source_spans,
-                reconciliation,
-                visual_source_identity=visual_ambiguity_source_identity,
-                max_page_chars=6000,
-                max_total_chars=240000,
-                max_visual_chars=240000,
-                compact_whitespace=True,
-            )
-            if visual_ambiguity_source_identity and reconciliation is not None
-            else [],
-            ensure_ascii=False,
+    methods_pages = (
+        _docmap_navigation_pages(
+            validated_source_spans,
+            reconciliation,
+            visual_source_identity=visual_ambiguity_source_identity,
+            max_page_chars=6000,
+            max_total_chars=240000,
+            max_visual_chars=240000,
+            compact_whitespace=True,
         )
+        if visual_ambiguity_source_identity and reconciliation is not None
+        else []
+    )
+    methods_prompt_user_variables = {
+        "methods_source_pages_json": json.dumps(methods_pages, ensure_ascii=False)
     }
+    if (
+        len(methods_pages) > 20
+        and reconciliation is not None
+        and any(strategy.pack_name == "methods" for strategy in parallel_strategies)
+    ):
+        if methods_batch_executor is None:
+            raise AppError(
+                code="methods_batch_orchestrator_missing",
+                message="Long source methods require the batch orchestrator",
+                retryable=False,
+            )
+        batches = []
+        for start in range(0, len(methods_pages), 19):
+            page_numbers = {
+                page["physical_page"] for page in methods_pages[start : start + 20]
+            }
+            batches.append(
+                _docmap_navigation_pages(
+                    [
+                        span
+                        for span in validated_source_spans
+                        if span.get("page") in page_numbers
+                    ],
+                    reconciliation,
+                    visual_source_identity=visual_ambiguity_source_identity,
+                    max_page_chars=6000,
+                    max_total_chars=240000,
+                    max_visual_chars=240000,
+                    compact_whitespace=True,
+                )
+            )
+            if start + 20 >= len(methods_pages):
+                break
+        methods_prompt_user_variables["methods_source_page_batches_json"] = json.dumps(
+            batches, ensure_ascii=False
+        )
     findings_prompt_user_variables: Dict[str, str] = {}
     findings_retrieval_targets: list[dict[str, object]] = []
     if any(strategy.pack_name == "findings" for strategy in parallel_strategies):
@@ -1535,6 +1574,7 @@ def generate_evidence_packs(
                     prompt_family_reuse_reader=prompt_family_reuse_reader,
                     deferred_materializations=deferred_materializations,
                     strategy=strategy,
+                    methods_batch_executor=methods_batch_executor,
                     disable_findings_reuse=bool(visual_ambiguity_source_identity),
                     shared_retrieval_context_json=(
                         serialize_shared_retrieval_context(retrieval_results)
@@ -1619,6 +1659,7 @@ def generate_evidence_packs(
                 prompt_family_reuse_reader=prompt_family_reuse_reader,
                 deferred_materializations=deferred_materializations,
                 strategy=strategy,
+                methods_batch_executor=methods_batch_executor,
                 disable_findings_reuse=bool(visual_ambiguity_source_identity),
                 shared_retrieval_context_json=(
                     serialize_shared_retrieval_context(retrieval_results)
@@ -1952,6 +1993,7 @@ def _generate_pack(
     retrieval_results_observer=None,
     require_retrieval_results: bool = False,
     disable_findings_reuse: bool = False,
+    methods_batch_executor: Optional[Callable[..., tuple[dict, int]]] = None,
 ) -> dict:
     source_identity_id = str(ctx.source_identity_id or "").strip()
     pack_name = strategy.pack_name
@@ -2309,6 +2351,7 @@ def _generate_pack(
         bundle_override=None,
         context_override: Optional[RunContext] = None,
         stage_override: Optional[str] = None,
+        user_variables_override: Optional[Dict[str, str]] = None,
     ):
         nonlocal recovery_attempted, doc_map_retrieval_results
         call_ctx = context_override or ctx
@@ -2346,7 +2389,11 @@ def _generate_pack(
                     "report_name": report_name,
                     "vector_store_id": vector_store_id,
                     "pack_name": pack_name,
-                    **(prompt_user_variables or {}),
+                    **(
+                        user_variables_override
+                        if user_variables_override is not None
+                        else (prompt_user_variables or {})
+                    ),
                     **(
                         {"shared_retrieval_context_json": effective_retrieval_context}
                         if effective_retrieval_context
@@ -2481,20 +2528,44 @@ def _generate_pack(
         ),
     )
 
-    if reused_findings_for_target_recovery is not None:
-        result_payload = reused_findings_for_target_recovery
-        primary_attempts = 0
-    else:
+    def execute_one(batch=None):
+        batch_variables = None
+        batch_bundle = None
+        batch_ctx = ctx
+        if batch is not None:
+            batch_variables = dict(prompt_user_variables or {})
+            batch_variables.pop("methods_source_page_batches_json", None)
+            batch_variables["methods_source_pages_json"] = json.dumps(
+                batch, ensure_ascii=False
+            )
+            batch_bundle = prepare_pack_prompt(
+                shared_retrieval_context_json, batch_variables
+            )
+            batch_ctx = child_context(
+                ctx,
+                task_id=f"{ctx.task_id}:pages-{batch[0]['physical_page']}-{batch[-1]['physical_page']}",
+            )
+
+        def invoke(mode, original_response, schema_errors):
+            return call_model(
+                mode,
+                original_response,
+                schema_errors,
+                bundle_override=batch_bundle if mode == "primary" else None,
+                context_override=batch_ctx,
+                user_variables_override=batch_variables,
+            )
+
         recovery = execute_structured_output(
             execution_request,
-            ctx,
-            call_model=call_model,
+            batch_ctx,
+            call_model=invoke,
             normalize_payload=normalize_payload,
             validate_payload=lambda payload: validate_schema(
                 SchemaValidateRequest(
                     schema_version="1.0", payload=payload, schema_name=schema_name
                 ),
-                ctx,
+                batch_ctx,
             ),
             is_substantive=lambda payload: (
                 _pack_confidence_score(pack_name, payload) > 0.0
@@ -2505,8 +2576,40 @@ def _generate_pack(
                 and str(payload.get("not_found_reason") or "").strip()
             ),
         )
-        result_payload = recovery.payload
-        primary_attempts = recovery.attempts
+        return recovery.payload, recovery.attempts
+
+    methods_batch_count = 1
+    if reused_findings_for_target_recovery is not None:
+        result_payload = reused_findings_for_target_recovery
+        primary_attempts = 0
+    elif pack_name == "methods" and (prompt_user_variables or {}).get(
+        "methods_source_page_batches_json"
+    ):
+        if methods_batch_executor is None:
+            raise AppError(
+                code="methods_batch_orchestrator_missing",
+                message="Long source methods require the batch orchestrator",
+                retryable=False,
+            )
+        batches = json.loads(
+            (prompt_user_variables or {})["methods_source_page_batches_json"]
+        )
+        methods_batch_count = len(batches)
+        result_payload, primary_attempts = methods_batch_executor(batches, execute_one)
+        aggregate_validation = validate_schema(
+            SchemaValidateRequest(
+                schema_version="1.0", payload=result_payload, schema_name=schema_name
+            ),
+            ctx,
+        )
+        if not aggregate_validation.valid:
+            raise AppError(
+                code="methods_batch_aggregate_invalid",
+                message="Combined methods batches do not satisfy the methods schema",
+                retryable=False,
+            )
+    else:
+        result_payload, primary_attempts = execute_one()
     fallback_attempts = 0
     if pack_name == "findings" and source_spans:
         findings = [
@@ -2824,7 +2927,7 @@ def _generate_pack(
                     )
     not_found_reason = str(result_payload.get("not_found_reason") or "")
     attempts_used = primary_attempts + fallback_attempts
-    max_attempts = 3 + (1 if fallback_attempts else 0)
+    max_attempts = 3 * methods_batch_count + (1 if fallback_attempts else 0)
     result_payload = _attach_pack_family_status(pack_name, result_payload)
     if cache_meta and isinstance(result_payload, dict):
         result_payload = dict(result_payload)

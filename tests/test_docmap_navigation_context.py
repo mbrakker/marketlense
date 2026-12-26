@@ -6,8 +6,12 @@ import pymupdf as fitz
 import pytest
 
 from src.contracts.prompt_family_materialization import PromptFamilyReuseResponse
+from src.contracts.openai import OpenAIResponseResult
 from src.contracts.prompts import PromptLoadRequest
 from src.generators.evidence_pack_generator import generate_evidence_packs
+from src.orchestrators._report_analysis_orchestrator.methods_batches import (
+    execute_methods_batches,
+)
 from src.services.prompt_service import load_prompt_set
 from src.utils.errors import AppError
 from tests._test_evidence_pack_generator._shared import (
@@ -162,6 +166,136 @@ def test_methods_preserve_source_note_inside_long_page(tmp_path, source_pdf):
     assert "Source: N=6000" in prompts.methods_pages[-1][0]["text_excerpt"]
 
 
+@pytest.mark.parametrize("fail_second", [False, True])
+@pytest.mark.parametrize("worker_count", [1, 2])
+def test_long_methods_context_is_covered_in_source_bound_batches(
+    tmp_path, fail_second, worker_count
+):
+    pdf = tmp_path / "many-pages.pdf"
+    document = fitz.open()
+    for _ in range(25):
+        document.new_page()
+    document.save(pdf)
+    document.close()
+    identity = "pdf-sha256:" + hashlib.sha256(pdf.read_bytes()).hexdigest()
+
+    class MethodsPrompt(RecordingPromptClient):
+        def load_prompt_set(self, request, ctx):
+            prompts = super().load_prompt_set(request, ctx)
+            if request.namespace == "report_vs/evidence_packs/methods":
+                return replace(
+                    prompts,
+                    user=replace(prompts.user, text="{{ methods_source_pages_json }}"),
+                )
+            return prompts
+
+    class Model(FakeOpenAIClient):
+        def openai_respond_with_vector_store(self, request, ctx):
+            if request.artifact_family != "methods":
+                return super().openai_respond_with_vector_store(request, ctx)
+            pages = json.loads(request.user_prompt)
+            if fail_second and pages[0]["physical_page"] == 20:
+                raise AppError(
+                    code="test_provider_failure",
+                    message="provider failed",
+                    retryable=False,
+                )
+            parsed = {
+                "methods": [f"Source page {page['physical_page']}" for page in pages]
+            }
+            return OpenAIResponseResult(
+                schema_version="1.0",
+                text=json.dumps(parsed),
+                parsed_json=parsed,
+                input_tokens=1,
+                output_tokens=1,
+                tool_calls=0,
+                model=request.model,
+            )
+
+    prompts = MethodsPrompt()
+    store = FakeAnalysisStore()
+    reuse_requests = []
+    materializations = []
+
+    def reuse_reader(request, ctx):
+        reuse_requests.append(request)
+        return PromptFamilyReuseResponse(
+            schema_version="1.0", reusable=False, reason="incompatible"
+        )
+
+    kwargs = dict(
+        report_id="r1",
+        report_name="report",
+        vector_store_id="vs_1",
+        settings=replace(
+            _settings(
+                tmp_path, evidence_pack_registry=["doc_map", "methods", "limitations"]
+            ),
+            evidence_pack_parallel_workers=worker_count,
+        ),
+        ctx=replace(_ctx(), source_identity_id="source:canonical-report"),
+        vector_store_content_hash="source-content-v1",
+        source_pdf_path=str(pdf),
+        md5=hashlib.md5(pdf.read_bytes()).hexdigest(),
+        visual_ambiguity_source_identity=identity,
+        source_spans=[
+            {"id": f"source:page:{page}", "page": page, "text": f"Source page {page}"}
+            for page in range(1, 26)
+        ],
+        openai_client=Model(substantive_doc_map()),
+        prompt_client=prompts,
+        analysis_store=store,
+        methods_batch_executor=execute_methods_batches,
+        prompt_family_reuse_reader=reuse_reader,
+        prompt_family_materializer=lambda request, ctx: materializations.append(
+            request
+        ),
+    )
+    if fail_second:
+        with pytest.raises(AppError):
+            generate_evidence_packs(**kwargs)
+        assert not [item for item in store.stored if item[1] == "methods"]
+        assert not [
+            item for item in materializations if item.family_id.endswith("/methods")
+        ]
+        return
+    result = generate_evidence_packs(**kwargs)
+    batches = [
+        [page["physical_page"] for page in batch] for batch in prompts.methods_pages
+    ]
+    assert batches[-2:] == [list(range(1, 21)), list(range(20, 26))]
+    assert result["methods"]["methods"] == [
+        f"Source page {page}" for page in range(1, 26)
+    ]
+    assert len([item for item in store.stored if item[1] == "methods"]) == 1
+    requests = [item for item in reuse_requests if item.family_id.endswith("/methods")]
+    assert len(requests) == 1
+    assert requests[0].processing_version == "report_generation_methods_batched_v1"
+    assert requests[0].relevant_input_hash
+    retained = [
+        item for item in materializations if item.family_id.endswith("/methods")
+    ]
+    assert len(retained) == 1
+    assert retained[0].output_payload["methods"] == result["methods"]["methods"]
+    prior_hash = requests[0].relevant_input_hash
+    updated_spans = list(kwargs["source_spans"])
+    updated_spans[-1] = {**updated_spans[-1], "text": "Changed final page"}
+    generate_evidence_packs(**{**kwargs, "source_spans": updated_spans})
+    requests = [item for item in reuse_requests if item.family_id.endswith("/methods")]
+    assert len(requests) == 2
+    assert requests[1].relevant_input_hash != prior_hash
+    no_executor = dict(kwargs)
+    no_executor.pop("methods_batch_executor")
+    no_executor["analysis_store"] = FakeAnalysisStore()
+    with pytest.raises(AppError) as exc:
+        generate_evidence_packs(**no_executor)
+    assert exc.value.code == "methods_batch_orchestrator_missing"
+    assert not [
+        item for item in no_executor["analysis_store"].stored if item[1] == "methods"
+    ]
+
+
 def test_methods_retain_later_source_bound_visual_context(tmp_path):
     pdf = tmp_path / "many-pages.pdf"
     document = fitz.open()
@@ -202,6 +336,7 @@ def test_methods_retain_later_source_bound_visual_context(tmp_path):
         openai_client=FakeOpenAIClient(substantive_doc_map()),
         prompt_client=prompts,
         analysis_store=FakeAnalysisStore(),
+        methods_batch_executor=execute_methods_batches,
     )
     assert prompts.methods_pages[-1][-1]["provisional_visual_reading"].startswith(
         "Page 25 reading"

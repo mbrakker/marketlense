@@ -93,6 +93,8 @@ The important operator sections are `paths`, `ingest`, `publish`, `browser_downl
 
 The methods evidence-pack route uses a separate input budget and high reasoning because it can receive bounded native page excerpts and source-bound provisional visual readings with different figure-level bases. Visual readings remain unverified; this budget does not make them factual authority. Inputs above the configured limit remain subject to the existing compaction policy.
 
+For verified source contexts with more than 20 available pages, report analysis runs the existing methods extraction over ordered page windows of at most 20 pages with one-page overlap. Each window retains its bound source identity and available physical and printed-page labels; only the schema-validated aggregate is stored. Failure of any window prevents methods-pack publication, and prompt-family reuse includes the complete window inputs and the batching processing version. Legacy and shorter contexts retain the existing route.
+
 Report-analysis `doc_map` uses the Responses semantic cache to retain its typed
 File Search result excerpts when the vector-store content identity is known.
 The current report-analysis workflow does not establish that identity, so this
