@@ -5,8 +5,8 @@ from dataclasses import replace
 import pymupdf as fitz
 import pytest
 
-from src.contracts.prompt_family_materialization import PromptFamilyReuseResponse
 from src.contracts.openai import OpenAIResponseResult
+from src.contracts.prompt_family_materialization import PromptFamilyReuseResponse
 from src.contracts.prompts import PromptLoadRequest
 from src.generators.evidence_pack_generator import generate_evidence_packs
 from src.orchestrators._report_analysis_orchestrator.methods_batches import (
@@ -166,10 +166,10 @@ def test_methods_preserve_source_note_inside_long_page(tmp_path, source_pdf):
     assert "Source: N=6000" in prompts.methods_pages[-1][0]["text_excerpt"]
 
 
-@pytest.mark.parametrize("fail_second", [False, True])
+@pytest.mark.parametrize("failure", ["none", "batch", "reconciliation"])
 @pytest.mark.parametrize("worker_count", [1, 2])
 def test_long_methods_context_is_covered_in_source_bound_batches(
-    tmp_path, fail_second, worker_count
+    tmp_path, failure, worker_count
 ):
     pdf = tmp_path / "many-pages.pdf"
     document = fitz.open()
@@ -185,22 +185,42 @@ def test_long_methods_context_is_covered_in_source_bound_batches(
             if request.namespace == "report_vs/evidence_packs/methods":
                 return replace(
                     prompts,
-                    user=replace(prompts.user, text="{{ methods_source_pages_json }}"),
+                    user=replace(
+                        prompts.user,
+                        text=(
+                            '{"pages": {{ methods_source_pages_json }}, '
+                            '"aggregate": {{ methods_reconciliation_json }}}'
+                        ),
+                    ),
                 )
             return prompts
+
+        def render_prompt(self, request, ctx):
+            if "methods_source_pages_json" in request.variables:
+                request = replace(
+                    request,
+                    variables={
+                        "methods_reconciliation_json": "null",
+                        **request.variables,
+                    },
+                )
+            return super().render_prompt(request, ctx)
 
     class Model(FakeOpenAIClient):
         def openai_respond_with_vector_store(self, request, ctx):
             if request.artifact_family != "methods":
                 return super().openai_respond_with_vector_store(request, ctx)
-            pages = json.loads(request.user_prompt)
-            if fail_second and pages[0]["physical_page"] == 20:
+            inputs = json.loads(request.user_prompt)
+            pages = inputs["pages"]
+            if (failure == "batch" and pages[0]["physical_page"] == 20) or (
+                failure == "reconciliation" and inputs["aggregate"] is not None
+            ):
                 raise AppError(
                     code="test_provider_failure",
                     message="provider failed",
                     retryable=False,
                 )
-            parsed = {
+            parsed = inputs["aggregate"] or {
                 "methods": [f"Source page {page['physical_page']}" for page in pages]
             }
             return OpenAIResponseResult(
@@ -224,35 +244,35 @@ def test_long_methods_context_is_covered_in_source_bound_batches(
             schema_version="1.0", reusable=False, reason="incompatible"
         )
 
-    kwargs = dict(
-        report_id="r1",
-        report_name="report",
-        vector_store_id="vs_1",
-        settings=replace(
+    kwargs = {
+        "report_id": "r1",
+        "report_name": "report",
+        "vector_store_id": "vs_1",
+        "settings": replace(
             _settings(
                 tmp_path, evidence_pack_registry=["doc_map", "methods", "limitations"]
             ),
             evidence_pack_parallel_workers=worker_count,
         ),
-        ctx=replace(_ctx(), source_identity_id="source:canonical-report"),
-        vector_store_content_hash="source-content-v1",
-        source_pdf_path=str(pdf),
-        md5=hashlib.md5(pdf.read_bytes()).hexdigest(),
-        visual_ambiguity_source_identity=identity,
-        source_spans=[
+        "ctx": replace(_ctx(), source_identity_id="source:canonical-report"),
+        "vector_store_content_hash": "source-content-v1",
+        "source_pdf_path": str(pdf),
+        "md5": hashlib.md5(pdf.read_bytes()).hexdigest(),
+        "visual_ambiguity_source_identity": identity,
+        "source_spans": [
             {"id": f"source:page:{page}", "page": page, "text": f"Source page {page}"}
             for page in range(1, 26)
         ],
-        openai_client=Model(substantive_doc_map()),
-        prompt_client=prompts,
-        analysis_store=store,
-        methods_batch_executor=execute_methods_batches,
-        prompt_family_reuse_reader=reuse_reader,
-        prompt_family_materializer=lambda request, ctx: materializations.append(
+        "openai_client": Model(substantive_doc_map()),
+        "prompt_client": prompts,
+        "analysis_store": store,
+        "methods_batch_executor": execute_methods_batches,
+        "prompt_family_reuse_reader": reuse_reader,
+        "prompt_family_materializer": lambda request, ctx: materializations.append(
             request
         ),
-    )
-    if fail_second:
+    }
+    if failure != "none":
         with pytest.raises(AppError):
             generate_evidence_packs(**kwargs)
         assert not [item for item in store.stored if item[1] == "methods"]
@@ -264,14 +284,18 @@ def test_long_methods_context_is_covered_in_source_bound_batches(
     batches = [
         [page["physical_page"] for page in batch] for batch in prompts.methods_pages
     ]
-    assert batches[-2:] == [list(range(1, 21)), list(range(20, 26))]
+    assert batches[-3:] == [
+        list(range(1, 21)),
+        list(range(20, 26)),
+        list(range(1, 26)),
+    ]
     assert result["methods"]["methods"] == [
         f"Source page {page}" for page in range(1, 26)
     ]
     assert len([item for item in store.stored if item[1] == "methods"]) == 1
     requests = [item for item in reuse_requests if item.family_id.endswith("/methods")]
     assert len(requests) == 1
-    assert requests[0].processing_version == "report_generation_methods_batched_v1"
+    assert requests[0].processing_version == "report_generation_methods_batched_v2"
     assert requests[0].relevant_input_hash
     retained = [
         item for item in materializations if item.family_id.endswith("/methods")

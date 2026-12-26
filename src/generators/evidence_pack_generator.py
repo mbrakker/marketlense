@@ -1016,7 +1016,7 @@ def _prompt_family_processing_version(pack_name: str) -> str:
     if pack_name == "findings":
         return "report_generation_checkpoint_v5"
     if pack_name == "methods":
-        return "report_generation_methods_batched_v1"
+        return "report_generation_methods_batched_v2"
     if pack_name in {"doc_map", "quote_candidates"}:
         return "report_generation_checkpoint_v3"
     return "report_generation_checkpoint_v2"
@@ -2528,22 +2528,31 @@ def _generate_pack(
         ),
     )
 
-    def execute_one(batch=None):
+    def execute_one(batch=None, aggregate=None):
         batch_variables = None
         batch_bundle = None
         batch_ctx = ctx
-        if batch is not None:
+        if batch is not None or aggregate is not None:
             batch_variables = dict(prompt_user_variables or {})
             batch_variables.pop("methods_source_page_batches_json", None)
-            batch_variables["methods_source_pages_json"] = json.dumps(
-                batch, ensure_ascii=False
-            )
+            if batch is not None:
+                batch_variables["methods_source_pages_json"] = json.dumps(
+                    batch, ensure_ascii=False
+                )
+            else:
+                batch_variables["methods_reconciliation_json"] = json.dumps(
+                    aggregate, ensure_ascii=False
+                )
             batch_bundle = prepare_pack_prompt(
                 shared_retrieval_context_json, batch_variables
             )
             batch_ctx = child_context(
                 ctx,
-                task_id=f"{ctx.task_id}:pages-{batch[0]['physical_page']}-{batch[-1]['physical_page']}",
+                task_id=(
+                    f"{ctx.task_id}:pages-{batch[0]['physical_page']}-{batch[-1]['physical_page']}"
+                    if batch is not None
+                    else f"{ctx.task_id}:methods-reconciliation"
+                ),
             )
 
         def invoke(mode, original_response, schema_errors):
@@ -2595,7 +2604,9 @@ def _generate_pack(
             (prompt_user_variables or {})["methods_source_page_batches_json"]
         )
         methods_batch_count = len(batches)
-        result_payload, primary_attempts = methods_batch_executor(batches, execute_one)
+        result_payload, primary_attempts = methods_batch_executor(
+            batches, execute_one, lambda aggregate: execute_one(aggregate=aggregate)
+        )
         aggregate_validation = validate_schema(
             SchemaValidateRequest(
                 schema_version="1.0", payload=result_payload, schema_name=schema_name
@@ -2927,7 +2938,8 @@ def _generate_pack(
                     )
     not_found_reason = str(result_payload.get("not_found_reason") or "")
     attempts_used = primary_attempts + fallback_attempts
-    max_attempts = 3 * methods_batch_count + (1 if fallback_attempts else 0)
+    max_attempts = 3 * methods_batch_count + (3 if methods_batch_count > 1 else 0)
+    max_attempts += 1 if fallback_attempts else 0
     result_payload = _attach_pack_family_status(pack_name, result_payload)
     if cache_meta and isinstance(result_payload, dict):
         result_payload = dict(result_payload)

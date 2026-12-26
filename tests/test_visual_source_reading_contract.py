@@ -38,6 +38,7 @@ def test_source_inventory_preserves_image_only_source_information():
     assert "substantive image-only" in text
     assert "unresolved" in text
     assert "decorative" in text
+    assert "callouts linked to reported results or distinct groups" in text
 
 
 def test_visual_verifier_preserves_material_chart_values_in_authoritative_fact():
