@@ -7,6 +7,8 @@ from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
+
 from src.contracts.llm_usage import (
     LLMUsageMedianRebuildRequest,
     LLMUsageSpendGuardrailRequest,
@@ -404,15 +406,16 @@ def test_finalized_model_outcome_uses_shared_projection_finalizer(tmp_path) -> N
     assert (tmp_path / "daily.json").is_file()
 
 
+@pytest.mark.parametrize("error_code", ["llm_usage_projection_busy", "llm_usage_projection_lease_lost"])
 def test_finalized_model_outcome_defers_an_occupied_projection_lease(
-    external_boundary_mocks_only, tmp_path, caplog
+    external_boundary_mocks_only, tmp_path, caplog, error_code
 ) -> None:
     request = _request(tmp_path)
     recorded = svc.record_usage(request, _ctx())
 
     def _projection_busy(_request, _ctx):
         raise AppError(
-            code="llm_usage_projection_busy",
+            code=error_code,
             message="Another process is materializing this usage projection",
             retryable=True,
         )

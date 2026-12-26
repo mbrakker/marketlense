@@ -7,6 +7,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from datetime import datetime, timezone
+from hashlib import sha256
 from pathlib import Path
 
 import pytest
@@ -618,6 +619,18 @@ def test_llm_usage_exports_rebuild_stably_and_reconciliation_repairs_tampering(
     assert incremental.projected_event_count == 1
     assert incremental.event_count == 3
     assert len(ledger_path.read_text(encoding="utf-8").splitlines()) == 3
+    daily = json.loads(daily_path.read_text(encoding="utf-8"))
+    assert daily["totals_by_stage"]["unknown"]["total_input_tokens"] == 30
+    assert daily["totals_by_semantic_task"]["openai_chat_json"]["total_input_tokens"] == 30
+    assert svc.reconcile_usage_export(
+        LLMUsageLedgerReconciliationRequest(
+            schema_version="1.0",
+            db_path=str(db_path),
+            ledger_path=str(ledger_path),
+            daily_path=str(daily_path),
+        ),
+        _ctx(),
+    ).matches is True
     segment_path = (
         ledger_path.parent / "cost-ledger.segments" / "00000000000000000002.jsonl"
     )
@@ -642,6 +655,57 @@ def test_llm_usage_exports_rebuild_stably_and_reconciliation_repairs_tampering(
             "select event_count from llm_usage_export_checkpoints"
         ).fetchone()
     assert checkpoint == (3,)
+
+
+def test_stale_incremental_daily_projection_is_rebuilt(tmp_path: Path) -> None:
+    db_path = tmp_path / "usage.sqlite"
+    ledger_path = tmp_path / "cost-ledger.jsonl"
+    daily_path = tmp_path / "cost-daily.json"
+    svc.append_usage(
+        LLMUsageLedgerAppendRequest(
+            schema_version="1.0", db_path=str(db_path), entry=_entry()
+        ),
+        _ctx(),
+    )
+    request = LLMUsageExportRebuildRequest(
+        schema_version="1.0",
+        db_path=str(db_path),
+        ledger_path=str(ledger_path),
+        daily_path=str(daily_path),
+    )
+    svc.rebuild_usage_exports(request, _ctx())
+    # Reproduce the old incremental writer, including its matching checkpoint hash.
+    daily = json.loads(daily_path.read_text(encoding="utf-8"))
+    del daily["totals_by_stage"]
+    del daily["totals_by_semantic_task"]
+    stale_bytes = json.dumps(daily).encode("utf-8")
+    daily_path.write_bytes(stale_bytes)
+    with sqlite3.connect(db_path) as conn:
+        conn.execute(
+            "update llm_usage_export_checkpoints set daily_sha256 = ?",
+            (sha256(stale_bytes).hexdigest(),),
+        )
+
+    status = svc.get_projection_status(
+        LLMUsageProjectionStatusRequest(
+            schema_version="1.0",
+            db_path=str(db_path),
+            ledger_path=str(ledger_path),
+            daily_path=str(daily_path),
+        ),
+        _ctx(),
+    )
+    assert status.files_valid is False
+    svc.rebuild_usage_exports(request, _ctx())
+    assert svc.reconcile_usage_export(
+        LLMUsageLedgerReconciliationRequest(
+            schema_version="1.0",
+            db_path=str(db_path),
+            ledger_path=str(ledger_path),
+            daily_path=str(daily_path),
+        ),
+        _ctx(),
+    ).matches is True
 
 
 def test_cached_provider_usage_reconciliation_rejects_tampered_cached_tokens(
