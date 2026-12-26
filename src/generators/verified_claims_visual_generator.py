@@ -14,6 +14,7 @@ from typing import Any, Callable, Mapping
 from src.contracts.files import FileBundleHashRequest
 from src.contracts.llm import LLMContextCompactionPolicy
 from src.contracts.openai import OpenAIJSONImagePromptRequest, OpenAIJSONPromptRequest
+from src.contracts.pdf_ocr import PdfOcrSplitRequest, PdfOcrSplitResponse
 from src.contracts.pdf_text import PdfTextExtractRequest, PdfTextExtractResponse
 from src.contracts.prompts import PromptLoadRequest, PromptRenderRequest
 from src.contracts.report_assets import CropRefinePageRenderRequest
@@ -39,7 +40,11 @@ from src.generators.prompt_preparation import prepare_prompt_bundle
 from src.generators.verified_claims_recovery import candidate_roster_digest
 from src.services import llm_service
 from src.services.file_service import hash_file_bundle as service_hash_file_bundle
-from src.services.pdf_service import extract_pdf_text, render_page_for_crop_refine
+from src.services.pdf_service import (
+    extract_pdf_text,
+    render_page_for_crop_refine,
+    split_pdf_for_ocr,
+)
 from src.services.prompt_service import load_prompt_set, render_prompt
 from src.utils.cache_utils import sha256_json
 from src.utils.errors import AppError
@@ -98,6 +103,9 @@ class VerifiedClaimsVisualDependencies:
     extract_pdf_text: (
         Callable[[PdfTextExtractRequest, RunContext], PdfTextExtractResponse] | None
     ) = None
+    split_pdf_for_ocr: (
+        Callable[[PdfOcrSplitRequest, RunContext], PdfOcrSplitResponse] | None
+    ) = None
 
     @classmethod
     def default(cls) -> "VerifiedClaimsVisualDependencies":
@@ -109,6 +117,7 @@ class VerifiedClaimsVisualDependencies:
             openai_chat_json=llm_service.openai_chat_json,
             hash_file_bundle=service_hash_file_bundle,
             extract_pdf_text=extract_pdf_text,
+            split_pdf_for_ocr=split_pdf_for_ocr,
         )
 
 
@@ -951,7 +960,11 @@ def _source_reading_attempt(
             run_budget=dependencies.run_budget,
         )
         # Never cache readings before validating their status and binding.
-        model_request = replace(model_request, response_cache_enabled=False)
+        model_request = replace(
+            model_request,
+            response_cache_enabled=False,
+            pdf_context_path=getattr(request, "page_pdf_path", ""),
+        )
         response = dependencies.openai_chat_json_with_images(model_request, page_ctx)
         incomplete_reason = (
             response.get("incomplete_reason")
@@ -1022,6 +1035,12 @@ def _render_visual_source_pages(
         )
         or type(request.dpi) is not int
         or request.dpi <= 0
+        or bool(request.page_pdf_path) != bool(request.page_pdf_sha256)
+        or (bool(request.page_pdf_path) and len(pages) != 1)
+        or (
+            bool(request.page_pdf_sha256)
+            and not re.fullmatch(r"[0-9a-fA-F]{64}", request.page_pdf_sha256)
+        )
     ):
         raise AppError(
             code="visual_source_reading_request_invalid",
@@ -1029,6 +1048,22 @@ def _render_visual_source_pages(
             retryable=False,
         )
     _verify_source_pdf_identity(request=request, ctx=ctx, dependencies=dependencies)
+    if request.page_pdf_path:
+        page_hashes = dependencies.hash_file_bundle(
+            FileBundleHashRequest(schema_version="1.0", paths=[request.page_pdf_path]),
+            ctx,
+        )
+        if (
+            str(
+                getattr(page_hashes, "file_sha256", {}).get(request.page_pdf_path, "")
+            ).lower()
+            != request.page_pdf_sha256.lower()
+        ):
+            raise AppError(
+                code="visual_source_page_pdf_hash_mismatch",
+                message="Source-derived page PDF does not match its expected hash",
+                retryable=False,
+            )
     images: list[str] = []
     for page in pages:
         rendered = dependencies.render_page_for_crop_refine(
@@ -1073,6 +1108,39 @@ def _render_visual_source_pages(
             message="Full source page image digests are incomplete",
             retryable=False,
         )
+    if request.page_pdf_path:
+        check_dir = str(Path(request.output_dir) / "page-pdf-check" / str(pages[0]))
+        rendered = dependencies.render_page_for_crop_refine(
+            CropRefinePageRenderRequest(
+                schema_version="1.1",
+                pdf_path=request.page_pdf_path,
+                out_dir=check_dir,
+                report_name=request.report_name,
+                page=0,
+                dpi=request.dpi,
+            ),
+            child_context(ctx, task_id=f"{ctx.task_id}:page-pdf-render-check"),
+        )
+        check_path = _rendered_image_path(rendered, check_dir)
+        if not check_path:
+            raise AppError(
+                code="visual_source_page_pdf_render_empty",
+                message="Source-page PDF rendering returned no image",
+                retryable=False,
+            )
+        check_hash = dependencies.hash_file_bundle(
+            FileBundleHashRequest(schema_version="1.0", paths=[check_path]), ctx
+        )
+        actual = getattr(check_hash, "file_sha256", {})
+        if (
+            str(actual.get(check_path, "")).lower()
+            != str(file_hashes[images[0]]).lower()
+        ):
+            raise AppError(
+                code="visual_source_page_pdf_image_mismatch",
+                message="Source-page PDF does not render as the requested source page",
+                retryable=False,
+            )
     return images, {path: _text(file_hashes[path]).lower() for path in images}
 
 
@@ -1118,6 +1186,8 @@ def read_visual_source_pages(
             ).hexdigest()
             for page in pages
         },
+        page_pdf_path=request.page_pdf_path,
+        page_pdf_sha256=request.page_pdf_sha256.lower(),
     )
 
 

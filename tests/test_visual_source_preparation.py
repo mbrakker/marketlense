@@ -6,6 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from src.contracts.pdf_ocr import PdfOcrChunk, PdfOcrSplitResponse
 from src.contracts.pdf_text import PdfTextExtractResponse, PdfTextPage
 from src.contracts.run_context import RunContext
 from src.contracts.verified_claims import (
@@ -38,6 +39,36 @@ def _source(tmp_path):
             ctx=RunContext("1.0", "run", "source", "span"),
         ),
     )
+
+
+def _deps(**kwargs):
+    def split(request, _ctx):
+        return PdfOcrSplitResponse(
+            schema_version="1.0",
+            chunks=[
+                PdfOcrChunk(
+                    chunk_index=page,
+                    source_pdf_path=request.source_pdf_path,
+                    chunk_pdf_path=f"page-{page}.pdf",
+                    start_page_number=page,
+                    end_page_number=page,
+                    page_count=1,
+                )
+                for page in range(1, 14)
+            ],
+        )
+
+    values = {
+        "split_pdf_for_ocr": split,
+        "hash_file_bundle": lambda request, _ctx: SimpleNamespace(
+            file_sha256={
+                path: ("a" if path == "source.pdf" else "c") * 64
+                for path in request.paths
+            }
+        ),
+    }
+    values.update(kwargs)
+    return SimpleNamespace(**values)
 
 
 def _inventory(request, _settings, _ctx, _dependencies):
@@ -90,6 +121,8 @@ def _reading(request, _settings, _ctx, _dependencies):
                 request.native_page_text.get(str(page), "").encode("utf-8")
             ).hexdigest()
         },
+        page_pdf_path=request.page_pdf_path,
+        page_pdf_sha256=request.page_pdf_sha256,
     )
 
 
@@ -99,7 +132,7 @@ def test_visual_preparation_reads_charts_and_uncertain_pages(tmp_path):
         source,
         source_identity="pdf-sha256:" + "a" * 64,
         output_dir=str(tmp_path),
-        dependencies=SimpleNamespace(),
+        dependencies=_deps(),
         inventory_fn=_inventory,
         reading_fn=_reading,
     )
@@ -108,6 +141,31 @@ def test_visual_preparation_reads_charts_and_uncertain_pages(tmp_path):
     assert [
         r.source_reading["pages"][0]["physical_page"] for r in manifest.readings
     ] == [2, 13]
+    assert [r.page_pdf_path for r in manifest.readings] == ["page-2.pdf", "page-13.pdf"]
+    assert all(r.page_pdf_sha256 == "c" * 64 for r in manifest.readings)
+
+
+def test_visual_preparation_rejects_mismatched_page_pdf_mapping(tmp_path):
+    dependencies = _deps()
+    split = dependencies.split_pdf_for_ocr
+
+    def wrong_mapping(request, ctx):
+        result = split(request, ctx)
+        chunks = list(result.chunks)
+        chunks[1] = replace(chunks[1], start_page_number=3, end_page_number=3)
+        return replace(result, chunks=chunks)
+
+    dependencies.split_pdf_for_ocr = wrong_mapping
+    with pytest.raises(AppError) as error:
+        prepare_visual_source_manifest(
+            _source(tmp_path),
+            source_identity="pdf-sha256:" + "a" * 64,
+            output_dir=str(tmp_path),
+            dependencies=dependencies,
+            inventory_fn=_inventory,
+            reading_fn=_reading,
+        )
+    assert error.value.code == "visual_source_page_pdf_mapping_invalid"
 
 
 def test_visual_preparation_passes_only_the_matching_native_page(tmp_path):
@@ -128,7 +186,7 @@ def test_visual_preparation_passes_only_the_matching_native_page(tmp_path):
         source,
         source_identity="pdf-sha256:" + "a" * 64,
         output_dir=str(tmp_path),
-        dependencies=SimpleNamespace(),
+        dependencies=_deps(),
         inventory_fn=_inventory,
         reading_fn=record,
     )
@@ -164,7 +222,7 @@ def test_visual_preparation_expands_sampled_text_from_the_original_pdf(tmp_path)
         source,
         source_identity="pdf-sha256:" + "a" * 64,
         output_dir=str(tmp_path),
-        dependencies=SimpleNamespace(extract_pdf_text=extract),
+        dependencies=_deps(extract_pdf_text=extract),
         inventory_fn=_inventory,
         reading_fn=record,
     )
@@ -185,7 +243,7 @@ def test_visual_preparation_inventories_each_page_independently(tmp_path):
         _source(tmp_path),
         source_identity="pdf-sha256:" + "a" * 64,
         output_dir=str(tmp_path),
-        dependencies=SimpleNamespace(),
+        dependencies=_deps(),
         inventory_fn=record,
         reading_fn=_reading,
     )
@@ -209,7 +267,7 @@ def test_visual_preparation_rejects_missing_reading(tmp_path):
             _source(tmp_path),
             source_identity="pdf-sha256:" + "a" * 64,
             output_dir=str(tmp_path),
-            dependencies=SimpleNamespace(),
+            dependencies=_deps(),
             inventory_fn=_inventory,
             reading_fn=unresolved,
         )
@@ -229,7 +287,7 @@ def test_visual_preparation_stops_after_inventory_failure(tmp_path):
             _source(tmp_path),
             source_identity="pdf-sha256:" + "a" * 64,
             output_dir=str(tmp_path),
-            dependencies=SimpleNamespace(),
+            dependencies=_deps(),
             inventory_fn=fail,
             reading_fn=_reading,
         )
@@ -253,7 +311,7 @@ def test_visual_preparation_rejects_inventory_reading_image_mismatch(tmp_path):
             _source(tmp_path),
             source_identity="pdf-sha256:" + "a" * 64,
             output_dir=str(tmp_path),
-            dependencies=SimpleNamespace(),
+            dependencies=_deps(),
             inventory_fn=_inventory,
             reading_fn=mismatched,
         )
@@ -269,7 +327,7 @@ def test_visual_manifest_reuse_checks_current_prompt_and_source_images(tmp_path)
     )
     source.runtime.settings = _settings(tmp_path)
     source_identity = "pdf-sha256:" + "a" * 64
-    dependencies = SimpleNamespace(
+    dependencies = _deps(
         load_prompt_set=load_prompt_set,
         render_prompt=render_prompt,
         hash_file_bundle=lambda request, _ctx: SimpleNamespace(
@@ -352,6 +410,32 @@ def test_visual_manifest_reuse_checks_current_prompt_and_source_images(tmp_path)
         source_identity=source_identity,
         dependencies=dependencies,
     )
+    stale_page_pdf = replace(
+        manifest,
+        readings=[
+            replace(manifest.readings[0], page_pdf_sha256="f" * 64),
+            *manifest.readings[1:],
+        ],
+    )
+    assert not visual_source_manifest_is_reusable(
+        stale_page_pdf,
+        source=source,
+        source_identity=source_identity,
+        dependencies=dependencies,
+    )
+    legacy_page_pdf = replace(
+        manifest,
+        readings=[
+            replace(manifest.readings[0], page_pdf_path="", page_pdf_sha256=""),
+            *manifest.readings[1:],
+        ],
+    )
+    assert not visual_source_manifest_is_reusable(
+        legacy_page_pdf,
+        source=source,
+        source_identity=source_identity,
+        dependencies=dependencies,
+    )
     first, second = manifest.inventories[:2]
     legacy_batch = replace(
         first,
@@ -421,7 +505,7 @@ def test_source_evidence_keeps_visual_readings_provisional_and_page_bound(tmp_pa
         source,
         source_identity=source_identity,
         output_dir=str(tmp_path),
-        dependencies=SimpleNamespace(),
+        dependencies=_deps(),
         inventory_fn=_inventory,
         reading_fn=_reading,
     )

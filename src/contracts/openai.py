@@ -1005,6 +1005,10 @@ class OpenAIJSONImagePromptRequest:
         default=None,
         metadata={"doc": "Optional canonical scoped budget for this provider call."},
     )
+    pdf_context_path: str = field(
+        default="",
+        metadata={"doc": "Optional full-page PDF context for the visual request."},
+    )
 
 
 @dataclass(frozen=True)

@@ -29,6 +29,12 @@ class VisualSourceReadingRequest:
             "doc": "Untrusted native extraction hints keyed by requested physical page."
         },
     )
+    page_pdf_path: str = field(
+        default="", metadata={"doc": "Optional source-derived full-page PDF path."}
+    )
+    page_pdf_sha256: str = field(
+        default="", metadata={"doc": "Expected SHA-256 of the full-page PDF."}
+    )
 
 
 @dataclass(frozen=True)
@@ -52,6 +58,12 @@ class VisualSourceReadingResponse:
     native_page_text_sha256: Dict[str, str] = field(
         default_factory=dict,
         metadata={"doc": "SHA-256 of each page's untrusted native text hint."},
+    )
+    page_pdf_path: str = field(
+        default="", metadata={"doc": "Source-derived full-page PDF path."}
+    )
+    page_pdf_sha256: str = field(
+        default="", metadata={"doc": "SHA-256 of the source-derived full-page PDF."}
     )
 
 

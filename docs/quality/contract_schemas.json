@@ -27883,6 +27883,9 @@
         "model_pricing": {
           "type": "string"
         },
+        "pdf_context_path": {
+          "type": "string"
+        },
         "prompt_hash": {
           "type": "string"
         },
@@ -49796,6 +49799,12 @@
         "output_dir": {
           "type": "string"
         },
+        "page_pdf_path": {
+          "type": "string"
+        },
+        "page_pdf_sha256": {
+          "type": "string"
+        },
         "pdf_path": {
           "type": "string"
         },
@@ -49848,6 +49857,12 @@
             "type": "string"
           },
           "type": "object"
+        },
+        "page_pdf_path": {
+          "type": "string"
+        },
+        "page_pdf_sha256": {
+          "type": "string"
         },
         "prompt_content_hash": {
           "type": "string"

@@ -788,6 +788,7 @@ def openai_chat_json_with_images(
                 "seed": request.seed,
                 "timeout_seconds": request.timeout_seconds,
                 "image_count": len(request.image_paths or []),
+                "pdf_context_present": bool(request.pdf_context_path),
             },
         )
     )
@@ -812,6 +813,15 @@ def openai_chat_json_with_images(
                 _file_fingerprint(path, content_hash=True)
                 for path in (request.image_paths or [])
             ],
+            **(
+                {
+                    "pdf_fingerprint": _file_fingerprint(
+                        request.pdf_context_path, content_hash=True
+                    )
+                }
+                if request.pdf_context_path
+                else {}
+            ),
         },
     )
     if cache_spec is not None:
@@ -832,6 +842,24 @@ def openai_chat_json_with_images(
         user_content.extend(
             {"type": "input_image", "image_url": image_url} for image_url in image_urls
         )
+        if request.pdf_context_path:
+            pdf_path = Path(request.pdf_context_path)
+            try:
+                pdf_bytes = pdf_path.read_bytes()
+            except OSError as exc:
+                raise AppError(
+                    code="openai_pdf_context_read_failed",
+                    message="Unable to read PDF context for visual request",
+                    cause=exc,
+                    retryable=False,
+                ) from exc
+            user_content.append(
+                {
+                    "type": "input_file",
+                    "filename": pdf_path.name,
+                    "file_data": _bytes_to_data_url(pdf_bytes, mime="application/pdf"),
+                }
+            )
         payload_args: dict[str, Any] = {
             "model": request.model,
             "input": [

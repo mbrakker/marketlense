@@ -11,6 +11,7 @@ from src.contracts.files import (
     PipelineCheckpointReadRequest,
     PipelineCheckpointWriteRequest,
 )
+from src.contracts.pdf_ocr import PdfOcrChunk, PdfOcrSplitResponse
 from src.contracts.run_context import RunContext
 from src.generators.verified_claims_canary import VisualAuthorityCanaryConfig
 from src.generators.verified_claims_visual_generator import (
@@ -78,6 +79,19 @@ def test_verified_source_checkpoint_and_resume_reuse_visual_manifest(tmp_path):
         render_page_for_crop_refine=render,
         openai_chat_json_with_images=visual_model,
         hash_file_bundle=hash_file_bundle,
+        split_pdf_for_ocr=lambda request, _ctx: PdfOcrSplitResponse(
+            schema_version="1.0",
+            chunks=[
+                PdfOcrChunk(
+                    chunk_index=1,
+                    source_pdf_path=request.source_pdf_path,
+                    chunk_pdf_path=request.source_pdf_path,
+                    start_page_number=1,
+                    end_page_number=1,
+                    page_count=1,
+                )
+            ],
+        ),
     )
     canary = VisualAuthorityCanaryConfig(
         source_identity=identity,

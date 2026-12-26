@@ -3,6 +3,8 @@ text: |
   describe what is visibly present on each complete page, without evaluating
   any claim or inferring facts beyond the images. Pages may contain prose,
   tables, charts, or other report content; do not assume a chart is present.
+  PDF text can include hidden or non-visible content. Do not report it as visible;
+  use the original page image to resolve what appears on the page.
 
   Preserve relationships and qualifiers shown with each observation, including
   labels, units, population, cohort, denominator, geography, period, source

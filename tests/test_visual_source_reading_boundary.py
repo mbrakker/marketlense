@@ -63,6 +63,8 @@ def test_source_reading_boundary_preserves_page_binding_and_uncertainty(tmp_path
         output_dir=str(tmp_path),
         physical_pages=[2],
         native_page_text={"2": "Extracted page-two hint"},
+        page_pdf_path="page-2.pdf",
+        page_pdf_sha256="b" * 64,
     )
     response = read_visual_source_pages(
         request, _settings(tmp_path), _ctx(), dependencies
@@ -72,6 +74,8 @@ def test_source_reading_boundary_preserves_page_binding_and_uncertainty(tmp_path
         "The series legend is missing."
     ]
     assert calls[0].image_paths == [str(tmp_path / "page-2.png")]
+    assert calls[0].pdf_context_path == "page-2.pdf"
+    assert response.page_pdf_sha256 == "b" * 64
     assert response.image_sha256 == {"2": "b" * 64}
     assert calls[0].response_cache_enabled is False
     assert "Extracted page-two hint" in calls[0].user_prompt
@@ -79,6 +83,79 @@ def test_source_reading_boundary_preserves_page_binding_and_uncertainty(tmp_path
     assert response.native_page_text_sha256 == {
         "2": hashlib.sha256(b"Extracted page-two hint").hexdigest()
     }
+
+
+def test_source_reading_rejects_mismatched_page_pdf_before_model_call(tmp_path):
+    calls = []
+    dependencies = SimpleNamespace(
+        load_prompt_set=load_prompt_set,
+        render_prompt=render_prompt,
+        openai_chat_json_with_images=lambda *args: calls.append(args),
+        render_page_for_crop_refine=lambda request, _ctx: SimpleNamespace(
+            image_path=f"page-{request.page + 1}.png"
+        ),
+        hash_file_bundle=lambda request, _ctx: SimpleNamespace(
+            file_sha256={
+                path: ("a" if path == "source.pdf" else "b") * 64
+                for path in request.paths
+            }
+        ),
+        run_budget=None,
+    )
+    request = VisualSourceReadingRequest(
+        schema_version="1.0",
+        source_identity="pdf-sha256:" + "a" * 64,
+        report_name="report",
+        pdf_path="source.pdf",
+        output_dir=str(tmp_path),
+        physical_pages=[2],
+        page_pdf_path="other-page.pdf",
+        page_pdf_sha256="c" * 64,
+    )
+    with pytest.raises(AppError) as error:
+        read_visual_source_pages(request, _settings(tmp_path), _ctx(), dependencies)
+    assert error.value.code == "visual_source_page_pdf_hash_mismatch"
+    assert calls == []
+
+
+def test_source_reading_rejects_pdf_from_a_different_physical_page(tmp_path):
+    calls = []
+    dependencies = SimpleNamespace(
+        load_prompt_set=load_prompt_set,
+        render_prompt=render_prompt,
+        openai_chat_json_with_images=lambda *args: calls.append(args),
+        render_page_for_crop_refine=lambda request, _ctx: SimpleNamespace(
+            image_path=f"page-{request.page + 1}.png"
+        ),
+        hash_file_bundle=lambda request, _ctx: SimpleNamespace(
+            file_sha256={
+                path: (
+                    "a"
+                    if path == "source.pdf"
+                    else "d"
+                    if "page-pdf-check" in path
+                    else "b"
+                )
+                * 64
+                for path in request.paths
+            }
+        ),
+        run_budget=None,
+    )
+    request = VisualSourceReadingRequest(
+        schema_version="1.0",
+        source_identity="pdf-sha256:" + "a" * 64,
+        report_name="report",
+        pdf_path="source.pdf",
+        output_dir=str(tmp_path),
+        physical_pages=[2],
+        page_pdf_path="other-page.pdf",
+        page_pdf_sha256="b" * 64,
+    )
+    with pytest.raises(AppError) as error:
+        read_visual_source_pages(request, _settings(tmp_path), _ctx(), dependencies)
+    assert error.value.code == "visual_source_page_pdf_image_mismatch"
+    assert calls == []
 
 
 def test_source_reading_boundary_rejects_missing_identity_before_provider(tmp_path):

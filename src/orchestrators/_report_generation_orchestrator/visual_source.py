@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Callable
 
 from src.contracts.files import FileBundleHashRequest
+from src.contracts.pdf_ocr import PdfOcrSplitRequest
 from src.contracts.pdf_text import PdfTextExtractRequest
 from src.contracts.report_generation import ReportSourceState
 from src.contracts.verified_claims import (
@@ -255,7 +256,13 @@ def visual_source_manifest_is_reusable(
     for reading_item in manifest.readings:
         page = next(iter(reading_item.image_paths))
         expected_hint = sha256(native_hints.get(page, "").encode("utf-8")).hexdigest()
-        if reading_item.native_page_text_sha256 != {page: expected_hint}:
+        if (
+            reading_item.native_page_text_sha256 != {page: expected_hint}
+            or not isinstance(reading_item.page_pdf_path, str)
+            or not reading_item.page_pdf_path
+            or not isinstance(reading_item.page_pdf_sha256, str)
+            or not re.fullmatch(r"[0-9a-fA-F]{64}", reading_item.page_pdf_sha256)
+        ):
             return False
     expected_images: dict[str, str] = {}
     items: list[VisualSourceInventoryResponse | VisualSourceReadingResponse] = [
@@ -268,6 +275,12 @@ def visual_source_manifest_is_reusable(
             if path in expected_images and expected_images[path] != digest:
                 return False
             expected_images[path] = digest
+    for item in manifest.readings:
+        path = item.page_pdf_path
+        digest = item.page_pdf_sha256.lower()
+        if path in expected_images and expected_images[path] != digest:
+            return False
+        expected_images[path] = digest
     paths = list(expected_images)
     for offset in range(0, len(paths), 12):
         batch = paths[offset : offset + 12]
@@ -309,7 +322,9 @@ def prepare_visual_source_manifest(
     workers = max(1, min(4, runtime.report_worker_limit))
     native_hints = _native_page_hints(source, dependencies)
 
-    def request(pages: list[int]) -> VisualSourceReadingRequest:
+    def request(
+        pages: list[int], *, page_pdf_path: str = "", page_pdf_sha256: str = ""
+    ) -> VisualSourceReadingRequest:
         return VisualSourceReadingRequest(
             schema_version="1.0",
             source_identity=source_identity,
@@ -318,6 +333,8 @@ def prepare_visual_source_manifest(
             output_dir=output_dir,
             physical_pages=pages,
             dpi=_VISUAL_SOURCE_RENDER_DPI,
+            page_pdf_path=page_pdf_path,
+            page_pdf_sha256=page_pdf_sha256,
             native_page_text={
                 str(page): native_hints.get(str(page), "") for page in pages
             },
@@ -368,12 +385,92 @@ def prepare_visual_source_manifest(
     selected = [
         page for page in range(1, count + 1) if outcomes[page] != "no_chart_or_table"
     ]
+    page_pdfs: dict[int, tuple[str, str]] = {}
+    if selected:
+        split_pdf = getattr(dependencies, "split_pdf_for_ocr", None)
+        if split_pdf is None:
+            raise AppError(
+                code="visual_source_page_pdf_split_missing",
+                message="Visual source preparation requires source-page PDF splitting",
+                retryable=False,
+            )
+        split_result = split_pdf(
+            PdfOcrSplitRequest(
+                schema_version="1.0",
+                source_pdf_path=runtime.local_pdf_path,
+                output_dir=str(Path(output_dir) / "source-page-pdfs"),
+                chunk_page_count=1,
+            ),
+            child_context(
+                runtime.ctx, task_id=f"{runtime.ctx.task_id}:source-page-pdfs"
+            ),
+        )
+        chunks = getattr(split_result, "chunks", None)
+        if (
+            not isinstance(chunks, list)
+            or len(chunks) != count
+            or any(
+                getattr(chunk, "source_pdf_path", None) != runtime.local_pdf_path
+                or getattr(chunk, "chunk_index", None) != index
+                or getattr(chunk, "start_page_number", None) != index
+                or getattr(chunk, "end_page_number", None) != index
+                or getattr(chunk, "page_count", None) != 1
+                or not isinstance(getattr(chunk, "chunk_pdf_path", None), str)
+                or not chunk.chunk_pdf_path
+                for index, chunk in enumerate(chunks or [], start=1)
+            )
+        ):
+            raise AppError(
+                code="visual_source_page_pdf_mapping_invalid",
+                message="Source-page PDF chunks have an invalid physical-page mapping",
+                retryable=False,
+            )
+        paths = [chunks[page - 1].chunk_pdf_path for page in selected]
+        if len(set(paths)) != len(paths):
+            raise AppError(
+                code="visual_source_page_pdf_mapping_invalid",
+                message="Source-page PDF chunks must have distinct paths",
+                retryable=False,
+            )
+        digests: dict[str, str] = {}
+        hash_paths = [runtime.local_pdf_path, *paths]
+        for offset in range(0, len(hash_paths), 12):
+            hashes = dependencies.hash_file_bundle(
+                FileBundleHashRequest(
+                    schema_version="1.0", paths=hash_paths[offset : offset + 12]
+                ),
+                runtime.ctx,
+            )
+            digests.update(getattr(hashes, "file_sha256", {}))
+        if str(digests.get(runtime.local_pdf_path, "")).lower() != source_pdf_sha256(
+            source_identity
+        ):
+            raise AppError(
+                code="verified_claims_source_pdf_hash_mismatch",
+                message="Source PDF hash does not match the expected source identity",
+                retryable=False,
+            )
+        for page, path in zip(selected, paths, strict=True):
+            digest = str(digests.get(path, "")).lower()
+            if not re.fullmatch(r"[0-9a-f]{64}", digest):
+                raise AppError(
+                    code="visual_source_page_pdf_hash_missing",
+                    message="Source-page PDF digest is missing",
+                    retryable=False,
+                )
+            page_pdfs[page] = (path, digest)
 
     def read(page: int) -> VisualSourceReadingResponse:
         ctx = child_context(
             runtime.ctx, task_id=f"{runtime.ctx.task_id}:reading:{page}"
         )
-        result = reading_fn(request([page]), runtime.settings, ctx, dependencies)
+        pdf_path, pdf_digest = page_pdfs[page]
+        result = reading_fn(
+            request([page], page_pdf_path=pdf_path, page_pdf_sha256=pdf_digest),
+            runtime.settings,
+            ctx,
+            dependencies,
+        )
         if (
             not isinstance(result, VisualSourceReadingResponse)
             or result.schema_version != "1.0"
@@ -382,6 +479,8 @@ def prepare_visual_source_manifest(
             )
             or not source_hashes.get(page)
             or result.image_sha256.get(str(page)) != source_hashes[page]
+            or result.page_pdf_path != pdf_path
+            or result.page_pdf_sha256 != pdf_digest
             or result.native_page_text_sha256
             != {
                 str(page): sha256(
