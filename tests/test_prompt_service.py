@@ -370,7 +370,7 @@ def test_doc_map_prompt_carries_chart_periods_and_printed_page_coverage() -> Non
     )
 
 
-def test_doc_map_section_navigation_starts_with_substantive_content() -> None:
+def test_doc_map_section_navigation_distinguishes_contents_and_title_pages() -> None:
     prompt_set = load_prompt_set(
         PromptLoadRequest(
             schema_version="1.0", namespace="report_vs/doc_map", force_reload=True
@@ -378,8 +378,9 @@ def test_doc_map_section_navigation_starts_with_substantive_content() -> None:
         _ctx(),
     )
     prompt_text = " ".join(prompt_set.user.text.split())
-    assert "start section page ranges at the first substantive page" in prompt_text
-    assert "the divider's verified location separately in the summary" in prompt_text
+    assert "exclude generic contents-only pages" in prompt_text
+    assert "Include section-specific title or divider pages" in prompt_text
+    assert "record the contents page separately in the summary" in prompt_text
 
 
 def test_public_copy_prompts_preserve_evidence_scope_and_specific_bindings() -> None:
