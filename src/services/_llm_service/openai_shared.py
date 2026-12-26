@@ -373,6 +373,22 @@ def _file_fingerprint(path: str, *, content_hash: bool) -> dict[str, Any]:
     return payload
 
 
+def _visual_context_fingerprints(
+    request: OpenAIJSONImagePromptRequest,
+) -> dict[str, Any]:
+    context: dict[str, Any] = {
+        "image_fingerprints": [
+            _file_fingerprint(path, content_hash=True)
+            for path in (request.image_paths or [])
+        ]
+    }
+    if request.pdf_context_path:
+        context["pdf_fingerprint"] = _file_fingerprint(
+            request.pdf_context_path, content_hash=True
+        )
+    return context
+
+
 def _semantic_response_cache_spec(
     request: Any,
     *,
@@ -723,6 +739,24 @@ def _image_path_to_data_url(path: str) -> str:
     return _bytes_to_data_url(raw, mime=mime)
 
 
+def _pdf_path_to_input_file(path: str) -> dict[str, str]:
+    pdf_path = Path(path)
+    try:
+        pdf_bytes = pdf_path.read_bytes()
+    except OSError as exc:
+        raise AppError(
+            code="openai_pdf_context_read_failed",
+            message="Unable to read PDF context for visual request",
+            cause=exc,
+            retryable=False,
+        ) from exc
+    return {
+        "type": "input_file",
+        "filename": pdf_path.name,
+        "file_data": _bytes_to_data_url(pdf_bytes, mime="application/pdf"),
+    }
+
+
 def _validate_payload(data: dict) -> None:
     for k in REQUIRED_KEYS:
         if k not in data:
@@ -934,7 +968,9 @@ __all__ = [
     "_adapt_chat_completion_metadata", "_adapt_responses_metadata",
     "_build_response_metadata", "_bytes_to_data_url", "_classify_openai_request_error",
     "_extract_responses_output_text", "_extract_responses_usage", "_file_fingerprint",
-    "_image_path_to_data_url", "_known_unsupported_responses_params",
+    "_image_path_to_data_url", "_pdf_path_to_input_file",
+    "_visual_context_fingerprints",
+    "_known_unsupported_responses_params",
     "_ocr_response_from_cache", "_openai_error_body_code", "_openai_error_status_code",
     "_openai_response_result_from_cache", "_parse_json_object_from_text",
     "_parse_response_json", "_read_semantic_response_cache", "_record_usage_accounting",
