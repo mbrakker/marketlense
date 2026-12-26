@@ -7,12 +7,14 @@ import json
 import logging
 import re
 from dataclasses import dataclass, replace
+from hashlib import sha256
 from pathlib import Path
 from typing import Any, Callable, Mapping
 
 from src.contracts.files import FileBundleHashRequest
 from src.contracts.llm import LLMContextCompactionPolicy
 from src.contracts.openai import OpenAIJSONImagePromptRequest, OpenAIJSONPromptRequest
+from src.contracts.pdf_text import PdfTextExtractRequest, PdfTextExtractResponse
 from src.contracts.prompts import PromptLoadRequest, PromptRenderRequest
 from src.contracts.report_assets import CropRefinePageRenderRequest
 from src.contracts.run_budget import RunBudget
@@ -37,7 +39,7 @@ from src.generators.prompt_preparation import prepare_prompt_bundle
 from src.generators.verified_claims_recovery import candidate_roster_digest
 from src.services import llm_service
 from src.services.file_service import hash_file_bundle as service_hash_file_bundle
-from src.services.pdf_service import render_page_for_crop_refine
+from src.services.pdf_service import extract_pdf_text, render_page_for_crop_refine
 from src.services.prompt_service import load_prompt_set, render_prompt
 from src.utils.cache_utils import sha256_json
 from src.utils.errors import AppError
@@ -93,6 +95,9 @@ class VerifiedClaimsVisualDependencies:
     )
     openai_chat_json: Callable[[OpenAIJSONPromptRequest, RunContext], Any] | None = None
     run_budget: RunBudget | None = None
+    extract_pdf_text: (
+        Callable[[PdfTextExtractRequest, RunContext], PdfTextExtractResponse] | None
+    ) = None
 
     @classmethod
     def default(cls) -> "VerifiedClaimsVisualDependencies":
@@ -103,6 +108,7 @@ class VerifiedClaimsVisualDependencies:
             openai_chat_json_with_images=llm_service.openai_chat_json_with_images,
             openai_chat_json=llm_service.openai_chat_json,
             hash_file_bundle=service_hash_file_bundle,
+            extract_pdf_text=extract_pdf_text,
         )
 
 
@@ -921,11 +927,17 @@ def _source_reading_attempt(
     page_requests: list[dict[str, Any]] = []
     for page, image_path in zip(inspected_physical_pages, image_paths, strict=True):
         page_ctx = child_context(ctx, task_id=f"{ctx.task_id}:page:{page}")
+        native_text = getattr(request, "native_page_text", {}).get(str(page), "")
         rendered = dependencies.render_prompt(
             PromptRenderRequest(
                 schema_version="1.0",
                 template=bundle.prompt_set.user,
-                variables={"image_page_map": _image_page_map_text([page])},
+                variables={
+                    "image_page_map": _image_page_map_text([page]),
+                    "native_page_text_json": json.dumps(
+                        native_text, ensure_ascii=False
+                    ),
+                },
             ),
             page_ctx,
         )
@@ -1003,6 +1015,11 @@ def _render_visual_source_pages(
         or not pages
         or any(type(page) is not int or page <= 0 for page in pages)
         or len(set(pages)) != len(pages)
+        or not isinstance(request.native_page_text, dict)
+        or any(
+            key not in {str(page) for page in pages} or not isinstance(value, str)
+            for key, value in request.native_page_text.items()
+        )
         or type(request.dpi) is not int
         or request.dpi <= 0
     ):
@@ -1094,6 +1111,12 @@ def read_visual_source_pages(
         image_sha256={
             str(page): _text(file_hashes[path]).lower()
             for page, path in zip(pages, images, strict=True)
+        },
+        native_page_text_sha256={
+            str(page): sha256(
+                request.native_page_text.get(str(page), "").encode("utf-8")
+            ).hexdigest()
+            for page in pages
         },
     )
 

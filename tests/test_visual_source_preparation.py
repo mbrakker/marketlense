@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 from dataclasses import replace
 from types import SimpleNamespace
 
@@ -84,6 +85,11 @@ def _reading(request, _settings, _ctx, _dependencies):
         execution_identity="e" * 64,
         image_paths={str(page): f"page-{page}.png"},
         image_sha256={str(page): "c" * 64},
+        native_page_text_sha256={
+            str(page): hashlib.sha256(
+                request.native_page_text.get(str(page), "").encode("utf-8")
+            ).hexdigest()
+        },
     )
 
 
@@ -102,6 +108,70 @@ def test_visual_preparation_reads_charts_and_uncertain_pages(tmp_path):
     assert [
         r.source_reading["pages"][0]["physical_page"] for r in manifest.readings
     ] == [2, 13]
+
+
+def test_visual_preparation_passes_only_the_matching_native_page(tmp_path):
+    source = _source(tmp_path)
+    source.text_response = SimpleNamespace(
+        pages=[
+            PdfTextPage(page_number=2, text="Page two"),
+            PdfTextPage(page_number=13, text="Page thirteen"),
+        ]
+    )
+    observed = []
+
+    def record(request, settings, ctx, dependencies):
+        observed.append(request.native_page_text)
+        return _reading(request, settings, ctx, dependencies)
+
+    prepare_visual_source_manifest(
+        source,
+        source_identity="pdf-sha256:" + "a" * 64,
+        output_dir=str(tmp_path),
+        dependencies=SimpleNamespace(),
+        inventory_fn=_inventory,
+        reading_fn=record,
+    )
+    assert observed == [{"2": "Page two"}, {"13": "Page thirteen"}]
+
+
+def test_visual_preparation_expands_sampled_text_from_the_original_pdf(tmp_path):
+    source = _source(tmp_path)
+    source.text_response = SimpleNamespace(
+        pages=[PdfTextPage(page_number=1, text="Sample")]
+    )
+    requests = []
+    observed = []
+
+    def extract(request, ctx):
+        requests.append(request)
+        return PdfTextExtractResponse(
+            schema_version="1.0",
+            text="",
+            pages_extracted=13,
+            char_count=0,
+            pages=[
+                PdfTextPage(page_number=2, text="Expanded two"),
+                PdfTextPage(page_number=13, text="Expanded thirteen"),
+            ],
+        )
+
+    def record(request, settings, ctx, dependencies):
+        observed.append(request.native_page_text)
+        return _reading(request, settings, ctx, dependencies)
+
+    prepare_visual_source_manifest(
+        source,
+        source_identity="pdf-sha256:" + "a" * 64,
+        output_dir=str(tmp_path),
+        dependencies=SimpleNamespace(extract_pdf_text=extract),
+        inventory_fn=_inventory,
+        reading_fn=record,
+    )
+    assert len(requests) == 1
+    assert requests[0].path == "source.pdf"
+    assert requests[0].max_pages == 13
+    assert observed == [{"2": "Expanded two"}, {"13": "Expanded thirteen"}]
 
 
 def test_visual_preparation_inventories_each_page_independently(tmp_path):
@@ -191,6 +261,12 @@ def test_visual_preparation_rejects_inventory_reading_image_mismatch(tmp_path):
 
 def test_visual_manifest_reuse_checks_current_prompt_and_source_images(tmp_path):
     source = _source(tmp_path)
+    source.text_response = SimpleNamespace(
+        pages=[
+            PdfTextPage(page_number=2, text="Page two"),
+            PdfTextPage(page_number=13, text="Page thirteen"),
+        ]
+    )
     source.runtime.settings = _settings(tmp_path)
     source_identity = "pdf-sha256:" + "a" * 64
     dependencies = SimpleNamespace(
@@ -244,6 +320,34 @@ def test_visual_manifest_reuse_checks_current_prompt_and_source_images(tmp_path)
     )
     assert visual_source_manifest_is_reusable(
         manifest,
+        source=source,
+        source_identity=source_identity,
+        dependencies=dependencies,
+    )
+    assert manifest.render_dpi == 360
+    assert not visual_source_manifest_is_reusable(
+        replace(manifest, render_dpi=180),
+        source=source,
+        source_identity=source_identity,
+        dependencies=dependencies,
+    )
+    source.text_response.pages[0] = PdfTextPage(page_number=2, text="Changed page two")
+    assert not visual_source_manifest_is_reusable(
+        manifest,
+        source=source,
+        source_identity=source_identity,
+        dependencies=dependencies,
+    )
+    source.text_response.pages[0] = PdfTextPage(page_number=2, text="Page two")
+    missing_hint_hash = replace(
+        manifest,
+        readings=[
+            replace(manifest.readings[0], native_page_text_sha256={}),
+            *manifest.readings[1:],
+        ],
+    )
+    assert not visual_source_manifest_is_reusable(
+        missing_hint_hash,
         source=source,
         source_identity=source_identity,
         dependencies=dependencies,

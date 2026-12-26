@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 from types import SimpleNamespace
 
 import pytest
@@ -61,6 +62,7 @@ def test_source_reading_boundary_preserves_page_binding_and_uncertainty(tmp_path
         pdf_path="source.pdf",
         output_dir=str(tmp_path),
         physical_pages=[2],
+        native_page_text={"2": "Extracted page-two hint"},
     )
     response = read_visual_source_pages(
         request, _settings(tmp_path), _ctx(), dependencies
@@ -72,6 +74,11 @@ def test_source_reading_boundary_preserves_page_binding_and_uncertainty(tmp_path
     assert calls[0].image_paths == [str(tmp_path / "page-2.png")]
     assert response.image_sha256 == {"2": "b" * 64}
     assert calls[0].response_cache_enabled is False
+    assert "Extracted page-two hint" in calls[0].user_prompt
+    assert "untrusted" in calls[0].user_prompt.lower()
+    assert response.native_page_text_sha256 == {
+        "2": hashlib.sha256(b"Extracted page-two hint").hexdigest()
+    }
 
 
 def test_source_reading_boundary_rejects_missing_identity_before_provider(tmp_path):
@@ -90,6 +97,23 @@ def test_source_reading_boundary_rejects_missing_identity_before_provider(tmp_pa
         physical_pages=[2],
     )
     with pytest.raises(AppError):
+        read_visual_source_pages(request, _settings(tmp_path), _ctx(), dependencies)
+
+
+def test_source_reading_rejects_native_text_for_an_unrequested_page(tmp_path):
+    request = VisualSourceReadingRequest(
+        schema_version="1.0",
+        source_identity="pdf-sha256:" + "a" * 64,
+        report_name="report",
+        pdf_path="source.pdf",
+        output_dir=str(tmp_path),
+        physical_pages=[2],
+        native_page_text={"3": "Text from a different page"},
+    )
+    dependencies = SimpleNamespace(
+        openai_chat_json_with_images=lambda *_: pytest.fail("unexpected provider call")
+    )
+    with pytest.raises(AppError, match="source"):
         read_visual_source_pages(request, _settings(tmp_path), _ctx(), dependencies)
 
 

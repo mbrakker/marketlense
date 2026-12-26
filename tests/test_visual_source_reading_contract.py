@@ -65,6 +65,21 @@ def test_source_reader_is_instructed_to_trace_explicit_color_legends():
     assert "without a legend" in text
 
 
+def test_source_reader_distinguishes_printed_values_from_visual_estimates():
+    prompt = load_prompt_set(
+        PromptLoadRequest(schema_version="1.0", namespace=SOURCE, force_reload=True),
+        RunContext(schema_version="1.0", run_id="r", task_id="t", span_id="s"),
+    )
+    text = " ".join(prompt.system.text.lower().split())
+    assert "unlabelled chart marks" in text
+    assert "approximate" in text
+    assert "visibly printed" in text
+    user_text = " ".join(prompt.user.text.lower().split())
+    assert "untrusted native extraction" in user_text
+    assert "image remains authoritative" in user_text
+    assert "omit both from observations" in user_text
+
+
 def test_source_reader_distinguishes_named_measure_from_uncertain_normalization():
     prompt = load_prompt_set(
         PromptLoadRequest(schema_version="1.0", namespace=SOURCE, force_reload=True),

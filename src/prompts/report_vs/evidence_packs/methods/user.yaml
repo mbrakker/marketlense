@@ -33,7 +33,8 @@ text: |
   Treat each figure and its stated base independently: do not assign a base to a
   range of pages unless every cited figure supports it. Record material unexplained
   source footnotes or missing bases as unresolved, without inventing their meaning.
-  Do not assign a formal study-design label unless the report states it.
+  Do not infer study design or generalize an excerpt's missing details to the
+  report; scope each absence to the cited figure or page.
 
   Return JSON only:
   {

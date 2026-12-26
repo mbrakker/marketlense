@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass
 
 # Malformed native-extraction detection.
@@ -147,15 +148,14 @@ def evaluate_native_text_quality(text: str) -> NativeTextQuality:
     close_token()
 
     reasons: list[str] = []
+    if "\ufffd" in stripped:
+        reasons.append("replacement_character")
     if (
         non_space >= _MIN_NON_SPACE_CHARS
         and unusable_mapping / non_space > _MAX_USABLE_MAPPING_RATIO
     ):
         reasons.append("unusable_character_mapping")
-    if (
-        non_space >= _MIN_NON_SPACE_CHARS
-        and control_like / total > _MAX_CONTROL_RATIO
-    ):
+    if non_space >= _MIN_NON_SPACE_CHARS and control_like / total > _MAX_CONTROL_RATIO:
         reasons.append("control_character_flood")
     if (
         non_space >= _MIN_NON_SPACE_CHARS
@@ -208,12 +208,24 @@ def select_healthier_native_text(primary: str, fallback: str) -> NativeTextSelec
         )
     fallback_quality = evaluate_native_text_quality(fallback)
     fallback_usable = len(fallback.strip()) >= _MIN_FALLBACK_CHARS
+    if "replacement_character" in primary_quality.reasons:
+        primary_non_space = sum(not char.isspace() for char in primary)
+        fallback_non_space = sum(not char.isspace() for char in fallback)
+        fallback_usable = (
+            fallback_usable
+            and fallback_non_space >= primary_non_space * 0.9
+            and not (
+                Counter(
+                    char for char in primary if not char.isspace() and char != "\ufffd"
+                )
+                - Counter(char for char in fallback if not char.isspace())
+            )
+        )
     strictly_healthier = (
         fallback_usable
         and not fallback_quality.is_malformed
         or (
-            fallback_usable
-            and fallback_quality.flag_count < primary_quality.flag_count
+            fallback_usable and fallback_quality.flag_count < primary_quality.flag_count
         )
     )
     if strictly_healthier:
@@ -228,4 +240,3 @@ def select_healthier_native_text(primary: str, fallback: str) -> NativeTextSelec
         primary_reasons=primary_quality.reasons,
         fallback_reasons=fallback_quality.reasons,
     )
-

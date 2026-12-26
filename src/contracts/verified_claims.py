@@ -23,6 +23,12 @@ class VisualSourceReadingRequest:
     output_dir: str = field(metadata={"doc": "Output root for rendered full pages."})
     physical_pages: List[int] = field(metadata={"doc": "One-based original PDF pages."})
     dpi: int = field(default=180, metadata={"doc": "Full-page render resolution."})
+    native_page_text: Dict[str, str] = field(
+        default_factory=dict,
+        metadata={
+            "doc": "Untrusted native extraction hints keyed by requested physical page."
+        },
+    )
 
 
 @dataclass(frozen=True)
@@ -42,6 +48,10 @@ class VisualSourceReadingResponse:
     )
     image_sha256: Dict[str, str] = field(
         metadata={"doc": "Rendered image SHA-256 digests keyed by physical page."}
+    )
+    native_page_text_sha256: Dict[str, str] = field(
+        default_factory=dict,
+        metadata={"doc": "SHA-256 of each page's untrusted native text hint."},
     )
 
 
@@ -76,6 +86,10 @@ class VisualSourceManifest:
     )
     readings: List[VisualSourceReadingResponse] = field(
         metadata={"doc": "Provisional readings for selected or uncertain pages."}
+    )
+    render_dpi: int = field(
+        default=0,
+        metadata={"doc": "Full-page DPI; zero identifies legacy manifests."},
     )
 
 

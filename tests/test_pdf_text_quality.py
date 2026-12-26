@@ -183,6 +183,47 @@ def test_selection_keeps_healthy_primary() -> None:
     assert selection.text == primary
 
 
+def test_sparse_replacement_characters_trigger_complete_native_fallback() -> None:
+    primary = ("A long readable report paragraph. " * 40) + "Rate 5\ufffd8%."
+    fallback = primary.replace("5\ufffd8", "5.8")
+    selection = select_healthier_native_text(primary, fallback)
+    assert selection.used_fallback is True
+    assert selection.text == fallback
+    assert "replacement_character" in selection.primary_reasons
+
+
+def test_sparse_replacement_characters_do_not_replace_page_with_partial_text() -> None:
+    primary = ("A long readable report paragraph. " * 40) + "Rate 5\ufffd8%."
+    selection = select_healthier_native_text(primary, "Rate 5.8%.")
+    assert selection.used_fallback is False
+    assert selection.text == primary
+
+
+def test_sparse_replacement_fallback_must_retain_other_page_characters() -> None:
+    primary = ("A long readable report paragraph. " * 40) + "Rate 5\ufffd8%; Nairobi."
+    fallback = primary.replace("5\ufffd8", "5.8").replace("Nairobi", "xxxxxxx")
+    selection = select_healthier_native_text(primary, fallback)
+    assert selection.used_fallback is False
+    assert selection.text == primary
+
+
+def test_sparse_replacement_fallback_must_preserve_signs() -> None:
+    primary = ("A long readable report paragraph. " * 40) + "Change -5\ufffd8%."
+    fallback = primary.replace("-5\ufffd8", "5.8")
+    selection = select_healthier_native_text(primary, fallback)
+    assert selection.used_fallback is False
+
+
+def test_replacement_and_other_quality_flags_do_not_discard_page_content() -> None:
+    primary = ("Мoscow retаil Вeverage соnsumer " * 40) + "Rate 5\ufffd8%; Nairobi."
+    fallback = ("Moscow retail Beverage consumer " * 40) + "Rate 5.8%; xxxxxxx."
+    selection = select_healthier_native_text(primary, fallback)
+    assert "replacement_character" in selection.primary_reasons
+    assert len(selection.primary_reasons) > 1
+    assert selection.used_fallback is False
+    assert selection.text == primary
+
+
 def test_selection_switches_to_clean_fallback_for_malformed_primary() -> None:
     corrupt = " ".join(
         [

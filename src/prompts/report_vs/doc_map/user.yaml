@@ -39,7 +39,8 @@ text: |
     full inclusive page span through continuation pages, and all explicit
     printed-page references. Keep ranges intact; never infer endpoints.
     For section ranges, exclude generic contents-only pages repeated as dividers;
-    record the contents page separately in the summary. Include section-specific
+    record the contents page separately in the summary and flag conflicts with
+    verified destinations. Include section-specific
     title or divider pages, even if they contain no body text.
   - Key points prioritize distinctive, exact body outcomes. Where a section
     shows materially different groups, retain the strongest labeled subgroup

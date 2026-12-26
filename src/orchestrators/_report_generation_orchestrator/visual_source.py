@@ -5,10 +5,12 @@ from __future__ import annotations
 import re
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, replace
+from hashlib import sha256
 from pathlib import Path
 from typing import Callable
 
 from src.contracts.files import FileBundleHashRequest
+from src.contracts.pdf_text import PdfTextExtractRequest
 from src.contracts.report_generation import ReportSourceState
 from src.contracts.verified_claims import (
     VisualSourceInventoryResponse,
@@ -32,6 +34,43 @@ from src.utils.cache_utils import sha256_json
 from src.utils.errors import AppError
 from src.utils.logging import child_context
 from src.utils.run_budget import report_runtime_run_budget
+
+_MAX_NATIVE_HINT_PAGE_CHARS = 12000
+_MAX_NATIVE_HINT_SOURCE_CHARS = 5_000_000
+_VISUAL_SOURCE_RENDER_DPI = 360
+
+
+def _native_page_hints(source: ReportSourceState, dependencies) -> dict[str, str]:
+    """Read bounded, untrusted text hints from the original source PDF."""
+    runtime = source.runtime
+    extracted = getattr(source, "text_response", None)
+    extractor = getattr(dependencies, "extract_pdf_text", None)
+    if extractor is not None:
+        extracted = extractor(
+            PdfTextExtractRequest(
+                schema_version="1.0",
+                path=runtime.local_pdf_path,
+                max_pages=source.info_response.page_count,
+                max_chars=_MAX_NATIVE_HINT_SOURCE_CHARS,
+            ),
+            child_context(runtime.ctx, task_id=f"{runtime.ctx.task_id}:native_hints"),
+        )
+    hints = {}
+    for page in getattr(extracted, "pages", ()) or ():
+        number = getattr(page, "page_number", 0)
+        text = getattr(page, "text", "")
+        if (
+            type(number) is not int
+            or not 1 <= number <= source.info_response.page_count
+            or not isinstance(text, str)
+        ):
+            continue
+        if len(text) > _MAX_NATIVE_HINT_PAGE_CHARS:
+            text = (
+                text[:7500] + "\n[... native extraction truncated ...]\n" + text[-4500:]
+            )
+        hints[str(number)] = text
+    return hints
 
 
 def visual_source_manifest_from_payload(
@@ -139,6 +178,7 @@ def visual_source_manifest_from_payload(
         page_count=page_count,
         inventories=inventories,
         readings=readings,
+        render_dpi=payload.get("render_dpi", 0),
     )
 
 
@@ -154,6 +194,7 @@ def visual_source_manifest_is_reusable(
     if (
         not isinstance(manifest, VisualSourceManifest)
         or manifest.source_identity != source_identity
+        or manifest.render_dpi != _VISUAL_SOURCE_RENDER_DPI
         or visual_source_manifest_from_payload(
             asdict(manifest), page_count=source.info_response.page_count
         )
@@ -210,6 +251,12 @@ def visual_source_manifest_is_reusable(
             message="Source PDF hash does not match the expected source identity",
             retryable=False,
         )
+    native_hints = _native_page_hints(source, dependencies)
+    for reading_item in manifest.readings:
+        page = next(iter(reading_item.image_paths))
+        expected_hint = sha256(native_hints.get(page, "").encode("utf-8")).hexdigest()
+        if reading_item.native_page_text_sha256 != {page: expected_hint}:
+            return False
     expected_images: dict[str, str] = {}
     items: list[VisualSourceInventoryResponse | VisualSourceReadingResponse] = [
         *manifest.inventories,
@@ -260,6 +307,7 @@ def prepare_visual_source_manifest(
             retryable=False,
         )
     workers = max(1, min(4, runtime.report_worker_limit))
+    native_hints = _native_page_hints(source, dependencies)
 
     def request(pages: list[int]) -> VisualSourceReadingRequest:
         return VisualSourceReadingRequest(
@@ -269,6 +317,10 @@ def prepare_visual_source_manifest(
             pdf_path=runtime.local_pdf_path,
             output_dir=output_dir,
             physical_pages=pages,
+            dpi=_VISUAL_SOURCE_RENDER_DPI,
+            native_page_text={
+                str(page): native_hints.get(str(page), "") for page in pages
+            },
         )
 
     def inventory(pages: list[int]) -> VisualSourceInventoryResponse:
@@ -330,6 +382,12 @@ def prepare_visual_source_manifest(
             )
             or not source_hashes.get(page)
             or result.image_sha256.get(str(page)) != source_hashes[page]
+            or result.native_page_text_sha256
+            != {
+                str(page): sha256(
+                    native_hints.get(str(page), "").encode("utf-8")
+                ).hexdigest()
+            }
         ):
             raise AppError(
                 code="visual_source_reading_binding_invalid",
@@ -349,6 +407,7 @@ def prepare_visual_source_manifest(
         page_count=count,
         inventories=inventories,
         readings=readings,
+        render_dpi=_VISUAL_SOURCE_RENDER_DPI,
     )
 
 

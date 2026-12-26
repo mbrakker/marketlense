@@ -727,6 +727,7 @@ def test_doc_map_section_navigation_distinguishes_contents_and_title_pages() -> 
     assert "exclude generic contents-only pages" in prompt_text
     assert "Include section-specific title or divider pages" in prompt_text
     assert "record the contents page separately in the summary" in prompt_text
+    assert "flag conflicts with verified destinations" in prompt_text
 
 
 def test_methods_prompt_preserves_material_figure_qualifications() -> None:
@@ -744,3 +745,4 @@ def test_methods_prompt_preserves_material_figure_qualifications() -> None:
         in prompt_text
     )
     assert "with their source pages" in prompt_text
+    assert "generalize an excerpt's missing details to the report" in prompt_text
