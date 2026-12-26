@@ -49762,6 +49762,9 @@
           },
           "type": "array"
         },
+        "render_dpi": {
+          "type": "integer"
+        },
         "schema_version": {
           "type": "string"
         },
@@ -49783,6 +49786,12 @@
       "properties": {
         "dpi": {
           "type": "integer"
+        },
+        "native_page_text": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
         },
         "output_dir": {
           "type": "string"
@@ -49829,6 +49838,12 @@
           "type": "object"
         },
         "image_sha256": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "native_page_text_sha256": {
           "additionalProperties": {
             "type": "string"
           },
