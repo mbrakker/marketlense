@@ -42,6 +42,35 @@ def _reconcile(path, run_context):
     )
 
 
+def test_opaque_overpainted_footer_is_not_verified(tmp_path, run_context) -> None:
+    pdf_path = tmp_path / "overpainted-footer.pdf"
+    document = fitz.open()
+    try:
+        for label in ("43", "44"):
+            page = document.new_page(width=612, height=792)
+            page.insert_text((72, 770), f"PAGE {label}")
+        page = document.new_page(width=612, height=792)
+        page.insert_text((72, 770), "PAGE 45")
+        page.draw_rect(page.rect, color=None, fill=(0, 0, 0))
+        page = document.new_page(width=612, height=792)
+        page.draw_rect(page.rect, color=None, fill=(0, 0, 0))
+        page.insert_text((72, 770), "PAGE 46", color=(1, 1, 1))
+        page = document.new_page(width=612, height=792)
+        page.insert_text((72, 770), "PAGE 47")
+        page.draw_rect(page.rect, color=None, fill=(0, 0, 0), fill_opacity=0.2)
+        document.save(pdf_path)
+    finally:
+        document.close()
+
+    mappings = _reconcile(pdf_path, run_context).mappings
+
+    assert mappings[2].status != "verified"
+    assert mappings[3].printed_label == "46"
+    assert mappings[3].status == "verified"
+    assert mappings[4].printed_label == "47"
+    assert mappings[4].status == "verified"
+
+
 def test_structured_footer_requires_same_baseline_for_separate_blocks(
     tmp_path, run_context
 ) -> None:

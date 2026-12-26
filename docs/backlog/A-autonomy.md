@@ -20,6 +20,23 @@ This is the single scorecard for the active staged acceptance objective, not a s
 
 ### SG1 frozen assessment rubric v1
 
+**SG1 five-report expansion, further investigation:** On producer `3df325e0`,
+independent Luna High full-source reviews of KPMG, Reuters and Adjust remained
+below the frozen threshold in at least one criterion; none is accepted. Reuters
+physical page 47 exposed a verified printed label derived from text subsequently
+covered by an opaque back-cover fill. The v8 page-reconciliation correction
+leaves that label unresolved while retaining 44 verified interior labels; 47
+focused reconciliation tests passed. A KPMG physical-page-25 probe retained
+the nine visible category/value mappings and disclosed that their printed
+segments do not sum to 100% and the base is unspecified (request
+`resp_0e89f4270472a641006b3037bf670887d2bf2a80fe8584b0a2`); it is not a
+full-report acceptance. An Adjust retained-source methodology replay removed
+an unsupported printed label but incorrectly associated physical page 41 with
+an unrelated time period; the reconciliation prompt was corrected and needs a
+fresh source-compatible replay. Changing the visual-reading prompt invalidates
+prior visual manifests by design, so fresh source-stage outputs and independent
+assessments are required. No Astra or Sol calls were made.
+
 Use the original PDF as authority. An independent evaluator receives the actual source-preparation outputs and page images or source excerpts necessary to assess each claim; it must cite physical pages and artifact fields, list deficiencies and their materiality, and return a separate integer score and PASS/FAIL/UNRESOLVED for each criterion. Missing source or artifact evidence is UNRESOLVED, never a score-based pass. A 9 means production-quality with only immaterial imperfections; 10 means no meaningful improvement is needed; 8 or lower fails. Scores cannot override integrity or deterministic failures. Evaluate title text against the cover, not extraction order; preserve publisher, edition and source identity. Judge parsing across the complete source, including text-bearing and image-heavy pages, without requiring verbatim reading-order reproduction when meaning is unaffected. Verify that navigation and methodology resolve to the correct physical pages, distinguish printed from physical numbering, and preserve material study scope and limitations. Verify that full source pages and relevant figures are accessible for later visual inspection; do not infer factual support from navigation headings or page coincidence. A material misbinding, missing critical method, inaccessible source page or unqualified omission precludes 9 for its affected criterion.
 
 Calibration precedes acceptance: use an independently checked positive example, a harmless paraphrase or equivalent labeling, and deliberately corrupted title, physical page and methodology controls, all tied to the same original source. The evaluator must reject material corruptions and accept the harmless variation; record outcomes before scoring the unchanged baseline. An assessor must not score its own generated output. Retain evaluation metadata, source/artifact hashes, criterion-level evidence, tokens/cost and duration using approved audit mechanisms; never put raw source or model responses in standard logs. No scores are assigned from historical automated pass results.

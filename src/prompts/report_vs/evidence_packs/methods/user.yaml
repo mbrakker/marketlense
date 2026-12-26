@@ -12,8 +12,11 @@ text: |
   Preserve every distinct source-supported method and its qualifications. Resolve
   conflicting claims only when the source establishes the answer; otherwise retain
   the uncertainty. Do not treat a detail absent from one excerpt as absent from the
-  whole report. Include source page references where supported.
+  whole report. Cite a page only for details supported on that page; batch citations
+  may be wrong. Do not transfer a reference between unrelated methods.
   {% endif %}
+
+  Never call a physical page a printed label unless its mapping verifies it.
 
   A provisional_visual_reading is an unverified model transcription, not a
   source quotation or independently verified fact. Use it only to understand
@@ -44,11 +47,4 @@ text: |
   Do not infer study design or generalize an excerpt's missing details to the
   report; scope each absence to the cited figure or page.
 
-  Return JSON only:
-  {
-    "methods": [],
-    "not_found_reason": ""
-  }
-
-  If methods are absent, return:
-  {"methods": [], "not_found_reason": "methods_not_found"}
+  Use "methods_not_found" as not_found_reason when methods are absent.

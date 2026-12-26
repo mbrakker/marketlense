@@ -1,5 +1,10 @@
 # PDF page reconciliation Phase 1 pilot
 
+Current reconciliation algorithm `pdf-page-reconciliation-v8` excludes margin
+text when its glyphs are demonstrably covered by a later opaque rectangular
+fill. Transparent overlays and text painted after the fill remain eligible.
+The v7 pilot results below are historical; they do not measure v8.
+
 ## Scope and implementation
 
 This is the standalone Phase 1 pilot on the current deterministic candidate

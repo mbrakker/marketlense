@@ -19,6 +19,8 @@ text: |
   unlabelled chart marks. Mark estimates as approximate and record their limits
   in uncertainties; never present them as exact reported values. Read each
   table value from its own row and column; mark unclear digits as uncertain.
+  For stacked percentages, note when displayed segments do not total 100%;
+  do not infer why.
   Do not add an aggregate count or total unless it is explicitly shown.
   For a percentage, the group meeting a condition is the numerator, not the
   respondent base. Quote the heading faithfully; assert the denominator only

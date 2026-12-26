@@ -232,6 +232,7 @@ def _observe_page(document: Any, physical_page: int) -> _PageObservation:
         )
         for line_rect, block_rect, text in line_records
     )
+    lines = _exclude_overpainted_lines(page, lines)
     line_counts_by_block: dict[tuple[float, float, float, float], int] = {}
     for line in lines:
         line_counts_by_block[line.block_bbox] = (
@@ -293,6 +294,49 @@ def _observe_page(document: Any, physical_page: int) -> _PageObservation:
             for line in lines
         ),
     )
+
+
+def _exclude_overpainted_lines(
+    page: Any, lines: tuple[_TextLine, ...]
+) -> tuple[_TextLine, ...]:
+    """Exclude text demonstrably covered by a later opaque rectangular fill."""
+    try:
+        traces = page.get_texttrace()
+        drawings = page.get_drawings()
+    except (AttributeError, RuntimeError, TypeError, ValueError):
+        return lines
+
+    covers = [
+        (drawing["seqno"], drawing["items"][0][1])
+        for drawing in drawings
+        if drawing.get("type") in ("f", "fs")
+        and drawing.get("fill_opacity") == 1.0
+        and len(drawing.get("items", ())) == 1
+        and drawing["items"][0][0] == "re"
+    ]
+    if not covers:
+        return lines
+
+    def is_covered(line: _TextLine) -> bool:
+        x0, y0, x1, y1 = line.line_bbox
+        matching = [
+            (trace["seqno"], char[3])
+            for trace in traces
+            for char in trace["chars"]
+            if x0 <= (char[3][0] + char[3][2]) / 2 <= x1
+            and y0 <= (char[3][1] + char[3][3]) / 2 <= y1
+        ]
+        return bool(matching) and all(
+            any(
+                seqno > text_seqno
+                and rect.x0 <= bbox[0] and rect.y0 <= bbox[1]
+                and rect.x1 >= bbox[2] and rect.y1 >= bbox[3]
+                for seqno, rect in covers
+            )
+            for text_seqno, bbox in matching
+        )
+
+    return tuple(line for line in lines if not is_covered(line))
 
 
 def _normalize_extracted_line_text(text: str) -> str:
