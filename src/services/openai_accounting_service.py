@@ -459,7 +459,10 @@ def update_usage_outcome(
                 ctx,
             )
         except AppError as exc:
-            if exc.code in {"llm_usage_projection_busy", "llm_usage_projection_lease_lost"}:
+            if exc.code in {
+                "llm_usage_projection_busy",
+                "llm_usage_projection_lease_lost",
+            }:
                 logger.info(
                     log_event(
                         ctx,

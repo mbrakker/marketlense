@@ -621,16 +621,21 @@ def test_llm_usage_exports_rebuild_stably_and_reconciliation_repairs_tampering(
     assert len(ledger_path.read_text(encoding="utf-8").splitlines()) == 3
     daily = json.loads(daily_path.read_text(encoding="utf-8"))
     assert daily["totals_by_stage"]["unknown"]["total_input_tokens"] == 30
-    assert daily["totals_by_semantic_task"]["openai_chat_json"]["total_input_tokens"] == 30
-    assert svc.reconcile_usage_export(
-        LLMUsageLedgerReconciliationRequest(
-            schema_version="1.0",
-            db_path=str(db_path),
-            ledger_path=str(ledger_path),
-            daily_path=str(daily_path),
-        ),
-        _ctx(),
-    ).matches is True
+    assert (
+        daily["totals_by_semantic_task"]["openai_chat_json"]["total_input_tokens"] == 30
+    )
+    assert (
+        svc.reconcile_usage_export(
+            LLMUsageLedgerReconciliationRequest(
+                schema_version="1.0",
+                db_path=str(db_path),
+                ledger_path=str(ledger_path),
+                daily_path=str(daily_path),
+            ),
+            _ctx(),
+        ).matches
+        is True
+    )
     segment_path = (
         ledger_path.parent / "cost-ledger.segments" / "00000000000000000002.jsonl"
     )
@@ -697,15 +702,18 @@ def test_stale_incremental_daily_projection_is_rebuilt(tmp_path: Path) -> None:
     )
     assert status.files_valid is False
     svc.rebuild_usage_exports(request, _ctx())
-    assert svc.reconcile_usage_export(
-        LLMUsageLedgerReconciliationRequest(
-            schema_version="1.0",
-            db_path=str(db_path),
-            ledger_path=str(ledger_path),
-            daily_path=str(daily_path),
-        ),
-        _ctx(),
-    ).matches is True
+    assert (
+        svc.reconcile_usage_export(
+            LLMUsageLedgerReconciliationRequest(
+                schema_version="1.0",
+                db_path=str(db_path),
+                ledger_path=str(ledger_path),
+                daily_path=str(daily_path),
+            ),
+            _ctx(),
+        ).matches
+        is True
+    )
 
 
 def test_cached_provider_usage_reconciliation_rejects_tampered_cached_tokens(

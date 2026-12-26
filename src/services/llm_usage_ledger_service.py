@@ -4361,7 +4361,9 @@ def _increment_daily_export_payload(
         },
         "stage": {
             str(key): dict(value)
-            for key, value in dict(existing_payload.get("totals_by_stage") or {}).items()
+            for key, value in dict(
+                existing_payload.get("totals_by_stage") or {}
+            ).items()
         },
         "semantic_task": {
             str(key): dict(value)
@@ -4458,7 +4460,9 @@ def _increment_daily_export_payload(
         "totals_by_report": dict(sorted(context_totals["report_id"].items())),
         "totals_by_workflow": dict(sorted(context_totals["workflow"].items())),
         "totals_by_stage": dict(sorted(context_totals["stage"].items())),
-        "totals_by_semantic_task": dict(sorted(context_totals["semantic_task"].items())),
+        "totals_by_semantic_task": dict(
+            sorted(context_totals["semantic_task"].items())
+        ),
         "totals_by_prompt_namespace": dict(
             sorted(context_totals["prompt_namespace"].items())
         ),

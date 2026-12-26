@@ -406,7 +406,9 @@ def test_finalized_model_outcome_uses_shared_projection_finalizer(tmp_path) -> N
     assert (tmp_path / "daily.json").is_file()
 
 
-@pytest.mark.parametrize("error_code", ["llm_usage_projection_busy", "llm_usage_projection_lease_lost"])
+@pytest.mark.parametrize(
+    "error_code", ["llm_usage_projection_busy", "llm_usage_projection_lease_lost"]
+)
 def test_finalized_model_outcome_defers_an_occupied_projection_lease(
     external_boundary_mocks_only, tmp_path, caplog, error_code
 ) -> None:
