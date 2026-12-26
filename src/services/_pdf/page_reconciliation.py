@@ -329,8 +329,10 @@ def _exclude_overpainted_lines(
         return bool(matching) and all(
             any(
                 seqno > text_seqno
-                and rect.x0 <= bbox[0] and rect.y0 <= bbox[1]
-                and rect.x1 >= bbox[2] and rect.y1 >= bbox[3]
+                and rect.x0 <= bbox[0]
+                and rect.y0 <= bbox[1]
+                and rect.x1 >= bbox[2]
+                and rect.y1 >= bbox[3]
                 for seqno, rect in covers
             )
             for text_seqno, bbox in matching
