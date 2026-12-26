@@ -3785,6 +3785,19 @@ def update_usage_outcome(
                     projections_to_refresh = _projection_checkpoint_rows(
                         conn, event_id=int(event_row[0])
                     )
+                    for ledger_path, daily_path in projections_to_refresh:
+                        conn.execute(
+                            """
+                            delete from llm_usage_export_checkpoints
+                            where ledger_path = ? and daily_path = ?
+                            """,
+                            (ledger_path, daily_path),
+                        )
+                        # Fence any in-flight snapshot before it can commit a
+                        # checkpoint that predates this canonical outcome.
+                        allocate_projection_generation(
+                            conn, ledger_path=ledger_path, daily_path=daily_path
+                        )
     except (OSError, sqlite3.Error, TypeError, ValueError) as exc:
         raise AppError(
             code="llm_usage_ledger_outcome_update_failed",
@@ -3795,19 +3808,32 @@ def update_usage_outcome(
         ) from exc
     export_refreshed = False
     for ledger_path, daily_path in projections_to_refresh:
-        _reset_usage_export_checkpoint(
-            db_path=str(path), ledger_path=ledger_path, daily_path=daily_path
-        )
-        rebuild_usage_exports(
-            LLMUsageExportRebuildRequest(
-                schema_version="1.0",
-                db_path=str(path),
-                ledger_path=ledger_path,
-                daily_path=daily_path,
-            ),
-            ctx,
-        )
-        export_refreshed = True
+        try:
+            rebuild_usage_exports(
+                LLMUsageExportRebuildRequest(
+                    schema_version="1.0",
+                    db_path=str(path),
+                    ledger_path=ledger_path,
+                    daily_path=daily_path,
+                ),
+                ctx,
+            )
+            export_refreshed = True
+        except AppError as exc:
+            if exc.code not in {
+                "llm_usage_projection_busy",
+                "llm_usage_projection_lease_lost",
+            }:
+                raise
+            logger.info(
+                log_event(
+                    ctx,
+                    role="service",
+                    event="llm_usage_outcome_projection_deferred",
+                    module=logger.name,
+                    fields={"event_key": request.event_key, "code": exc.code},
+                )
+            )
     logger.info(
         log_event(
             ctx,
@@ -3994,6 +4020,8 @@ def _projection_checkpoint_rows(
             select ledger_path, daily_path
             from llm_usage_export_checkpoints
             where last_projected_event_id >= ?
+            union
+            select ledger_path, daily_path from llm_usage_projection_leases
             """,
             (event_id,),
         ).fetchall()
@@ -4092,6 +4120,10 @@ def _renew_projection_lease(
         set expires_at_utc = ?
         where ledger_path = ? and daily_path = ? and holder_id = ?
           and generation_id = ? and expires_at_utc > ?
+          and exists (
+            select 1 from llm_usage_projection_sequences
+            where ledger_path = ? and daily_path = ? and next_generation_id = ?
+          )
         """,
         (
             datetime.fromtimestamp(
@@ -4102,12 +4134,15 @@ def _renew_projection_lease(
             holder_id,
             generation_id,
             now.isoformat(),
+            str(ledger_path.resolve()),
+            str(daily_path.resolve()),
+            generation_id + 1,
         ),
     )
     if cursor.rowcount != 1:
         raise AppError(
             code="llm_usage_projection_lease_lost",
-            message="Projection lease expired or was taken over before checkpoint commit",
+            message="Projection lease expired, changed, or was invalidated before commit",
             retryable=True,
             context={
                 "ledger_path": str(ledger_path),
