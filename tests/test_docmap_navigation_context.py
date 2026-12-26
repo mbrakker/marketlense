@@ -579,3 +579,33 @@ def test_mismatched_pdf_identity_rejects_navigation_context(tmp_path, source_pdf
             analysis_store=FakeAnalysisStore(),
         )
     assert error.value.code == "docmap_source_identity_mismatch"
+
+
+def test_doc_map_section_navigation_distinguishes_contents_and_title_pages() -> None:
+    prompt_set = load_prompt_set(
+        PromptLoadRequest(
+            schema_version="1.0", namespace="report_vs/doc_map", force_reload=True
+        ),
+        _ctx(),
+    )
+    prompt_text = " ".join(prompt_set.user.text.split())
+    assert "exclude generic contents-only pages" in prompt_text
+    assert "Include section-specific title or divider pages" in prompt_text
+    assert "record the contents page separately in the summary" in prompt_text
+
+
+def test_methods_prompt_preserves_material_figure_qualifications() -> None:
+    prompt_set = load_prompt_set(
+        PromptLoadRequest(
+            schema_version="1.0",
+            namespace="report_vs/evidence_packs/methods",
+            force_reload=True,
+        ),
+        _ctx(),
+    )
+    prompt_text = " ".join(prompt_set.user.text.split())
+    assert (
+        "comparison periods, measure definitions, and estimation assumptions"
+        in prompt_text
+    )
+    assert "with their source pages" in prompt_text
