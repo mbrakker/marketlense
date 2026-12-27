@@ -31,11 +31,33 @@ the nine visible category/value mappings and disclosed that their printed
 segments do not sum to 100% and the base is unspecified (request
 `resp_0e89f4270472a641006b3037bf670887d2bf2a80fe8584b0a2`); it is not a
 full-report acceptance. An Adjust retained-source methodology replay removed
-an unsupported printed label but incorrectly associated physical page 41 with
-an unrelated time period; the reconciliation prompt was corrected and needs a
-fresh source-compatible replay. Changing the visual-reading prompt invalidates
+an unsupported printed label. Subsequent original-page inspection confirmed that
+the physical page 41 attribution for the time period was supported; some later
+methods entries instead lack an explicit physical-page locator. The revised
+reconciliation prompt needs a fresh source-compatible replay. Changing the visual-reading prompt invalidates
 prior visual manifests by design, so fresh source-stage outputs and independent
 assessments are required. No Astra or Sol calls were made.
+
+**SG1 affected-report revalidation:** Producer `553d9ceb` generated new source
+checkpoints for KPMG (42 pages), Reuters (47) and Adjust (41). Two independent
+Luna High reviews of Reuters scored all six criteria 9 (requests
+`resp_0d03eca40ce2b674006b3039ebf1ec87d2884c19de87c2278e` and
+`resp_08c2d24f5c915325006b3039ebd07c87d28dbca6889f71b714`), but these are
+not five-report acceptance. Both KPMG reviews scored visual accessibility 8:
+its page-4 corporate-sector profile totals 117% without explaining overlap.
+A targeted revised-reader probe recorded that unresolved total and preserved
+the individual values (request `resp_0454e2459fb317ef006b303aabd18087d2b0b13f91bc2d31b5`);
+the complete source stage and reviews must be repeated. Adjust reviewers scored
+identity 8 because publisher fields are empty. They also disagreed about page 30:
+inspection of the original physical page shows no visible page number, so its
+inferred status and exclusion from verified printed labels are appropriate.
+The About Adjust page does explicitly state the January 2024–January 2026 data
+period. These source adjudications do not convert the independent scores to pass.
+An isolated replay of the existing cover-image identity resolver with the
+revised prompt returned the full title `Mobile app trends: 2026 edition`, its
+separate edition, and publisher candidate `Adjust` in 5.387 seconds. This is
+not verification that the publisher candidate is safe to promote into publisher
+fields; the publisher-role handoff and source support still need investigation.
 
 Use the original PDF as authority. An independent evaluator receives the actual source-preparation outputs and page images or source excerpts necessary to assess each claim; it must cite physical pages and artifact fields, list deficiencies and their materiality, and return a separate integer score and PASS/FAIL/UNRESOLVED for each criterion. Missing source or artifact evidence is UNRESOLVED, never a score-based pass. A 9 means production-quality with only immaterial imperfections; 10 means no meaningful improvement is needed; 8 or lower fails. Scores cannot override integrity or deterministic failures. Evaluate title text against the cover, not extraction order; preserve publisher, edition and source identity. Judge parsing across the complete source, including text-bearing and image-heavy pages, without requiring verbatim reading-order reproduction when meaning is unaffected. Verify that navigation and methodology resolve to the correct physical pages, distinguish printed from physical numbering, and preserve material study scope and limitations. Verify that full source pages and relevant figures are accessible for later visual inspection; do not infer factual support from navigation headings or page coincidence. A material misbinding, missing critical method, inaccessible source page or unqualified omission precludes 9 for its affected criterion.
 

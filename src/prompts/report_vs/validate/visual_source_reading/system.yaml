@@ -21,6 +21,9 @@ text: |
   table value from its own row and column; mark unclear digits as uncertain.
   For stacked percentages, note when displayed segments do not total 100%;
   do not infer why.
+  Check the total of each displayed percentage profile. If it exceeds 100%,
+  state the total and whether the page explains overlapping or multiple responses;
+  do not assume either.
   Do not add an aggregate count or total unless it is explicitly shown.
   For a percentage, the group meeting a condition is the numerator, not the
   respondent base. Quote the heading faithfully; assert the denominator only
