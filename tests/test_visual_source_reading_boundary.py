@@ -6,10 +6,14 @@ from types import SimpleNamespace
 import pytest
 
 from src.contracts.run_context import RunContext
-from src.contracts.verified_claims import VisualSourceReadingRequest
+from src.contracts.verified_claims import (
+    VisualSourceReadingRequest,
+    VisualSourceReadingResponse,
+)
 from src.generators.verified_claims_visual_generator import (
     inventory_visual_source_pages,
     read_visual_source_pages,
+    review_visual_source_reading,
 )
 from src.services.prompt_service import load_prompt_set, render_prompt
 from src.utils.errors import AppError
@@ -18,6 +22,245 @@ from tests._test_verified_claims_visual_generator.cases_01_visual import _settin
 
 def _ctx() -> RunContext:
     return RunContext(schema_version="1.0", run_id="run", task_id="read", span_id="s")
+
+
+def _review_settings(tmp_path):
+    settings = _settings(tmp_path)
+    settings.llm_execution_policies[
+        "report_vs/validate/visual_source_reading_review"
+    ] = settings.llm_execution_policies["report_vs/validate"]
+    return settings
+
+
+def _review_hashes(request, _ctx):
+    values = {"source.pdf": "a", "page.png": "d", "page.pdf": "e"}
+    return SimpleNamespace(
+        file_sha256={path: values[path] * 64 for path in request.paths}
+    )
+
+
+def test_source_review_applies_only_bound_exact_replacements(tmp_path):
+    identity = "pdf-sha256:" + "a" * 64
+    original = {
+        "schema_version": "1.0",
+        "source_identity": identity,
+        "request_id": "reader-1",
+        "model": "gpt-6-luna",
+        "pages": [
+            {
+                "physical_page": 2,
+                "observations": ["A: 3%", "B: 7%"],
+                "uncertainties": ["Total: 10%"],
+            }
+        ],
+    }
+    reading = VisualSourceReadingResponse(
+        schema_version="1.0",
+        source_reading=original,
+        prompt_content_hash="b" * 64,
+        execution_identity="c" * 64,
+        image_paths={"2": "page.png"},
+        image_sha256={"2": "d" * 64},
+        page_pdf_path="page.pdf",
+        page_pdf_sha256="e" * 64,
+    )
+    request = VisualSourceReadingRequest(
+        schema_version="1.0",
+        source_identity=identity,
+        report_name="report",
+        pdf_path="source.pdf",
+        output_dir=str(tmp_path),
+        physical_pages=[2],
+        page_pdf_path="page.pdf",
+        page_pdf_sha256="e" * 64,
+    )
+    calls = []
+
+    def call(model_request, _ctx):
+        calls.append(model_request)
+        return SimpleNamespace(
+            parsed_json={
+                "physical_page": 2,
+                "outcome": "corrected",
+                "changes": [
+                    {
+                        "collection": "observations",
+                        "index": 0,
+                        "original": "A: 3%",
+                        "replacement": "A: 2%",
+                        "reason": "Visible label",
+                    },
+                    {
+                        "collection": "uncertainties",
+                        "index": 0,
+                        "original": "Total: 10%",
+                        "replacement": "Total: 9%",
+                        "reason": "Correct sum",
+                    },
+                ],
+            },
+            request_id="review-1",
+            model="gpt-6-luna",
+        )
+
+    deps = SimpleNamespace(
+        load_prompt_set=load_prompt_set,
+        render_prompt=render_prompt,
+        openai_chat_json_with_images=call,
+        hash_file_bundle=_review_hashes,
+        run_budget=None,
+    )
+    result = review_visual_source_reading(
+        request, reading, _review_settings(tmp_path), _ctx(), deps
+    )
+    assert result.source_reading["pages"][0]["observations"] == ["A: 2%", "B: 7%"]
+    assert result.source_reading["pages"][0]["uncertainties"] == ["Total: 9%"]
+    assert original["pages"][0]["observations"][0] == "A: 3%"
+    assert result.source_reading["request_id"] == "reader-1"
+    assert result.source_reading["review"]["request_id"] == "review-1"
+    assert calls[0].pdf_context_path == "page.pdf"
+
+
+def test_source_review_rejects_stale_replacement(tmp_path):
+    identity = "pdf-sha256:" + "a" * 64
+    request = VisualSourceReadingRequest(
+        "1.0", identity, "report", "source.pdf", str(tmp_path), [2]
+    )
+    reading = VisualSourceReadingResponse(
+        "1.0",
+        {
+            "schema_version": "1.0",
+            "source_identity": identity,
+            "pages": [
+                {"physical_page": 2, "observations": ["A: 3%"], "uncertainties": []}
+            ],
+        },
+        "b" * 64,
+        "c" * 64,
+        {"2": "page.png"},
+        {"2": "d" * 64},
+    )
+    deps = SimpleNamespace(
+        load_prompt_set=load_prompt_set,
+        render_prompt=render_prompt,
+        hash_file_bundle=_review_hashes,
+        run_budget=None,
+        openai_chat_json_with_images=lambda *_: SimpleNamespace(
+            parsed_json={
+                "physical_page": 2,
+                "outcome": "corrected",
+                "changes": [
+                    {
+                        "collection": "observations",
+                        "index": 0,
+                        "original": "stale",
+                        "replacement": "A: 2%",
+                        "reason": "Visible label",
+                    }
+                ],
+            },
+            request_id="review-1",
+            model="gpt-6-luna",
+        ),
+    )
+    with pytest.raises(AppError) as error:
+        review_visual_source_reading(
+            request, reading, _review_settings(tmp_path), _ctx(), deps
+        )
+    assert error.value.code == "visual_source_review_invalid"
+    assert reading.source_reading["pages"][0]["observations"] == ["A: 3%"]
+
+
+def test_source_review_rejects_changed_page_before_provider(tmp_path):
+    identity = "pdf-sha256:" + "a" * 64
+    request = VisualSourceReadingRequest(
+        "1.0", identity, "report", "source.pdf", str(tmp_path), [2]
+    )
+    reading = VisualSourceReadingResponse(
+        "1.0",
+        {
+            "schema_version": "1.0",
+            "source_identity": identity,
+            "pages": [
+                {"physical_page": 2, "observations": ["A: 3%"], "uncertainties": []}
+            ],
+        },
+        "b" * 64,
+        "c" * 64,
+        {"2": "page.png"},
+        {"2": "d" * 64},
+    )
+    deps = SimpleNamespace(
+        hash_file_bundle=lambda req, ctx: SimpleNamespace(
+            file_sha256={
+                path: ("a" if path == "source.pdf" else "f") * 64 for path in req.paths
+            }
+        ),
+        openai_chat_json_with_images=lambda *_: pytest.fail("unexpected provider call"),
+    )
+    with pytest.raises(AppError) as error:
+        review_visual_source_reading(
+            request, reading, _review_settings(tmp_path), _ctx(), deps
+        )
+    assert error.value.code == "visual_source_review_binding_invalid"
+
+
+@pytest.mark.parametrize(
+    ("payload", "code"),
+    [
+        (
+            {"physical_page": True, "outcome": "unchanged", "changes": []},
+            "visual_source_review_invalid",
+        ),
+        (
+            {"physical_page": 2, "outcome": [], "changes": []},
+            "visual_source_review_invalid",
+        ),
+        (
+            {"physical_page": 2, "outcome": "corrected", "changes": []},
+            "visual_source_review_invalid",
+        ),
+        (
+            {"physical_page": 2, "outcome": "unresolved", "changes": []},
+            "visual_source_review_unresolved",
+        ),
+    ],
+)
+def test_source_review_fails_closed_on_invalid_or_unresolved_response(
+    tmp_path, payload, code
+):
+    identity = "pdf-sha256:" + "a" * 64
+    request = VisualSourceReadingRequest(
+        "1.0", identity, "report", "source.pdf", str(tmp_path), [2]
+    )
+    reading = VisualSourceReadingResponse(
+        "1.0",
+        {
+            "schema_version": "1.0",
+            "source_identity": identity,
+            "pages": [
+                {"physical_page": 2, "observations": ["A: 3%"], "uncertainties": []}
+            ],
+        },
+        "b" * 64,
+        "c" * 64,
+        {"2": "page.png"},
+        {"2": "d" * 64},
+    )
+    deps = SimpleNamespace(
+        load_prompt_set=load_prompt_set,
+        render_prompt=render_prompt,
+        hash_file_bundle=_review_hashes,
+        run_budget=None,
+        openai_chat_json_with_images=lambda *_: SimpleNamespace(
+            parsed_json=payload, request_id="review-1", model="gpt-6-luna"
+        ),
+    )
+    with pytest.raises(AppError) as error:
+        review_visual_source_reading(
+            request, reading, _review_settings(tmp_path), _ctx(), deps
+        )
+    assert error.value.code == code
 
 
 def test_source_reading_boundary_preserves_page_binding_and_uncertainty(tmp_path):

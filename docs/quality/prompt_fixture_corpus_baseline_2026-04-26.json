@@ -79,33 +79,33 @@
       "total_tokens": 1234
     },
     "report": {
-      "estimated_cost_usd": 0.009861,
+      "estimated_cost_usd": 0.009925,
       "expected_browser_attempts": 0,
       "expected_ocr_calls": 1,
       "expected_output_tokens": 17916,
       "expected_tool_calls": 0,
       "family": "report",
-      "input_tokens": 9044,
+      "input_tokens": 9685,
       "namespace_count": 18,
       "runtime_ms": 16.0468,
       "schema_version": "1.0",
-      "total_tokens": 26960
+      "total_tokens": 27601
     },
     "validation": {
-      "estimated_cost_usd": 0.003302,
+      "estimated_cost_usd": 0.003565,
       "expected_browser_attempts": 0,
       "expected_ocr_calls": 0,
-      "expected_output_tokens": 3420,
+      "expected_output_tokens": 3800,
       "expected_tool_calls": 0,
       "family": "validation",
-      "input_tokens": 15902,
-      "namespace_count": 9,
+      "input_tokens": 16628,
+      "namespace_count": 10,
       "runtime_ms": 5.2064,
       "schema_version": "1.0",
-      "total_tokens": 19322
+      "total_tokens": 20428
     }
   },
-  "fixture_count": 59,
+  "fixture_count": 60,
   "fixture_path": "src/prompts/_dry_run_fixtures.yaml",
   "generated_at_utc": "",
   "iterations": 3,
@@ -615,18 +615,18 @@
       "total_tokens": 949
     },
     "report_vs/doc_map": {
-      "estimated_cost_usd": 0.000637,
+      "estimated_cost_usd": 0.000667,
       "expected_browser_attempts": 0,
       "expected_ocr_calls": 0,
       "expected_output_tokens": 1100,
       "expected_tool_calls": 0,
       "family": "report",
-      "input_tokens": 874,
+      "input_tokens": 1172,
       "model": "gpt-6-luna",
       "namespace": "report_vs/doc_map",
       "runtime_ms": 0.9458,
       "schema_version": "1.0",
-      "total_tokens": 1974
+      "total_tokens": 2272
     },
     "report_vs/doc_map/scope_selector": {
       "estimated_cost_usd": 0.000572,
@@ -685,18 +685,18 @@
       "total_tokens": 1368
     },
     "report_vs/evidence_packs/methods": {
-      "estimated_cost_usd": 0.000591,
+      "estimated_cost_usd": 0.00062,
       "expected_browser_attempts": 0,
       "expected_ocr_calls": 0,
       "expected_output_tokens": 1100,
       "expected_tool_calls": 0,
       "family": "report",
-      "input_tokens": 408,
+      "input_tokens": 704,
       "model": "gpt-6-luna",
       "namespace": "report_vs/evidence_packs/methods",
       "runtime_ms": 1.001,
       "schema_version": "1.0",
-      "total_tokens": 1508
+      "total_tokens": 1804
     },
     "report_vs/evidence_packs/quote_candidates": {
       "estimated_cost_usd": 0.000577,
@@ -741,18 +741,18 @@
       "total_tokens": 452
     },
     "report_vs/identity_resolution": {
-      "estimated_cost_usd": 0.000576,
+      "estimated_cost_usd": 0.000581,
       "expected_browser_attempts": 0,
       "expected_ocr_calls": 0,
       "expected_output_tokens": 1100,
       "expected_tool_calls": 0,
       "family": "report",
-      "input_tokens": 261,
+      "input_tokens": 308,
       "model": "gpt-6-luna",
       "namespace": "report_vs/identity_resolution",
       "runtime_ms": 0.9882,
       "schema_version": "1.0",
-      "total_tokens": 1361
+      "total_tokens": 1408
     },
     "report_vs/structured_output/regenerate": {
       "estimated_cost_usd": 0.000582,
@@ -909,46 +909,60 @@
       "total_tokens": 1756
     },
     "report_vs/validate/visual_source_inventory": {
-      "estimated_cost_usd": 0.000212,
+      "estimated_cost_usd": 0.000223,
       "expected_browser_attempts": 0,
       "expected_ocr_calls": 0,
       "expected_output_tokens": 380,
       "expected_tool_calls": 0,
       "family": "validation",
-      "input_tokens": 218,
+      "input_tokens": 329,
       "model": "gpt-6-luna",
       "namespace": "report_vs/validate/visual_source_inventory",
       "runtime_ms": 1.0455,
       "schema_version": "1.0",
-      "total_tokens": 598
+      "total_tokens": 709
     },
     "report_vs/validate/visual_source_reading": {
-      "estimated_cost_usd": 0.000255,
+      "estimated_cost_usd": 0.000283,
       "expected_browser_attempts": 0,
       "expected_ocr_calls": 0,
       "expected_output_tokens": 380,
       "expected_tool_calls": 0,
       "family": "validation",
-      "input_tokens": 648,
+      "input_tokens": 927,
       "model": "gpt-6-luna",
       "namespace": "report_vs/validate/visual_source_reading",
       "runtime_ms": 1.4231,
       "schema_version": "1.0",
-      "total_tokens": 1028
+      "total_tokens": 1307
+    },
+    "report_vs/validate/visual_source_reading_review": {
+      "estimated_cost_usd": 0.000224,
+      "expected_browser_attempts": 0,
+      "expected_ocr_calls": 0,
+      "expected_output_tokens": 380,
+      "expected_tool_calls": 0,
+      "family": "validation",
+      "input_tokens": 336,
+      "model": "gpt-6-luna",
+      "namespace": "report_vs/validate/visual_source_reading_review",
+      "runtime_ms": 1.0407,
+      "schema_version": "1.0",
+      "total_tokens": 716
     }
   },
   "schema_version": "1.0",
   "totals": {
-    "estimated_cost_usd": 0.029255,
+    "estimated_cost_usd": 0.029582,
     "expected_browser_attempts": 7,
     "expected_ocr_calls": 1,
-    "expected_output_tokens": 39576,
+    "expected_output_tokens": 39956,
     "expected_tool_calls": 0,
     "family": "totals",
-    "input_tokens": 94662,
-    "namespace_count": 59,
+    "input_tokens": 96029,
+    "namespace_count": 60,
     "runtime_ms": 50.5913,
     "schema_version": "1.0",
-    "total_tokens": 134238
+    "total_tokens": 135985
   }
 }

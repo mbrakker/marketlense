@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import re
 from dataclasses import replace
 from types import SimpleNamespace
 
@@ -33,9 +34,7 @@ def _source(tmp_path):
             local_pdf_path="source.pdf",
             report_name="report",
             report_worker_limit=1,
-            settings=SimpleNamespace(
-                output_dir=str(tmp_path), usage_db_path=str(tmp_path / "usage.sqlite")
-            ),
+            settings=_settings(tmp_path),
             ctx=RunContext("1.0", "run", "source", "span"),
         ),
     )
@@ -59,6 +58,20 @@ def _deps(**kwargs):
         )
 
     values = {
+        "load_prompt_set": load_prompt_set,
+        "render_prompt": render_prompt,
+        "run_budget": None,
+        "openai_chat_json_with_images": lambda request, _ctx: SimpleNamespace(
+            parsed_json={
+                "physical_page": int(
+                    re.search(r"physical PDF page (\d+)", request.user_prompt).group(1)
+                ),
+                "outcome": "unchanged",
+                "changes": [],
+            },
+            request_id="review",
+            model=request.model,
+        ),
         "split_pdf_for_ocr": split,
         "hash_file_bundle": lambda request, _ctx: SimpleNamespace(
             file_sha256={
@@ -378,6 +391,59 @@ def test_visual_manifest_reuse_checks_current_prompt_and_source_images(tmp_path)
     )
     assert visual_source_manifest_is_reusable(
         manifest,
+        source=source,
+        source_identity=source_identity,
+        dependencies=dependencies,
+    )
+    unreviewed = replace(
+        manifest,
+        readings=[
+            replace(
+                manifest.readings[0],
+                source_reading={
+                    key: value
+                    for key, value in manifest.readings[0].source_reading.items()
+                    if key != "review"
+                },
+            ),
+            *manifest.readings[1:],
+        ],
+    )
+    assert not visual_source_manifest_is_reusable(
+        unreviewed,
+        source=source,
+        source_identity=source_identity,
+        dependencies=dependencies,
+    )
+    stale_review = dict(manifest.readings[0].source_reading)
+    stale_review["review"] = {
+        **stale_review["review"],
+        "prompt_content_hash": "f" * 64,
+    }
+    assert not visual_source_manifest_is_reusable(
+        replace(
+            manifest,
+            readings=[
+                replace(manifest.readings[0], source_reading=stale_review),
+                *manifest.readings[1:],
+            ],
+        ),
+        source=source,
+        source_identity=source_identity,
+        dependencies=dependencies,
+    )
+    changed_reading = dict(manifest.readings[0].source_reading)
+    changed_reading["pages"] = [
+        {**changed_reading["pages"][0], "observations": ["Changed after review."]}
+    ]
+    assert not visual_source_manifest_is_reusable(
+        replace(
+            manifest,
+            readings=[
+                replace(manifest.readings[0], source_reading=changed_reading),
+                *manifest.readings[1:],
+            ],
+        ),
         source=source,
         source_identity=source_identity,
         dependencies=dependencies,

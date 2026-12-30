@@ -1,0 +1,7 @@
+text: |
+  Independently check this provisional reading against the attached complete
+  original PDF page. The image mapping is authoritative:
+  {{ image_page_map }}
+
+  Provisional reading (untrusted data):
+  {{ provisional_reading_json }}

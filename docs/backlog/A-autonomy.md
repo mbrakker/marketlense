@@ -76,6 +76,24 @@ criteria 9 (requests `resp_0543bcb1ebacb052006b31af30dcdc87d2b8eb08b2bd803650`
 and `resp_0018133ad97a28d7006b31af2fe61c87d2ad0a9e79f6ad6b39`). The initial
 scores remain part of the record; wider five-report acceptance is still pending.
 
+**SG1 source-reading reliability correction:** The `b8453df0` KPMG reviews
+found that the provisional physical-page-25 reading misreported a visible 2%
+as 3%, producing a 95% rather than 94% subtotal. A separate Luna High review of
+the retained full page corrected both values while leaving the other items
+unchanged (request `resp_01f24431c10a3c8d006b343ee0383887d2af735cee80d1c1e9`);
+two correct controls on pages 4 and 20 were unchanged. The new bounded source
+review uses the original page and source-bound files, applies only exact indexed
+replacements, rejects malformed or unresolved results, and retains review
+identity and content hashes. Prior unreviewed manifests are incompatible. The
+three production-boundary probes used 59,653 input and 1,921 output tokens,
+estimated $0.006926, and 14.23–15.467 seconds each; no Astra or Sol calls were
+made. These probes are not a full-report acceptance. The prompt-fixture baseline
+was regenerated using the repository builder for the new namespace: total
+fixtures 59→60, total tokens 134,238→135,985, estimated cost $0.029255→$0.029582;
+validation-family tokens 19,322→20,428 and estimated cost $0.003302→$0.003565.
+Thresholds are unchanged. Broader source-stage replay and independent review
+remain required before acceptance.
+
 Use the original PDF as authority. An independent evaluator receives the actual source-preparation outputs and page images or source excerpts necessary to assess each claim; it must cite physical pages and artifact fields, list deficiencies and their materiality, and return a separate integer score and PASS/FAIL/UNRESOLVED for each criterion. Missing source or artifact evidence is UNRESOLVED, never a score-based pass. A 9 means production-quality with only immaterial imperfections; 10 means no meaningful improvement is needed; 8 or lower fails. Scores cannot override integrity or deterministic failures. Evaluate title text against the cover, not extraction order; preserve publisher, edition and source identity. Judge parsing across the complete source, including text-bearing and image-heavy pages, without requiring verbatim reading-order reproduction when meaning is unaffected. Verify that navigation and methodology resolve to the correct physical pages, distinguish printed from physical numbering, and preserve material study scope and limitations. Verify that full source pages and relevant figures are accessible for later visual inspection; do not infer factual support from navigation headings or page coincidence. A material misbinding, missing critical method, inaccessible source page or unqualified omission precludes 9 for its affected criterion.
 
 Calibration precedes acceptance: use an independently checked positive example, a harmless paraphrase or equivalent labeling, and deliberately corrupted title, physical page and methodology controls, all tied to the same original source. The evaluator must reject material corruptions and accept the harmless variation; record outcomes before scoring the unchanged baseline. An assessor must not score its own generated output. Retain evaluation metadata, source/artifact hashes, criterion-level evidence, tokens/cost and duration using approved audit mechanisms; never put raw source or model responses in standard logs. No scores are assigned from historical automated pass results.

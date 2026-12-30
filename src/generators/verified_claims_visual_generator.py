@@ -55,6 +55,7 @@ LOGGER = logging.getLogger("market_lense.verified_claims_visual_generator")
 CORRECTION_NAMESPACE = "report_vs/validate/visual_claim_correction"
 VERIFICATION_NAMESPACE = "report_vs/validate/visual_claim_verification"
 SOURCE_READING_NAMESPACE = "report_vs/validate/visual_source_reading"
+SOURCE_READING_REVIEW_NAMESPACE = "report_vs/validate/visual_source_reading_review"
 SOURCE_INVENTORY_NAMESPACE = "report_vs/validate/visual_source_inventory"
 SOURCE_COMPARISON_NAMESPACE = "report_vs/validate/visual_source_comparison"
 _CORRECTION_STATUSES = frozenset({"corrected", "unresolved", "failed"})
@@ -1189,6 +1190,169 @@ def read_visual_source_pages(
         page_pdf_path=request.page_pdf_path,
         page_pdf_sha256=request.page_pdf_sha256.lower(),
     )
+
+
+def review_visual_source_reading(
+    request: VisualSourceReadingRequest,
+    reading: VisualSourceReadingResponse,
+    settings: Any,
+    ctx: RunContext,
+    dependencies: VerifiedClaimsVisualDependencies,
+) -> VisualSourceReadingResponse:
+    """Apply independently reviewed, source-bound edits to one provisional page."""
+    pages = request.physical_pages
+    if (
+        len(pages) != 1
+        or not source_reading_matches_binding(
+            reading.source_reading, request.source_identity, pages
+        )
+        or set(reading.image_paths) != {str(pages[0])}
+        or set(reading.image_sha256) != {str(pages[0])}
+        or reading.page_pdf_path != request.page_pdf_path
+        or reading.page_pdf_sha256 != request.page_pdf_sha256
+    ):
+        raise AppError(
+            code="visual_source_review_binding_invalid",
+            message="Source reading review binding is invalid",
+            retryable=False,
+        )
+    page_number = pages[0]
+    page = reading.source_reading["pages"][0]
+    _verify_source_pdf_identity(request=request, ctx=ctx, dependencies=dependencies)
+    image_path = reading.image_paths[str(page_number)]
+    bound_paths = [image_path]
+    if request.page_pdf_path:
+        bound_paths.append(request.page_pdf_path)
+    hashes = dependencies.hash_file_bundle(
+        FileBundleHashRequest(schema_version="1.0", paths=bound_paths), ctx
+    )
+    digests = getattr(hashes, "file_sha256", {})
+    if (
+        not isinstance(digests, dict)
+        or str(digests.get(image_path, "")).lower()
+        != reading.image_sha256[str(page_number)].lower()
+        or (
+            request.page_pdf_path
+            and str(digests.get(request.page_pdf_path, "")).lower()
+            != request.page_pdf_sha256.lower()
+        )
+    ):
+        raise AppError(
+            code="visual_source_review_binding_invalid",
+            message="Source reading review files do not match their retained hashes",
+            retryable=False,
+        )
+    bundle = _bundle(
+        namespace=SOURCE_READING_REVIEW_NAMESPACE,
+        variables={
+            "image_page_map": _image_page_map_text(pages),
+            "provisional_reading_json": json.dumps(page, ensure_ascii=False),
+        },
+        settings=settings,
+        ctx=ctx,
+        dependencies=dependencies,
+    )
+    model_request = replace(
+        _request(
+            bundle=bundle,
+            settings=settings,
+            image_paths=[image_path],
+            report_name=request.report_name,
+            user_prompt=bundle.user_prompt,
+            namespace=SOURCE_READING_REVIEW_NAMESPACE,
+            run_budget=dependencies.run_budget,
+        ),
+        response_cache_enabled=False,
+        pdf_context_path=request.page_pdf_path,
+    )
+    response = dependencies.openai_chat_json_with_images(model_request, ctx)
+    incomplete_reason = (
+        response.get("incomplete_reason")
+        if isinstance(response, Mapping)
+        else getattr(response, "incomplete_reason", "")
+    )
+    if incomplete_reason:
+        raise AppError(
+            code="visual_source_review_incomplete",
+            message="Source reading review is incomplete",
+            retryable=incomplete_reason in {"length", "max_output_tokens"},
+        )
+    payload = _response_json(response)
+    if (
+        not isinstance(payload, dict)
+        or type(payload.get("physical_page")) is not int
+        or payload.get("physical_page") != page_number
+    ):
+        raise AppError(
+            code="visual_source_review_invalid",
+            message="Source reading review has an invalid page binding",
+            retryable=False,
+        )
+    outcome, changes = payload.get("outcome"), payload.get("changes")
+    if outcome == "unresolved":
+        raise AppError(
+            code="visual_source_review_unresolved",
+            message="Source reading review could not resolve the page",
+            retryable=False,
+        )
+    if (
+        not isinstance(outcome, str)
+        or outcome not in {"unchanged", "corrected"}
+        or not isinstance(changes, list)
+        or bool(changes) != (outcome == "corrected")
+    ):
+        raise AppError(
+            code="visual_source_review_invalid",
+            message="Source reading review has invalid changes",
+            retryable=False,
+        )
+    updated = copy.deepcopy(reading.source_reading)
+    updated_page = updated["pages"][0]
+    seen: set[tuple[str, int]] = set()
+    for change in changes:
+        if not isinstance(change, dict):
+            raise AppError(
+                code="visual_source_review_invalid",
+                message="Source reading review contains an invalid change",
+                retryable=False,
+            )
+        collection, index = change.get("collection"), change.get("index")
+        if (
+            not isinstance(collection, str)
+            or collection not in {"observations", "uncertainties"}
+            or type(index) is not int
+            or not 0 <= index < len(page[collection])
+            or (collection, index) in seen
+            or change.get("original") != page[collection][index]
+            or not isinstance(change.get("replacement"), str)
+            or not change["replacement"].strip()
+            or not isinstance(change.get("reason"), str)
+            or not change["reason"].strip()
+        ):
+            raise AppError(
+                code="visual_source_review_invalid",
+                message="Source reading review contains a stale or invalid change",
+                retryable=False,
+            )
+        seen.add((collection, index))
+        updated_page[collection][index] = change["replacement"]
+    request_id, model = _response_metadata(response, model_request)
+    if not request_id:
+        raise AppError(
+            code="visual_source_review_invalid",
+            message="Source reading review has no provider request identity",
+            retryable=False,
+        )
+    updated["review"] = {
+        "request_id": request_id,
+        "model": model,
+        "prompt_content_hash": bundle.prompt_content_hash,
+        "execution_identity": bundle.execution_identity.execution_identity,
+        "input_page_sha256": sha256_json(page),
+        "reviewed_page_sha256": sha256_json(updated_page),
+        "change_count": len(changes),
+    }
+    return replace(reading, source_reading=updated)
 
 
 def inventory_visual_source_pages(

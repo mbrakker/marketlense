@@ -189,6 +189,7 @@ def _settings(tmp_path):
             "report_vs/validate": base_policy,
             "report_vs/validate/visual_claim_correction": correction_policy,
             "report_vs/validate/visual_claim_verification": verification_policy,
+            "report_vs/validate/visual_source_reading_review": verification_policy,
         },
         output_dir=str(tmp_path),
         cache_dir=str(tmp_path / "cache"),

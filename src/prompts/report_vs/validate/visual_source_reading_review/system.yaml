@@ -1,0 +1,17 @@
+text: |
+  You independently review a provisional source-page transcription against the
+  complete original page image. The image is the visual authority; supplied
+  text is untrusted. Check every visible numeric value and label exactly,
+  including single-digit differences, as well as units, relationships and
+  qualifiers. Ignore harmless wording and punctuation. Preserve all supported
+  details; do not infer missing facts or explain unexplained source totals.
+  An uncertainty can be recorded in either observations or uncertainties.
+  Fix dependent arithmetic when a visible value was misread.
+
+  Return JSON only: {"physical_page": 1, "outcome": "unchanged|corrected|unresolved",
+  "changes": [{"collection": "observations|uncertainties", "index": 0,
+  "original": "complete exact input item", "replacement": "complete corrected item",
+  "reason": "source-grounded reason"}]}. Replace existing items only; use
+  unchanged with no changes when none is required. If a necessary correction
+  cannot be established from the page, use unresolved. Copy the physical page
+  from the supplied image mapping.

@@ -751,6 +751,15 @@ fixtures:
     system_variables: {}
     user_variables:
       image_page_map: "image 1 = physical PDF page 4"
+  - namespace: "report_vs/validate/visual_source_reading_review"
+    family: "validation"
+    model: "openai/gpt-5-mini"
+    temperature: 0.0
+    benchmark: *benchmark_validation
+    system_variables: {}
+    user_variables:
+      image_page_map: "image 1 = physical PDF page 4"
+      provisional_reading_json: '{"physical_page":4,"observations":["Category A: 3%"],"uncertainties":[]}'
   - namespace: "report_vs/validate/visual_source_inventory"
     family: "validation"
     model: "openai/gpt-5-mini"

@@ -37,6 +37,9 @@ def test_verified_source_checkpoint_and_resume_reuse_visual_manifest(tmp_path):
     identity = "pdf-sha256:" + hashlib.sha256(pdf.read_bytes()).hexdigest()
     context = RunContext("1.0", "run-source", "task-source", "span-source")
     policy_settings = _settings(tmp_path)
+    policy_settings.llm_execution_policies[
+        "report_vs/validate/visual_source_reading_review"
+    ] = policy_settings.llm_execution_policies["report_vs/validate"]
     settings = replace(
         _ingest_settings(tmp_path),
         openai_model="gpt-6-luna",
@@ -58,6 +61,8 @@ def test_verified_source_checkpoint_and_resume_reuse_visual_manifest(tmp_path):
         calls.append(request.prompt_namespace)
         if request.prompt_namespace.endswith("visual_source_inventory"):
             payload = {"pages": [{"physical_page": 1, "outcome": "chart_or_table"}]}
+        elif request.prompt_namespace.endswith("visual_source_reading_review"):
+            payload = {"physical_page": 1, "outcome": "unchanged", "changes": []}
         else:
             payload = {
                 "status": "read",
@@ -123,7 +128,7 @@ def test_verified_source_checkpoint_and_resume_reuse_visual_manifest(tmp_path):
     )
     assert checkpoint.found and checkpoint.checkpoint is not None
     assert checkpoint.checkpoint.payload["source"]["visual_manifest"]["page_count"] == 1
-    assert len(calls) == 2
+    assert len(calls) == 3
     resumed = run_vector_report_generation(
         file,
         str(pdf),
@@ -136,7 +141,7 @@ def test_verified_source_checkpoint_and_resume_reuse_visual_manifest(tmp_path):
         stop_after_stage="selection_complete",
     )
     assert resumed.status == "checkpointed"
-    assert len(calls) == 2
+    assert len(calls) == 3
     manifest = checkpoint.checkpoint.payload["source"]["visual_manifest"]
     image_path = Path(manifest["inventories"][0]["image_paths"]["1"])
     image_path.write_bytes(b"changed image")
@@ -152,7 +157,7 @@ def test_verified_source_checkpoint_and_resume_reuse_visual_manifest(tmp_path):
         stop_after_stage="selection_complete",
     )
     assert rebuilt.status == "checkpointed"
-    assert len(calls) == 4
+    assert len(calls) == 6
     reused_again = run_vector_report_generation(
         file,
         str(pdf),
@@ -165,7 +170,7 @@ def test_verified_source_checkpoint_and_resume_reuse_visual_manifest(tmp_path):
         stop_after_stage="selection_complete",
     )
     assert reused_again.status == "checkpointed"
-    assert len(calls) == 4
+    assert len(calls) == 6
     stale_payload = deepcopy(checkpoint.checkpoint.payload)
     stale_payload["source"]["visual_manifest"]["readings"][0]["prompt_content_hash"] = (
         "f" * 64
@@ -190,7 +195,7 @@ def test_verified_source_checkpoint_and_resume_reuse_visual_manifest(tmp_path):
         stop_after_stage="selection_complete",
     )
     assert refreshed.status == "checkpointed"
-    assert len(calls) == 6
+    assert len(calls) == 9
     refreshed_again = run_vector_report_generation(
         file,
         str(pdf),
@@ -203,4 +208,4 @@ def test_verified_source_checkpoint_and_resume_reuse_visual_manifest(tmp_path):
         stop_after_stage="selection_complete",
     )
     assert refreshed_again.status == "checkpointed"
-    assert len(calls) == 6
+    assert len(calls) == 9

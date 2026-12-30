@@ -30,6 +30,7 @@ from src.generators.verified_claims_visual_generator import (
     VerifiedClaimsVisualDependencies,
     inventory_visual_source_pages,
     read_visual_source_pages,
+    review_visual_source_reading,
 )
 from src.utils.cache_utils import sha256_json
 from src.utils.errors import AppError
@@ -210,13 +211,17 @@ def visual_source_manifest_is_reusable(
     for namespace in (
         "report_vs/validate/visual_source_inventory",
         "report_vs/validate/visual_source_reading",
+        "report_vs/validate/visual_source_reading_review",
     ):
         bundle = prepare_prompt_bundle(
             namespace=namespace,
             settings=runtime.settings,
             ctx=runtime.ctx,
             prompt_client=dependencies,
-            user_variables={"image_page_map": "image 1 = physical PDF page 1"},
+            user_variables={
+                "image_page_map": "image 1 = physical PDF page 1",
+                "provisional_reading_json": "{}",
+            },
         )
         if (
             not bundle.resolved_model.lower()
@@ -228,6 +233,7 @@ def visual_source_manifest_is_reusable(
         bundles[namespace] = bundle
     inventory = bundles["report_vs/validate/visual_source_inventory"]
     reading = bundles["report_vs/validate/visual_source_reading"]
+    review = bundles["report_vs/validate/visual_source_reading_review"]
     if any(
         len(item.outcomes) != 1
         or item.prompt_content_hash != inventory.prompt_content_hash
@@ -239,6 +245,23 @@ def visual_source_manifest_is_reusable(
         for item in manifest.readings
     ):
         return False
+    for reviewed_item in manifest.readings:
+        review_metadata = reviewed_item.source_reading.get("review")
+        if (
+            not isinstance(review_metadata, dict)
+            or review_metadata.get("prompt_content_hash") != review.prompt_content_hash
+            or review_metadata.get("execution_identity")
+            != review.execution_identity.execution_identity
+            or not isinstance(review_metadata.get("request_id"), str)
+            or not review_metadata["request_id"].strip()
+            or not isinstance(review_metadata.get("input_page_sha256"), str)
+            or not re.fullmatch(r"[0-9a-f]{64}", review_metadata["input_page_sha256"])
+            or type(review_metadata.get("change_count")) is not int
+            or review_metadata["change_count"] < 0
+            or review_metadata.get("reviewed_page_sha256")
+            != sha256_json(reviewed_item.source_reading["pages"][0])
+        ):
+            return False
     source_hash = dependencies.hash_file_bundle(
         FileBundleHashRequest(schema_version="1.0", paths=[runtime.local_pdf_path]),
         runtime.ctx,
@@ -308,6 +331,7 @@ def prepare_visual_source_manifest(
     dependencies: VerifiedClaimsVisualDependencies,
     inventory_fn: Callable = inventory_visual_source_pages,
     reading_fn: Callable = read_visual_source_pages,
+    review_fn: Callable = review_visual_source_reading,
 ) -> VisualSourceManifest:
     """Inventory every original page and read each chart or uncertain page."""
 
@@ -465,8 +489,11 @@ def prepare_visual_source_manifest(
             runtime.ctx, task_id=f"{runtime.ctx.task_id}:reading:{page}"
         )
         pdf_path, pdf_digest = page_pdfs[page]
+        page_request = request(
+            [page], page_pdf_path=pdf_path, page_pdf_sha256=pdf_digest
+        )
         result = reading_fn(
-            request([page], page_pdf_path=pdf_path, page_pdf_sha256=pdf_digest),
+            page_request,
             runtime.settings,
             ctx,
             dependencies,
@@ -494,7 +521,22 @@ def prepare_visual_source_manifest(
                 retryable=False,
                 context={"physical_page": page},
             )
-        return result
+        reviewed = review_fn(page_request, result, runtime.settings, ctx, dependencies)
+        if (
+            not isinstance(reviewed, VisualSourceReadingResponse)
+            or replace(reviewed, source_reading=result.source_reading) != result
+            or not source_reading_matches_binding(
+                reviewed.source_reading, source_identity, [page]
+            )
+            or not isinstance(reviewed.source_reading.get("review"), dict)
+        ):
+            raise AppError(
+                code="visual_source_review_binding_invalid",
+                message="Source reading review changed the source binding",
+                retryable=False,
+                context={"physical_page": page},
+            )
+        return reviewed
 
     with ThreadPoolExecutor(max_workers=workers) as executor:
         readings: list[VisualSourceReadingResponse] = []
